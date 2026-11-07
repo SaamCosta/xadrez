@@ -1,0 +1,465 @@
+# Roadmap — App de Xadrez Local
+
+App de xadrez para Windows, que roda localmente e serve para **voltar a jogar e aprender**. Ele combina partidas contra o computador, com dificuldade e ajudas que mudam conforme o nível, revisão de partidas com dicas, puzzles, lições guiadas, treino de aberturas e de finais. Tudo fica salvo **nesta pasta**: nada vai para o navegador nem para a nuvem.
+
+---
+
+## 0. Como trabalhar neste projeto (protocolo por chat)
+
+> **Regra principal: cada chat executa UMA subfase** (ex.: 1.1, depois 1.2 em outro chat).
+
+Ao **começar** um chat:
+1. Ler este arquivo inteiro, principalmente a **tabela de status** (seção 3) e o **Registro de execução** (seção 7).
+2. Conferir que a subfase pedida é a próxima pendente e que as anteriores estão ✅. Se não estiverem, avisar o usuário antes de seguir.
+3. Marcar a subfase como 🔄 na tabela de status.
+
+Durante o chat:
+- Fazer **só** o que a subfase descreve. Se surgir algo de outra subfase, anotar em "Pendências e ideias" (seção 8) em vez de fazer agora.
+- Seguir as **regras do projeto** (seção 2) e as **decisões técnicas** (seção 4). Se for preciso mudar uma decisão, registrar a mudança e o motivo na seção 4.
+- **Testar de verdade**: rodar o app, abrir a interface (o servidor também pode ser aberto no navegador interno do Claude para testes) e rodar os testes automatizados em `testes/`.
+
+Ao **terminar** um chat:
+1. Marcar a subfase como ✅ na tabela de status.
+2. Acrescentar uma entrada no **Registro de execução** (seção 7) com a data, o que foi feito, as decisões tomadas, os problemas conhecidos e como testar.
+3. Atualizar "Pendências e ideias", se houver.
+4. Fazer um commit local no git (sem remoto), com uma mensagem descrevendo a subfase.
+5. Escrever na seção 6 o **prompt da próxima subfase** (substituindo o anterior) e **entregar esse mesmo prompt ao usuário no chat**, pronto para ele colar num chat novo.
+
+Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️ adiada
+
+---
+
+## 1. Perfil do usuário e requisitos
+
+- **Nível atual:** sabe as regras, só isso. Está há muito tempo sem jogar. Tudo deve ser explicado de forma simples, sem jargão sem explicação.
+- **Idioma:** português do Brasil em toda a interface.
+- **Notação:** algébrica em português: **R** (rei), **D** (dama), **T** (torre), **B** (bispo), **C** (cavalo). Ex.: `Cf3`, `Dxd5`, `O-O`. O PGN salvo internamente usa a notação padrão em inglês (para compatibilidade), e a conversão é feita na exibição.
+- **Usuário único:** sem tela de perfis.
+- **Abertura do app:** ícone na área de trabalho que abre uma **janela própria**, sem navegador e sem terminal visível.
+- **Armazenamento:** tudo na pasta do projeto (`dados/`). Proibido usar `localStorage`, `IndexedDB` ou cookies para dados que importam.
+- **Internet:** opcional. É necessária só para os downloads iniciais, a IA de explicações e a importação de partidas. Sem internet, o resto funciona normalmente.
+- **Funcionalidades pedidas:**
+  - Jogar contra o computador, com vários níveis e um **adversário que erra como gente** nos níveis baixos.
+  - Relógio: sem relógio, rápido/clássico e blitz/bullet.
+  - Ajudas que diminuem conforme a dificuldade sobe. **Modo livre** sem ajuda, com a partida sempre salva.
+  - Revisão de partidas com dicas e explicações.
+  - Puzzles táticos (banco do Lichess, seleção de cerca de 100 mil).
+  - Lições guiadas, treino de aberturas e treino de finais.
+  - IA opcional (OpenRouter, NVIDIA e Groq) para explicar lances como um professor e para conversar.
+  - Importar partidas do Lichess e do Chess.com.
+  - Painel de progresso.
+- **Não pedido (não fazer, salvo se o usuário pedir):** sons e temas visuais elaborados, exportação de PGN como funcionalidade de destaque, múltiplos perfis, modo de dois jogadores (existe só como ferramenta interna de teste).
+
+---
+
+## 2. Regras do projeto
+
+1. **Tudo dentro da pasta:** o ambiente Python fica em `.venv/`, o Stockfish em `engines/` e os dados em `dados/`. Não instalar nada globalmente no sistema.
+2. **Sem CDN:** bibliotecas de front-end ficam copiadas em `app/web/vendor/`, para o app funcionar offline.
+3. **Chaves de API** ficam só em `dados/config.json`. Nunca aparecem em código, logs ou commits, e o usuário as cola pela tela de Configurações, nunca no chat.
+4. **`dados/` não vai para o git.** `.venv/`, `engines/` e os downloads também não.
+5. **Banco com migrações:** o esquema do SQLite é versionado com `PRAGMA user_version`. Cada mudança de esquema é uma migração numerada que nunca apaga dados do usuário.
+6. **Textos da interface em PT-BR**, curtos e didáticos.
+7. **Código simples:** front-end em JavaScript puro com módulos ES, sem etapa de build. Back-end em Python com funções pequenas e nomes em português quando forem conceitos do domínio (`partida`, `lance`, `nivel`).
+8. **Testes:** a lógica do back-end (níveis, classificação de lances, rating, importação) tem testes em `testes/` com `pytest`.
+9. **Erros não podem travar a janela:** uma falha da IA ou da internet mostra uma mensagem amigável e o app continua funcionando.
+
+---
+
+## 3. Status das fases
+
+| Subfase | Descrição | Status |
+|---|---|---|
+| **1.1** | Fundação: estrutura, ambiente, Stockfish, janela, tabuleiro, atalho | ✅ |
+| **1.2** | Adversário: Stockfish, 8 níveis, adversário humano, fim de jogo | ⬜ |
+| **1.3** | Relógio, ajudas por nível, modo livre, salvar e retomar partidas | ⬜ |
+| **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ⬜ |
+| **2.2** | Tela de revisão: navegação, gráfico, setas, momentos decisivos, "jogar daqui" | ⬜ |
+| **2.3** | Explicações automáticas sem IA: detector de motivos táticos | ⬜ |
+| **3.1** | Puzzles: download e seleção do banco do Lichess | ⬜ |
+| **3.2** | Puzzles: tela de resolução, rating, temas, repetição de erros | ⬜ |
+| **4.1** | Lições: motor de lições, trilha com desbloqueio, módulos 1 e 2 | ⬜ |
+| **4.2** | Lições: conteúdo dos módulos 3 a 6 | ⬜ |
+| **4.3** | Treino de aberturas | ⬜ |
+| **4.4** | Treino de finais | ⬜ |
+| **5.1** | IA: configurações, chaves, provedores com fallback, explicações na revisão | ⬜ |
+| **5.2** | IA: chat com o professor | ⬜ |
+| **5.3** | Importar partidas do Lichess e do Chess.com | ⬜ |
+| **5.4** | Painel de progresso e plano de estudo | ⬜ |
+| **6.1** | Polimento: backup, desempenho, guia de uso, revisão geral | ⬜ |
+
+---
+
+## 4. Decisões técnicas
+
+| Tema | Decisão | Motivo |
+|---|---|---|
+| Linguagem do back-end | Python 3.13 (já instalado), em `.venv/` | Já existe na máquina e tem o `python-chess` |
+| Regras, PGN e UCI | `python-chess` | É a referência em Python e conversa com o Stockfish |
+| Servidor local | `FastAPI` + `uvicorn` em `127.0.0.1`, numa porta livre escolhida na inicialização | Permite testar pelo navegador durante o desenvolvimento e separa bem interface e lógica |
+| Janela | `pywebview`, que usa o Edge WebView2 do Windows e carrega a URL do servidor local. A pasta do WebView2 fica em `dados/webview` (`private_mode=False` só para isso; nada importante é guardado no navegador) | Janela própria, leve, sem barra de endereço |
+| Plano B da janela | Se o WebView2 faltar (ou o pywebview falhar), abrir o Edge em modo `--app=URL` com perfil próprio em `dados/edge`, para o processo durar até a janela fechar. Para testar: variável `XADREZ_JANELA=edge` | O Windows 10 normalmente já tem WebView2, mas isso garante que o app abra |
+| Instância única | Arquivo de trava em `dados/`: se o app já estiver aberto, não abre outro | Evita dois processos disputando o banco |
+| Tabuleiro | `chessground` (o tabuleiro do Lichess; pacote npm `@lichess-org/chessground` 10.5.0, arquivo `chessground.min.js`, que é um módulo ES), copiado em `app/web/vendor/` por `ferramentas/atualizar_vendor.py` | Arrastar e clicar, setas, destaques, animação e responsividade. As peças vêm embutidas no CSS (data URI), então funciona offline |
+| Regras no front-end | `chess.js` 1.4.0 (`dist/esm/chess.js`), copiado em `app/web/vendor/` | Calcula os lances legais (`dests`) instantaneamente. O back-end continua sendo a autoridade |
+| Motor de xadrez | Stockfish (versão estável mais recente, build oficial para Windows) em `engines/stockfish/`. Desde o Stockfish 19 a release traz uma build **universal** (escolhe sozinha as instruções da CPU); o script a prefere e só escolhe AVX2/compatível se ela não existir | Gratuito, offline e fortíssimo |
+| Banco de dados | SQLite: `dados/xadrez.db` (partidas, análises, progresso) e `dados/puzzles.db` (puzzles) | Um arquivo, sem servidor, fácil de copiar e fazer backup |
+| Configurações | `dados/config.json` | Preferências e chaves de IA |
+| Logs | `dados/logs/app.log`, com rotação | Diagnóstico quando algo falhar sem terminal visível |
+| Inicialização | `iniciar.pyw` executado por `.venv\Scripts\pythonw.exe` | Abre sem janela de terminal |
+| Instalação | `instalar.bat`: cria a `.venv`, instala dependências, baixa o Stockfish e cria o atalho | Refazer o ambiente com um clique |
+| Atalho | `Xadrez.lnk` na área de trabalho, com ícone próprio (`app/web/img/icone.ico`) | Pedido do usuário |
+| IA | Cliente HTTP único no formato OpenAI (`/chat/completions`), com `base_url` por provedor | OpenRouter, NVIDIA e Groq usam o mesmo formato |
+| Controle de versão | `git` local, sem remoto | Histórico e possibilidade de desfazer mudanças |
+| Processos de console | Todo processo de console (Stockfish) é aberto com `creationflags=CREATE_NO_WINDOW` | Sem isso, abrir o Stockfish a partir do `pythonw.exe` mostra uma janela preta |
+| Tamanho da janela | Na primeira vez, até 1240×860 limitado à área útil da tela (sem a barra de tarefas), centralizada. Depois, tamanho, posição e "maximizada" ficam em `config.json` | Telas de notebook (1366×768) são comuns |
+| Cache da interface | O servidor responde `Cache-Control: no-cache` e força o tipo `text/javascript` para `.js` | O WebView2 guardaria arquivos antigos depois de uma atualização; e o registro do Windows às vezes diz que `.js` é `text/plain`, o que quebra os módulos ES |
+
+### Estrutura de pastas planejada
+
+```
+xadrez/
+├─ ROADMAP.md
+├─ instalar.bat            # prepara tudo (venv, deps, Stockfish, atalho)
+├─ iniciar.pyw             # abre o app sem terminal
+├─ requirements.txt
+├─ .gitignore
+├─ app/
+│  ├─ servidor/            # Python: main.py, rotas, banco.py, motor.py, adversario.py, analise.py…
+│  ├─ web/                 # index.html, css/, js/, img/, vendor/
+│  └─ conteudo/            # licoes/, aberturas/, finais/ (JSON escrito à mão)
+├─ ferramentas/            # baixar_stockfish.py, atualizar_vendor.py, criar_atalho.ps1, importar_puzzles.py
+├─ engines/stockfish/      # (fora do git)
+├─ dados/                  # (fora do git) xadrez.db, puzzles.db, config.json, logs/, backups/
+└─ testes/
+```
+
+### Esquema inicial do banco (evolui com migrações)
+
+- `partidas`: id, iniciada_em, terminada_em, modo (`treino` | `livre` | `importada` | `teste`), nivel, cor_jogador, tempo_base_s, incremento_s, resultado (`1-0` | `0-1` | `1/2-1/2` | `*`), motivo_fim, fen_inicial, pgn, relogios (JSON), origem (`app` | `lichess` | `chesscom`), id_externo, analisada.
+- `analises_lances`: partida_id, ply, fen_antes, lance_uci, lance_san, aval_antes_cp/mate, aval_depois_cp/mate, melhor_uci, pv_san, perda_win_pct, classificacao, motivos (JSON), explicacao, explicacao_ia.
+- `ratings`: tipo (`partidas` | `puzzles`), valor, rd, volatilidade, atualizado_em. Mais `historico_ratings`.
+- `puzzles_progresso`: puzzle_id, tentativas, acertos, ultimo_em, proxima_revisao, intervalo_dias.
+- `licoes_progresso`, `aberturas_progresso`, `finais_progresso`: id, status, estrelas, datas, contadores.
+
+---
+
+## 5. Fases e subfases detalhadas
+
+### FASE 1 — Jogar
+
+#### 1.1 Fundação
+**Objetivo:** a janela abre pelo ícone da área de trabalho e mostra um tabuleiro funcional com as regras completas.
+
+- Criar a estrutura de pastas, `.gitignore`, `requirements.txt` e `git init` local.
+- `instalar.bat` e os scripts em `ferramentas/`:
+  - Criar a `.venv` e instalar as dependências (`python-chess`, `fastapi`, `uvicorn`, `pywebview`, `httpx`, `zstandard`, `pytest`).
+  - `baixar_stockfish.py`: buscar a release estável mais recente no GitHub oficial (`official-stockfish/Stockfish`), detectar se a CPU suporta AVX2 e escolher a build certa, extrair em `engines/stockfish/stockfish.exe` e verificar se responde ao comando `uci`.
+  - `criar_atalho.ps1`: criar `Xadrez.lnk` na área de trabalho, apontando para `pythonw.exe iniciar.pyw`, com o ícone do app.
+- Copiar `chessground` e `chess.js` (via `npm pack` ou download do pacote) para `app/web/vendor/`, junto com o CSS do tabuleiro e as peças.
+- Servidor FastAPI:
+  - Servir `app/web/`.
+  - Rota `/api/saude`, que mostra a versão do app e se o Stockfish foi encontrado.
+  - Criar o banco com a migração 1.
+  - Gravar logs em arquivo.
+- `iniciar.pyw`: subir o servidor numa porta livre, abrir a janela pywebview (título "Xadrez", tamanho confortável e lembrado em `config.json`), aplicar o plano B do Edge `--app` e a trava de instância única. Ao fechar a janela, encerrar o servidor e o Stockfish.
+- Front-end:
+  - **Tela inicial (menu)** com cartões: Jogar, Minhas partidas, Puzzles, Aprender, Progresso, Configurações. Os que ainda não existem aparecem como "em breve".
+  - Tela de tabuleiro em modo de teste (os dois lados jogados à mão), com regras completas: roque, en passant, promoção com escolha de peça, xeque, mate, afogamento.
+  - Lista de lances em **notação portuguesa**, botão de girar o tabuleiro e navegação ← → pelos lances.
+- Módulo `notacao` (front-end e back-end) que converte SAN inglês em português, com testes.
+- **Pronto quando:** o ícone na área de trabalho abre a janela sem terminal visível, uma partida inteira de teste pode ser jogada até o mate, os lances aparecem em português e o `pytest` passa.
+
+#### 1.2 Adversário
+**Objetivo:** jogar contra o computador em 8 níveis, com os níveis baixos parecendo um humano.
+
+- `motor.py`: processo persistente do Stockfish (via `python-chess` UCI), com fila de pedidos, tempo limite, reinício automático se o processo cair e encerramento limpo.
+- **Tela "Nova partida":** escolher nível, cor (brancas, pretas ou sorteio) e modo (Treino ou Livre). O relógio entra na 1.3, mas o campo já pode existir.
+- `adversario.py`, com os níveis:
+
+| Nível | Nome | Elo aprox. | Como joga |
+|---|---|---|---|
+| 1 | Iniciante | ~400 | MultiPV amplo e raso, escolha bem aleatória, erra muito e muitas vezes não vê capturas de peças soltas |
+| 2 | Novato | ~700 | Ainda erra bastante, mas já captura peças soltas óbvias na maioria das vezes |
+| 3 | Aprendiz | ~1000 | Erros médios frequentes, raramente entrega peça grande sem motivo |
+| 4 | Casual | ~1200 | Joga com lógica, mas cai em táticas de 2 lances |
+| 5 | Clube | ~1400 | Poucos erros grandes, ainda erra em táticas mais longas |
+| 6 | Forte | ~1600 | Sólido, erra raramente |
+| 7 | Expert | ~1900 | Stockfish com `UCI_LimitStrength` + `UCI_Elo` |
+| 8 | Mestre | ~2300+ | Stockfish com Elo alto ou sem limite e tempo moderado |
+
+- **Algoritmo do "erra como gente"** (níveis 1 a 6):
+  - Pedir ao Stockfish os N melhores lances (MultiPV) com profundidade ou nós limitados pelo nível.
+  - Converter cada lance em perda de chance de vitória (win%) em relação ao melhor.
+  - Escolher por softmax com uma temperatura que depende do nível: quanto mais baixo o nível, maior a temperatura.
+  - **Cegueira tática** nos níveis 1 a 3: com uma probabilidade P(nível), ignorar ameaças do adversário (não defender peça atacada) ou não enxergar uma captura vantajosa. Isso imita erros reais de iniciante, em vez de lances absurdos aleatórios.
+  - Evitar o "comportamento robótico": numa posição totalmente ganha, o bot não entrega tudo sem motivo. Os lances de abertura dos níveis baixos saem de um pequeno livro de aberturas comuns.
+  - Pequeno tempo de "pensamento" variável (0,5 a 2,5 s) para parecer natural.
+  - Todos os parâmetros ficam numa tabela única e fácil de ajustar (`NIVEIS`).
+- **Fim de jogo:** xeque-mate, afogamento, repetição tripla, regra dos 50 lances, material insuficiente, desistência e oferta de empate (o bot aceita se a avaliação estiver perto de 0 e já tiver passado do lance 20). Um modal mostra o resultado, com os botões "Nova partida", "Revanche" e "Revisar" (este último fica desabilitado até a fase 2).
+- Testes: cada nível sempre devolve um lance legal; os níveis baixos erram mais que os altos numa amostra de posições (teste estatístico simples).
+- **Pronto quando:** é possível jogar uma partida completa contra cada nível, com as duas cores, e o nível 1 se comporta claramente como um iniciante.
+
+#### 1.3 Relógio, ajudas e salvamento
+**Objetivo:** partidas com tempo, ajudas que mudam conforme o nível, e tudo salvo.
+
+- **Relógio:**
+  - Predefinições "Sem relógio", 30+0, 15+10, 10+5, 10+0, 5+3, 3+2 e 1+0.
+  - O back-end é a fonte do tempo. O front-end só exibe, para não haver trapaça nem desvio quando a janela fica minimizada.
+  - Derrota por tempo (ou empate, se o adversário não tiver material para dar mate).
+  - Aviso visual quando restam menos de 10 s.
+  - O bot também gasta tempo de forma proporcional.
+- **Ajudas por nível** (modo Treino):
+
+| Ajuda | Níveis 1–2 | Níveis 3–4 | Níveis 5–6 | Níveis 7–8 |
+|---|---|---|---|---|
+| Aviso "esse lance entrega peça", com opção de confirmar ou voltar | sempre | só para perdas grandes | — | — |
+| Mostrar peças suas atacadas e sem defesa | sim | ao pedir | — | — |
+| Mostrar a ameaça do último lance do adversário | sim | ao pedir | — | — |
+| Dica (seta com um bom lance e uma frase curta) | ilimitada | 3 por partida | 1 por partida | — |
+| Desfazer lance | ilimitado | 3 por partida | — | — |
+
+  - Com relógio ativo, **desfazer fica desabilitado** em todos os níveis.
+  - **Modo Livre:** nenhuma ajuda, em qualquer nível.
+  - O jogador pode ajustar cada ajuda numa engrenagem da tela de partida, partindo do padrão do nível.
+- **Salvamento automático:** cada lance é gravado em `partidas`, então fechar o app no meio não perde nada. Ao reabrir, o app oferece "Continuar partida em andamento?".
+- **Minhas partidas:** lista com data, adversário (nível), cor, tempo, resultado e número de lances, com filtros simples. O botão "Revisar" leva à tela da fase 2 (que até lá é só um visualizador de lances).
+- Registrar no PGN as informações da partida (evento, data, nível, controle de tempo) e as ajudas usadas.
+- **Pronto quando:** uma partida 3+2 termina corretamente por tempo; as ajudas aparecem e somem conforme o nível e o modo; fechar o app no meio e reabrir permite continuar; a partida aparece em "Minhas partidas".
+
+---
+
+### FASE 2 — Revisão de partidas
+
+#### 2.1 Motor de análise
+- `analise.py`: analisar cada posição da partida com o Stockfish em profundidade fixa (configurável, padrão ~16) ou por tempo por lance. Roda em segundo plano, com o progresso visível na interface e possibilidade de cancelar.
+- Para cada lance, salvar: a avaliação antes e depois, o melhor lance, a linha principal (PV) e a perda em win%. A fórmula de win% é a do Lichess: `win% = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)`.
+- **Classificação** pela perda de win%, com limites ajustáveis numa constante:
+  - Melhor: é o lance do motor.
+  - Bom: perda menor que 5.
+  - Imprecisão (`?!`): de 5 a 10.
+  - Erro (`?`): de 10 a 20.
+  - Capivarada (`??`): 20 ou mais.
+  - Também marcar mate perdido e mate permitido.
+- **Precisão por jogador**, na fórmula do Lichess: `103.1668 * exp(-0.04354 * perda_media) - 3.1669`, com a média ponderada adequada.
+- Analisar automaticamente ao fim de cada partida (configurável) ou sob demanda. As análises ficam em cache no banco.
+- Testes com partidas conhecidas: uma capivarada óbvia tem de ser classificada como capivarada.
+
+#### 2.2 Tela de revisão
+- Tabuleiro com navegação (setas do teclado, clique na lista de lances, botões de início e fim).
+- Lista de lances com os símbolos e cores das classificações, além do resumo por jogador (precisão e contagem de cada classificação).
+- **Gráfico de avaliação** da partida inteira (SVG próprio, sem biblioteca pesada), clicável para pular para o lance.
+- Barra de avaliação ao lado do tabuleiro.
+- Setas: o lance jogado e o melhor lance (de cores diferentes), com a linha principal em texto.
+- **Momentos decisivos:** botão "próximo erro meu", que pula entre os erros e capivaradas do jogador.
+- **"Jogar daqui":** abre uma partida nova a partir da posição atual, contra o nível escolhido.
+- **"Tentar de novo":** num erro, o jogador tenta achar o lance melhor antes de ver a resposta (mini-puzzle).
+
+#### 2.3 Explicações automáticas (sem IA)
+- `motivos.py`: detectores de padrões, aplicados ao lance jogado e ao melhor lance:
+  - Peça que ficou sem defesa (pendurada).
+  - Garfo, cravada, espeto, ataque descoberto e xeque descoberto.
+  - Mate perdido e mate permitido.
+  - Troca ruim (dar material maior por menor).
+  - Peça presa.
+  - Promoção perdida.
+  - Rei exposto, no caso simples de não ter feito o roque e o centro estar aberto.
+- Gerar uma **frase em português** a partir dos motivos. Ex.: "Você moveu o cavalo e deixou o bispo de e3 sem defesa. O adversário podia capturá-lo de graça com Dxe3." Ou: "Havia um garfo: Cc7+ atacava o rei e a torre ao mesmo tempo."
+- Salvar os motivos (JSON) em `analises_lances`. Eles alimentam o painel de progresso (5.4) e servem de base para a IA (5.1).
+- Testes para cada detector com posições construídas.
+
+---
+
+### FASE 3 — Puzzles
+
+#### 3.1 Banco de puzzles
+- `ferramentas/importar_puzzles.py`:
+  - Baixar `lichess_db_puzzle.csv.zst` de `database.lichess.org` (licença CC0) e mostrar o progresso.
+  - Ler o arquivo em streaming com `zstandard`, sem descompactar tudo em disco.
+  - Selecionar cerca de **100 mil** puzzles com boa qualidade (popularidade e número de jogadas mínimos), estratificados por faixa de rating (400 a 2600) e por tema, garantindo bastante material nas faixas iniciantes e nos temas básicos (`mateIn1`, `mateIn2`, `hangingPiece`, `fork`, `pin`, `skewer`, `discoveredAttack`, `backRankMate`, `endgame`…).
+  - Gravar em `dados/puzzles.db`, com índices por rating e por tema, e apagar o arquivo baixado.
+- Tabela de **tradução dos temas** para português.
+- Lembrete: no formato do Lichess, o primeiro lance da solução é do **adversário**. O puzzle começa depois dele.
+- O app pode rodar a importação pelo menu, com progresso visível, além do script.
+
+#### 3.2 Tela de puzzles
+- Modos:
+  - **Puzzles do meu nível:** escolhe pelo rating de puzzle do jogador.
+  - **Por tema:** com uma lista de temas que mostra a taxa de acerto de cada um.
+  - **Revisar erros:** os puzzles que o jogador errou voltam em intervalos crescentes (1, 3, 7, 14 dias).
+- Fluxo:
+  - Anima o lance do adversário e o jogador acha a sequência.
+  - Um lance errado mostra "não é esse" e o puzzle conta como erro, mas o jogador pode continuar tentando.
+  - Botão "Dica", que destaca a peça a mover (a dica também conta como erro).
+  - Botão "Ver solução".
+  - Ao terminar, mostra o tema traduzido e o link para analisar a posição.
+  - Lances alternativos que dão mate também são aceitos (conferidos com o Stockfish).
+- **Rating de puzzle** em Glicko-2 (implementação própria e simples, com testes), começando em 800 para um iniciante. Histórico salvo.
+- Sequência do dia (streak) e contador de puzzles resolvidos hoje.
+
+---
+
+### FASE 4 — Trilha de aprendizado
+
+#### 4.1 Motor de lições e módulos 1 e 2
+- **Formato de lição em JSON** (`app/conteudo/licoes/*.json`), com tipos de passo:
+  - `texto`: explicação curta, com o tabuleiro mostrando uma posição.
+  - `demonstracao`: lances animados com setas e comentários.
+  - `exercicio`: "encontre o lance". Aceita uma ou mais respostas e dá um retorno específico para respostas erradas comuns.
+  - `jogar_ate`: jogar contra o Stockfish a partir de uma posição até cumprir um objetivo (dar mate, promover, não perder a peça).
+  - `quiz`: múltipla escolha sobre a posição.
+- **Trilha visual** com os módulos em sequência. A lição seguinte é liberada ao concluir a anterior, com até 3 estrelas (por erros e dicas usadas).
+- **Módulo 1 — Fundamentos:** valor das peças, ataque e defesa, peça pendurada, trocas boas e ruins, xeque e as 3 formas de sair dele.
+- **Módulo 2 — Xeque-mates essenciais:** mate do corredor, mate com dama e rei, mate com torre e rei, mate pastor (e como se defender), padrões simples de mate em 1 e em 2.
+
+#### 4.2 Módulos 3 a 6
+- **Módulo 3 — Táticas:** garfo, cravada (absoluta e relativa), espeto, ataque descoberto e xeque duplo, desvio e atração, remover o defensor.
+- **Módulo 4 — Princípios de abertura:** controlar o centro, desenvolver as peças, fazer o roque cedo, não mover a mesma peça duas vezes sem motivo, não sair cedo com a dama, armadilhas comuns.
+- **Módulo 5 — Finais básicos:** oposição, regra do quadrado, rei ativo no final, peão passado, torre atrás do peão passado.
+- **Módulo 6 — Estratégia simples:** peças boas e ruins, colunas abertas, casas fracas, plano no meio-jogo, como converter vantagem material.
+- Cada lição termina com exercícios. Alguns são puzzles do banco filtrados pelo tema, com rating baixo.
+
+#### 4.3 Treino de aberturas
+- **Repertório inicial**, em JSON (`app/conteudo/aberturas/`), com explicação da ideia de cada lance:
+  - Brancas: **Italiana** (1.e4 e5 2.Cf3 Cc6 3.Bc4) e **Sistema Londres** (1.d4 + 2.Bf4).
+  - Pretas: **1...e5** contra 1.e4 e **Gambito da Dama Recusado** contra 1.d4.
+- Modos:
+  - **Aprender:** o app mostra a linha com explicações.
+  - **Praticar:** o jogador joga e o app responde com variações aleatórias da árvore. Se o jogador sair da linha, o app explica o que esperava e por quê.
+  - **Repetição espaçada** por posição.
+- Depois de praticar: "Jogar a partir daqui", contra o nível escolhido.
+
+#### 4.4 Treino de finais
+- Lista de finais com a posição inicial e o objetivo:
+  - Rei e dama contra rei, rei e torre contra rei, duas torres (a "escada").
+  - Rei e peão contra rei (vencer e empatar).
+  - Oposição.
+  - Lucena e Philidor (introdução, mais tarde).
+- O Stockfish defende com força máxima. Há um limite de lances para cumprir o objetivo (ex.: dar mate antes da regra dos 50 lances), e uma dica explica a técnica ("empurre o rei para a borda").
+- Progresso marcado: dominado depois de 3 sucessos seguidos.
+
+---
+
+### FASE 5 — IA, importação e progresso
+
+#### 5.1 IA de explicações
+- **Tela de Configurações**, com uma seção de IA:
+  - Provedores **OpenRouter**, **NVIDIA** e **Groq**, cada um com chave, modelo (campo editável com uma sugestão gratuita) e um botão "Testar conexão".
+  - Ordem de prioridade dos provedores.
+  - Opção de ligar e desligar a IA.
+- URLs base:
+  - OpenRouter: `https://openrouter.ai/api/v1`
+  - NVIDIA: `https://integrate.api.nvidia.com/v1`
+  - Groq: `https://api.groq.com/openai/v1`
+- **Fallback:** se um provedor der erro, limite de uso ou demorar mais que X segundos, o app tenta o próximo. Se todos falharem, usa a explicação automática da 2.3.
+- **Regra de ouro:** a IA **não calcula xadrez**. O prompt recebe o FEN, o lance jogado, o melhor lance, a linha principal em SAN português, as avaliações e os motivos detectados. A IA só redige a explicação, de forma didática, em PT-BR e para iniciante, sem inventar lances. Lances citados na resposta que não estejam nos dados são descartados ou sinalizados.
+- Explicações em cache no banco (`explicacao_ia`), para não gastar cota repetindo o mesmo pedido.
+- Botões "Explicar com IA" na revisão (por lance) e "Resumo da partida" (os 3 principais aprendizados).
+
+#### 5.2 Chat com o professor
+- Painel de chat na revisão e nos treinos: perguntas sobre a posição atual ("por que não posso capturar o peão?").
+- A cada pergunta, o back-end envia ao modelo o contexto calculado pelo Stockfish para a posição: os melhores lances, a avaliação e as respostas a lances que o usuário mencionar. Se a pergunta citar um lance, o app analisa esse lance antes de enviar.
+- O histórico do chat fica salvo junto com a partida.
+
+#### 5.3 Importar partidas online
+- **Lichess:** `GET https://lichess.org/api/games/user/{usuario}` (PGN ou NDJSON, com filtros de quantidade e data).
+- **Chess.com:** `GET https://api.chess.com/pub/player/{usuario}/games/archives`, depois cada arquivo mensal. Enviar um `User-Agent` identificando o app.
+- O usuário salva o nome de usuário de cada site nas Configurações. Botão "Importar novas partidas", que não duplica partidas já importadas (usa o `id_externo`).
+- As partidas importadas aparecem em "Minhas partidas" (filtro por origem) e podem ser analisadas e revisadas como as locais.
+
+#### 5.4 Painel de progresso e plano de estudo
+- **Rating estimado em partidas:** Elo/Glicko atualizado pelos resultados contra os níveis do bot (usando o Elo aproximado de cada nível) e, opcionalmente, pelas partidas importadas.
+- Gráficos com a evolução do rating de partidas e de puzzles, a precisão média por semana e a taxa de acerto por tema de puzzle.
+- **Erros mais comuns:** agregação dos motivos (2.3) dos erros do jogador. Ex.: "Em 40% das suas capivaradas você deixou peça pendurada."
+- Lições concluídas, aberturas e finais dominados, e sequência de dias.
+- **Plano de estudo ("O que fazer hoje")**, na tela inicial: recomenda de 2 a 3 atividades com base nos pontos fracos. Ex.: "Você tem errado garfos: faça 10 puzzles de garfo", "Próxima lição: Cravada", "Jogue uma partida contra o nível 3". É o "guia" para voltar a jogar.
+
+---
+
+### FASE 6 — Polimento
+
+#### 6.1 Acabamento geral
+- **Backup automático** de `dados/` em `dados/backups/` (diário, mantendo os últimos 7) e botão "Fazer backup agora".
+- Revisão de desempenho: tempo de abertura do app, análise rodando sem travar a interface, consultas rápidas com índices.
+- Revisão de textos e de acessibilidade básica: contraste, tamanho de fonte ajustável, atalhos de teclado.
+- `LEIA-ME.md` para o usuário: como abrir, como reinstalar (`instalar.bat`), onde ficam os dados e como configurar a IA.
+- Lista final de bugs conhecidos e uma última rodada de testes de ponta a ponta.
+
+---
+
+## 6. Prompt da próxima subfase
+
+> Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
+
+```
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas, o detalhamento de todas as fases e o Registro de execução da 1.1 (seção 7), que explica o que já existe.
+
+Sua tarefa neste chat é executar SOMENTE a subfase 1.2 (Adversário), seguindo o que está descrito no ROADMAP.md.
+
+Lembretes importantes:
+- Confira que a 1.1 está ✅. Marque a 1.2 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador.
+- O Stockfish deve ser aberto sempre com creationflags=CREATE_NO_WINDOW (no python-chess: popen_uci(..., creationflags=...)); sem isso aparece uma janela preta, porque o app roda com pythonw. O servidor já tem a lista app.state.ao_encerrar para fechar o motor quando a janela fecha.
+- O cartão "Jogar" do menu (app/web/js/telas/menu.js) passa a abrir a tela "Nova partida". O tabuleiro de teste (app/web/js/telas/tabuleiro-teste.js) e o módulo de notação em português já existem e podem ser reaproveitados.
+- O back-end é a autoridade das regras: os lances da partida contra o computador devem ser validados no servidor (python-chess).
+- Interface em português do Brasil, com notação de lances em português (R, D, T, B, C), textos curtos e didáticos para quem está voltando a jogar.
+- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue partidas contra os níveis (com as duas cores), confira que o nível 1 se comporta como iniciante, teste desistência, oferta de empate e o modal de fim de jogo, e rode o pytest (incluindo os testes estatísticos dos níveis). Dica: o painel do navegador interno, quando oculto, pausa as animações e deixa os cliques no tabuleiro instáveis; prefira testar na janela real do app.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 1.3 e me entregue esse prompt aqui no chat.
+```
+
+---
+
+## 7. Registro de execução
+
+> Uma entrada por subfase concluída, da mais antiga para a mais nova.
+
+### 2026-11-07 — Planejamento
+- Requisitos levantados com o usuário (seção 1).
+- Ambiente encontrado: Windows 10 Pro (19043), Python 3.13.3, Node 24.18, npm 11.16, Git 2.45. Stockfish ainda não instalado. A pasta do projeto estava vazia.
+- Roadmap criado. A próxima é a subfase 1.1.
+
+### 2026-11-07 — Subfase 1.1: Fundação
+**Feito:**
+- Estrutura de pastas, `.gitignore`, `.gitattributes` (`.bat`/`.ps1` com CRLF), `requirements.txt` e `git init` local (branch `main`).
+- `instalar.bat`: cria a `.venv` (usa `py -3.13` ou `python`), instala as dependências, roda `ferramentas/baixar_stockfish.py` e `ferramentas/criar_atalho.ps1`. Aceita `/silencioso` (sem `pause`). Testado do zero (sem `.venv`, `engines/` e `dados/`).
+- `baixar_stockfish.py`: consulta a última release no GitHub, detecta AVX2 (`IsProcessorFeaturePresent`), prefere a build universal, extrai `engines/stockfish/stockfish.exe` e confere o `uci`. Se a build não rodar, tenta uma mais compatível. Instalado: **Stockfish 19**.
+- `atualizar_vendor.py`: baixa os pacotes do registro do npm e copia `chessground` 10.5.0 (JS + 3 CSS) e `chess.js` 1.4.0 para `app/web/vendor/` (com licença e `VERSAO.txt`). Os arquivos ficam no git.
+- `criar_atalho.ps1`: `Xadrez.lnk` na área de trabalho → `.venv\Scripts\pythonw.exe iniciar.pyw`, com o ícone `app/web/img/icone.ico` (cavalo sobre casas do tabuleiro, gerado uma vez com Pillow fora do projeto).
+- Servidor (`app/servidor/`): `main.py` (FastAPI, serve `app/web/`, `/api/saude` com versão, esquema do banco e Stockfish, erro 500 amigável), `banco.py` (migração 1 com todas as tabelas do esquema inicial, `PRAGMA user_version`, WAL, cada migração numa transação), `config.py` (`config.json` com padrão mesclado e gravação atômica), `logs.py` (`dados/logs/app.log`, 1 MB × 5), `stockfish.py` (localiza e testa o `uci`), `notacao.py`, `instancia.py` (trava `dados/app.lock` com `msvcrt.locking` + `dados/app.pid`), `janela.py` (pywebview, plano B do Edge, tamanho/posição lembrados, ícone da janela).
+- `iniciar.pyw`: porta livre em 127.0.0.1, uvicorn numa thread, abre a janela, e ao fechar encerra o servidor (e os ganchos `app.state.ao_encerrar`). Uma segunda abertura traz a janela existente para a frente. Erros vão para o log e para uma caixa de mensagem.
+- Front-end (JS puro, módulos ES): roteador por hash (`js/app.js`), menu com 6 cartões "em breve" + botão "Tabuleiro livre (teste)" + status do Stockfish, tela de tabuleiro de teste (regras completas via chess.js; promoção com escolha de peça; xeque, mate, afogamento, repetição, 50 lances, material insuficiente; lista de lances em português clicável; ← → Home End; girar; recomeçar), `js/notacao.js`.
+- Testes: 46 testes em `testes/` (notação em Python e em JS via Node, banco/migrações, config, servidor, Stockfish, trava, geometria da janela).
+
+**Decisões:** registradas na seção 4 (build universal do Stockfish, pasta do WebView2 em `dados/webview`, perfil do Edge em `dados/edge`, `CREATE_NO_WINDOW`, tamanho da janela pela área útil, `no-cache` e tipo `.js`). O cartão "Jogar" fica "em breve" até a 1.2; o tabuleiro de dois jogadores é acessado pelo botão "Tabuleiro livre (teste)", por ser só ferramenta interna. A migração 1 já cria todas as tabelas do esquema inicial da seção 4.
+
+**Problemas conhecidos:**
+- O painel do navegador interno do Claude, quando oculto, pausa o `requestAnimationFrame` e os cliques no chessground ficam instáveis. Na janela real (e no painel visível) funciona normalmente.
+- Afogamento, repetição tripla, 50 lances e material insuficiente foram conferidos só pela lógica do chess.js, não jogados à mão na interface.
+- O `starlette` avisa que usar `httpx` no `TestClient` está obsoleto (só nos testes; não afeta o app).
+
+**Como testar:**
+1. Rodar `instalar.bat` (ou `instalar.bat /silencioso`).
+2. Abrir pelo ícone "Xadrez" na área de trabalho → menu → "Tabuleiro livre (teste)".
+3. Partida usada no teste (roque, en passant, promoção e mate): `1.e4 h6 2.e5 d5 3.exd6 h5 4.dxc7 h4 5.cxb8=D Th6 6.Dxa8 Tg6 7.Cf3 Tg4 8.Bb5+ Dd7 9.O-O Tg6 10.Dxc8#`.
+4. `.venv\Scripts\python.exe -m pytest` → 46 passam.
+5. Plano B: `set XADREZ_JANELA=edge` e rodar `.venv\Scripts\pythonw.exe iniciar.pyw`. Logs em `dados\logs\app.log`; `XADREZ_DEBUG=1` abre as ferramentas de desenvolvedor do WebView2.
+6. Desenvolvimento no navegador: `.venv\Scripts\python.exe -m uvicorn --factory app.servidor.main:criar_app --port 8765`.
+
+<!-- Modelo de entrada:
+### AAAA-MM-DD — Subfase X.Y: Nome
+**Feito:** …
+**Decisões:** …
+**Problemas conhecidos:** …
+**Como testar:** …
+-->
+
+---
+
+## 8. Pendências e ideias
+
+- (anotar aqui o que surgir fora do escopo de cada subfase)
+- **1.2:** abrir o Stockfish com `creationflags=CREATE_NO_WINDOW` e registrar o encerramento do motor em `app.state.ao_encerrar`. Ativar o cartão "Jogar" no menu.
+- **Testes:** quando o `starlette` exigir, trocar o `httpx` do `TestClient` pelo pacote indicado no aviso (`httpx2`). O `httpx` continua necessário para downloads e IA.
+- **Atalho:** se o usuário fixar o app na barra de tarefas, o Windows pode fixar o `pythonw.exe`. Dá para resolver gravando o AppUserModelID `Xadrez.App` no atalho (o processo já usa esse ID). Fazer na 6.1 se incomodar.
+- **Testes de interface:** conferir à mão, numa fase futura, afogamento, repetição tripla e regra dos 50 lances na interface (hoje só a lógica do chess.js garante).
+- Ideia futura, que só deve ser feita se o usuário pedir: adversário baseado no **Maia** (rede treinada para imitar humanos de cada faixa de rating, usando o lc0). Seria ainda mais humano que o algoritmo da 1.2, mas é mais pesado de instalar.

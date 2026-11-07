@@ -1,0 +1,68 @@
+import sqlite3
+
+import pytest
+
+from app.servidor import banco
+
+TABELAS = {
+    "partidas", "analises_lances", "ratings", "historico_ratings", "puzzles_progresso",
+    "licoes_progresso", "aberturas_progresso", "finais_progresso",
+}
+
+
+def tabelas(conexao):
+    linhas = conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+    return {linha[0] for linha in linhas}
+
+
+def test_migracao_1_cria_tabelas(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    assert banco.preparar_banco(arquivo) == 1
+    conexao = banco.conectar(arquivo)
+    assert TABELAS <= tabelas(conexao)
+    assert banco.versao_esquema(conexao) == 1
+    conexao.close()
+
+
+def test_migrar_de_novo_nao_apaga_dados(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    banco.preparar_banco(arquivo)
+    conexao = banco.conectar(arquivo)
+    conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('2026-11-07T10:00:00', 'teste')")
+    conexao.commit()
+    conexao.close()
+
+    assert banco.preparar_banco(arquivo) == 1
+    conexao = banco.conectar(arquivo)
+    assert conexao.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] == 1
+    conexao.close()
+
+
+def test_restricoes_do_esquema(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    banco.preparar_banco(arquivo)
+    conexao = banco.conectar(arquivo)
+    with pytest.raises(sqlite3.IntegrityError):
+        conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('2026-11-07', 'invalido')")
+    conexao.close()
+
+
+def test_banco_mais_novo_que_o_app_e_recusado(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.execute(f"PRAGMA user_version = {len(banco.MIGRACOES) + 1}")
+    with pytest.raises(RuntimeError):
+        banco.migrar(conexao)
+    conexao.close()
+
+
+def test_migracao_com_erro_nao_muda_a_versao(tmp_path, monkeypatch):
+    arquivo = tmp_path / "xadrez.db"
+    banco.preparar_banco(arquivo)
+    monkeypatch.setattr(banco, "MIGRACOES", banco.MIGRACOES + ["CREATE TABLE nova (x); SELECT * FROM nao_existe;"])
+    conexao = banco.conectar(arquivo)
+    with pytest.raises(sqlite3.Error):
+        banco.migrar(conexao)
+    assert banco.versao_esquema(conexao) == 1
+    assert "nova" not in tabelas(conexao)
+    conexao.close()

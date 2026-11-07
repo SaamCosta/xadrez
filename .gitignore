@@ -1,0 +1,19 @@
+# Ambiente e downloads (refeitos pelo instalar.bat)
+.venv/
+engines/
+downloads/
+
+# Dados do usuário: nunca vão para o git
+dados/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Sistema
+Thumbs.db
+desktop.ini
+
+# Configuração local do Claude Code
+.claude/

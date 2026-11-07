@@ -1,0 +1,155 @@
+"""Banco SQLite (dados/xadrez.db) com migrações versionadas por PRAGMA user_version.
+
+Regra: cada mudança de esquema é uma nova migração no fim da lista MIGRACOES.
+Uma migração nunca apaga dados do usuário e nunca é editada depois de publicada.
+"""
+
+import logging
+import sqlite3
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+MIGRACAO_1 = """
+CREATE TABLE partidas (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    iniciada_em     TEXT NOT NULL,
+    terminada_em    TEXT,
+    modo            TEXT NOT NULL CHECK (modo IN ('treino', 'livre', 'importada', 'teste')),
+    nivel           INTEGER,
+    cor_jogador     TEXT CHECK (cor_jogador IN ('brancas', 'pretas')),
+    tempo_base_s    INTEGER,
+    incremento_s    INTEGER,
+    resultado       TEXT NOT NULL DEFAULT '*' CHECK (resultado IN ('1-0', '0-1', '1/2-1/2', '*')),
+    motivo_fim      TEXT,
+    fen_inicial     TEXT,
+    pgn             TEXT NOT NULL DEFAULT '',
+    relogios        TEXT,
+    origem          TEXT NOT NULL DEFAULT 'app' CHECK (origem IN ('app', 'lichess', 'chesscom')),
+    id_externo      TEXT,
+    analisada       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_partidas_iniciada_em ON partidas (iniciada_em);
+CREATE UNIQUE INDEX idx_partidas_externa ON partidas (origem, id_externo) WHERE id_externo IS NOT NULL;
+
+CREATE TABLE analises_lances (
+    partida_id          INTEGER NOT NULL REFERENCES partidas (id) ON DELETE CASCADE,
+    ply                 INTEGER NOT NULL,
+    fen_antes           TEXT NOT NULL,
+    lance_uci           TEXT NOT NULL,
+    lance_san           TEXT NOT NULL,
+    aval_antes_cp       INTEGER,
+    aval_antes_mate     INTEGER,
+    aval_depois_cp      INTEGER,
+    aval_depois_mate    INTEGER,
+    melhor_uci          TEXT,
+    pv_san              TEXT,
+    perda_win_pct       REAL,
+    classificacao       TEXT,
+    motivos             TEXT,
+    explicacao          TEXT,
+    explicacao_ia       TEXT,
+    PRIMARY KEY (partida_id, ply)
+);
+
+CREATE TABLE ratings (
+    tipo            TEXT PRIMARY KEY CHECK (tipo IN ('partidas', 'puzzles')),
+    valor           REAL NOT NULL,
+    rd              REAL NOT NULL,
+    volatilidade    REAL NOT NULL,
+    atualizado_em   TEXT NOT NULL
+);
+
+CREATE TABLE historico_ratings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo            TEXT NOT NULL CHECK (tipo IN ('partidas', 'puzzles')),
+    valor           REAL NOT NULL,
+    rd              REAL NOT NULL,
+    registrado_em   TEXT NOT NULL
+);
+CREATE INDEX idx_historico_ratings_tipo ON historico_ratings (tipo, registrado_em);
+
+CREATE TABLE puzzles_progresso (
+    puzzle_id       TEXT PRIMARY KEY,
+    tentativas      INTEGER NOT NULL DEFAULT 0,
+    acertos         INTEGER NOT NULL DEFAULT 0,
+    ultimo_em       TEXT,
+    proxima_revisao TEXT,
+    intervalo_dias  INTEGER
+);
+
+CREATE TABLE licoes_progresso (
+    id              TEXT PRIMARY KEY,
+    status          TEXT NOT NULL DEFAULT 'bloqueada',
+    estrelas        INTEGER NOT NULL DEFAULT 0,
+    iniciada_em     TEXT,
+    concluida_em    TEXT,
+    tentativas      INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE aberturas_progresso (
+    id              TEXT PRIMARY KEY,
+    status          TEXT NOT NULL DEFAULT 'nova',
+    estrelas        INTEGER NOT NULL DEFAULT 0,
+    ultimo_em       TEXT,
+    proxima_revisao TEXT,
+    acertos         INTEGER NOT NULL DEFAULT 0,
+    erros           INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE finais_progresso (
+    id                  TEXT PRIMARY KEY,
+    status              TEXT NOT NULL DEFAULT 'novo',
+    estrelas            INTEGER NOT NULL DEFAULT 0,
+    ultimo_em           TEXT,
+    sucessos_seguidos   INTEGER NOT NULL DEFAULT 0,
+    tentativas          INTEGER NOT NULL DEFAULT 0
+);
+"""
+
+# A posição na lista é o número da migração (a primeira é a 1)
+MIGRACOES: list[str] = [MIGRACAO_1]
+
+
+def conectar(arquivo: Path) -> sqlite3.Connection:
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    conexao = sqlite3.connect(arquivo)
+    conexao.row_factory = sqlite3.Row
+    conexao.execute("PRAGMA foreign_keys = ON")
+    conexao.execute("PRAGMA journal_mode = WAL")
+    return conexao
+
+
+def versao_esquema(conexao: sqlite3.Connection) -> int:
+    return conexao.execute("PRAGMA user_version").fetchone()[0]
+
+
+def migrar(conexao: sqlite3.Connection) -> int:
+    """Aplica as migrações pendentes, cada uma numa transação. Devolve a versão final."""
+    atual = versao_esquema(conexao)
+    if atual > len(MIGRACOES):
+        raise RuntimeError(
+            f"O banco está na versão {atual}, mais nova que este app ({len(MIGRACOES)}). "
+            "Atualize o app em vez de usar uma versão antiga."
+        )
+    for numero in range(atual + 1, len(MIGRACOES) + 1):
+        log.info("Aplicando migração %d do banco", numero)
+        script = MIGRACOES[numero - 1]
+        # executescript faz COMMIT antes; por isso a transação é aberta dentro do próprio script
+        try:
+            conexao.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {numero};\nCOMMIT;")
+        except sqlite3.Error:
+            if conexao.in_transaction:
+                conexao.execute("ROLLBACK")
+            log.exception("Falha na migração %d; o banco ficou na versão %d", numero, numero - 1)
+            raise
+    return versao_esquema(conexao)
+
+
+def preparar_banco(arquivo: Path) -> int:
+    """Cria o banco, se preciso, e aplica as migrações. Devolve a versão do esquema."""
+    conexao = conectar(arquivo)
+    try:
+        return migrar(conexao)
+    finally:
+        conexao.close()

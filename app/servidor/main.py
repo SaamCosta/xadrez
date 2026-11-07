@@ -1,0 +1,106 @@
+"""Servidor local (FastAPI): serve a interface em app/web/ e a API em /api/."""
+
+import logging
+import mimetypes
+import threading
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import VERSAO, stockfish
+from .banco import preparar_banco
+from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
+from .logs import configurar_logs
+
+log = logging.getLogger(__name__)
+
+# No Windows o registro às vezes diz que .js é "text/plain", e aí o navegador recusa os módulos ES
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+
+
+class InfoStockfish:
+    """Descobre uma vez, em segundo plano, se o Stockfish existe e responde."""
+
+    def __init__(self, exe: Path):
+        self.exe = exe
+        self.nome: str | None = None
+        self._pronto = threading.Event()
+
+    def iniciar(self) -> None:
+        threading.Thread(target=self._verificar, name="verificar-stockfish", daemon=True).start()
+
+    def _verificar(self) -> None:
+        try:
+            self.nome = stockfish.identificar(self.exe)
+            if self.nome:
+                log.info("Motor encontrado: %s", self.nome)
+            else:
+                log.warning("Stockfish não encontrado ou sem resposta em %s", self.exe)
+        finally:
+            self._pronto.set()
+
+    def resumo(self, espera: float = 10) -> dict:
+        self._pronto.wait(espera)
+        return {
+            "encontrado": self.nome is not None,
+            "nome": self.nome,
+            "verificado": self._pronto.is_set(),
+        }
+
+
+def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH) -> FastAPI:
+    arquivos = arquivos_de_dados(dados)
+    info_stockfish = InfoStockfish(exe_stockfish)
+    # Funções chamadas ao encerrar o servidor (ex.: fechar o processo do Stockfish, na 1.2)
+    ao_encerrar: list[Callable[[], None]] = []
+
+    @asynccontextmanager
+    async def ciclo_de_vida(app: FastAPI):
+        configurar_logs(arquivos["logs"])
+        log.info("Iniciando o servidor do Xadrez %s", VERSAO)
+        app.state.versao_esquema = preparar_banco(arquivos["banco"])
+        info_stockfish.iniciar()
+        yield
+        log.info("Encerrando o servidor")
+        for funcao in ao_encerrar:
+            try:
+                funcao()
+            except Exception:
+                log.exception("Erro ao encerrar %s", funcao)
+
+    app = FastAPI(title="Xadrez", version=VERSAO, lifespan=ciclo_de_vida, docs_url=None, redoc_url=None)
+    app.state.arquivos = arquivos
+    app.state.ao_encerrar = ao_encerrar
+
+    @app.middleware("http")
+    async def sem_cache(request: Request, chamar_proximo):
+        # A janela guarda cache; sem isto, uma atualização do app poderia mostrar arquivos antigos
+        resposta = await chamar_proximo(request)
+        resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
+
+    @app.exception_handler(Exception)
+    async def erro_inesperado(request: Request, erro: Exception):
+        log.exception("Erro em %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"erro": "Algo deu errado no app. Os detalhes foram gravados no log."},
+        )
+
+    @app.get("/api/saude")
+    def saude() -> dict:
+        return {
+            "app": "Xadrez",
+            "versao": VERSAO,
+            "banco": {"versao_esquema": getattr(app.state, "versao_esquema", None)},
+            "stockfish": info_stockfish.resumo(),
+        }
+
+    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+    return app
