@@ -2,7 +2,7 @@
 import { obter } from '../api.js';
 
 const CARTOES = [
-  { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: null },
+  { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: '/nova-partida' },
   { titulo: 'Minhas partidas', icone: '♜', texto: 'Reveja suas partidas com dicas e explicações.', rota: null },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: null },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições, aberturas e finais, passo a passo.', rota: null },

@@ -2,16 +2,28 @@
 
 export class ErroApi extends Error {}
 
-export async function obter(caminho) {
+async function pedir(caminho, opcoes) {
   let resposta;
   try {
-    resposta = await fetch(caminho);
+    resposta = await fetch(caminho, opcoes);
   } catch {
     throw new ErroApi('Não foi possível falar com o servidor do app.');
   }
   const corpo = await resposta.json().catch(() => ({}));
   if (!resposta.ok) throw new ErroApi(corpo.erro || `Erro ${resposta.status} ao acessar ${caminho}.`);
   return corpo;
+}
+
+export function obter(caminho) {
+  return pedir(caminho);
+}
+
+export function enviar(caminho, corpo = {}) {
+  return pedir(caminho, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  });
 }
 
 let temporizador;

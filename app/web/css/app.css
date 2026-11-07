@@ -20,6 +20,8 @@
 }
 
 * { box-sizing: border-box; }
+/* O atributo hidden sempre esconde, mesmo em elementos com display próprio (.botao, .acoes) */
+[hidden] { display: none !important; }
 
 html, body { margin: 0; height: 100%; }
 body { display: flex; flex-direction: column; overflow: hidden; }
@@ -266,3 +268,107 @@ a.cartao:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0 0 0
   color: #fff;
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
+
+/* Variações de botão */
+.botao:disabled { opacity: 0.5; cursor: not-allowed; }
+.botao-grande { padding: 12px 28px; font-size: 1.05rem; }
+.botao-perigo { color: var(--falha); border-color: #e3b4b0; }
+.botao-perigo:hover { background: #fbe9e7; }
+.botao-texto { background: none; border-color: transparent; color: var(--texto-suave); text-decoration: underline; }
+.botao-texto:hover { background: none; color: var(--texto); }
+
+/* Status enquanto o computador pensa */
+.status-pensando { color: var(--texto-suave); }
+.status-pensando::after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: girar 0.8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+.tentar-de-novo { align-self: flex-start; }
+.painel-titulo small { margin-left: 4px; }
+.acoes-fim .botao { text-align: center; }
+
+/* Nova partida */
+.nova-partida { max-width: 980px; margin: 0 auto; padding: 24px; }
+.nova-partida h2 { margin: 0 0 16px; }
+.formulario { display: flex; flex-direction: column; gap: 18px; }
+.formulario fieldset {
+  margin: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.formulario legend { padding: 0 6px; font-weight: 700; font-size: 1.05rem; }
+.campo-dica { margin: 0 0 12px; color: var(--texto-suave); font-size: 0.92rem; }
+.formulario select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); }
+.formulario select + .campo-dica { margin: 8px 0 0; }
+.formulario-acoes { display: flex; justify-content: flex-end; }
+
+.niveis { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.opcoes-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.opcao { position: relative; display: block; cursor: pointer; }
+.opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--borda);
+  border-radius: 8px;
+  background: #fcfbf8;
+}
+.opcao:hover .opcao-corpo { border-color: #c9a982; }
+.opcao input:checked + .opcao-corpo { border-color: var(--destaque); background: var(--destaque-claro); }
+.opcao input:focus-visible + .opcao-corpo { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.opcao-corpo small { color: var(--texto-suave); font-size: 0.88rem; }
+.nivel-topo { display: flex; align-items: baseline; gap: 8px; }
+.nivel-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--destaque);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  flex: none;
+}
+.nivel-nome { font-weight: 700; }
+.nivel-elo { margin-left: auto; color: var(--texto-suave); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.nivel-texto { color: var(--texto-suave); font-size: 0.88rem; }
+.carregando { color: var(--texto-suave); }
+
+/* Modal */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 45%);
+}
+.modal {
+  width: min(460px, 100%);
+  padding: 24px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+}
+.modal h2 { margin: 0 0 10px; font-size: 1.4rem; }
+.modal-texto { margin: 0 0 8px; line-height: 1.45; }
+.modal-detalhe { margin: 0 0 18px; color: var(--texto-suave); font-size: 0.92rem; }
+.modal-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal-nota { margin: 12px 0 0; color: var(--texto-suave); font-size: 0.85rem; }

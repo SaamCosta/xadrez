@@ -71,7 +71,7 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | Subfase | Descrição | Status |
 |---|---|---|
 | **1.1** | Fundação: estrutura, ambiente, Stockfish, janela, tabuleiro, atalho | ✅ |
-| **1.2** | Adversário: Stockfish, 8 níveis, adversário humano, fim de jogo | ⬜ |
+| **1.2** | Adversário: Stockfish, 8 níveis, adversário humano, fim de jogo | ✅ |
 | **1.3** | Relógio, ajudas por nível, modo livre, salvar e retomar partidas | ⬜ |
 | **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ⬜ |
 | **2.2** | Tela de revisão: navegação, gráfico, setas, momentos decisivos, "jogar daqui" | ⬜ |
@@ -114,6 +114,12 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | Processos de console | Todo processo de console (Stockfish) é aberto com `creationflags=CREATE_NO_WINDOW` | Sem isso, abrir o Stockfish a partir do `pythonw.exe` mostra uma janela preta |
 | Tamanho da janela | Na primeira vez, até 1240×860 limitado à área útil da tela (sem a barra de tarefas), centralizada. Depois, tamanho, posição e "maximizada" ficam em `config.json` | Telas de notebook (1366×768) são comuns |
 | Cache da interface | O servidor responde `Cache-Control: no-cache` e força o tipo `text/javascript` para `.js` | O WebView2 guardaria arquivos antigos depois de uma atualização; e o registro do Windows às vezes diz que `.js` é `text/plain`, o que quebra os módulos ES |
+| Processo do motor | `motor.py`: um único Stockfish para o app inteiro, aberto na primeira vez que for preciso, com uma fila (thread própria, um pedido por vez), teto de tempo em toda busca e reabertura automática se o processo cair. O parâmetro `jogo` (id da partida) faz o python-chess mandar `ucinewgame` quando a partida muda | O UCI não aceita duas buscas ao mesmo tempo; o `ucinewgame` limpa a memória (hash) entre partidas e deixa os testes repetíveis |
+| Adversário humano (1.2) | Níveis 1 a 7 usam o algoritmo "erra como gente" (MultiPV + win% + softmax + cegueira). O softmax é **por faixas** de 2,5 pontos de win% (sorteia a faixa, depois um lance dentro dela). A cegueira de ameaça "perdoa" o valor inteiro da peça atacada | Com softmax lance a lance, 39 lances ruins "somavam" probabilidade e o nível 1 quase nunca capturava uma peça solta; por faixas, o tamanho do erro não depende de quantos lances ruins existem |
+| Níveis 7 e 8 (mudança) | **Nível 7** = algoritmo humano forte (profundidade 12, temperatura 1). **Nível 8** = Stockfish com força total e 1 s por lance. O `UCI_LimitStrength`/`UCI_Elo` previsto na seção 5 não é usado (o campo `uci_elo` continua disponível) | Medido: com pouco tempo por lance, o Stockfish limitado em Elo 2000, 2400 e 2700 perdeu do nível 6 por 6–0, 6–0 e 5–1. Com a mudança, cada nível ganha do anterior nos duelos diretos |
+| Partidas na 1.2 | Ficam só na memória do servidor (`partidas.py`, ids por sessão). O salvamento no banco é da 1.3 | Escopo da subfase |
+| Fim de jogo | Repetição tripla e regra dos 50 lances encerram sozinhas (sem reivindicar), como no tabuleiro de teste. O bot aceita empate depois do lance 20 se a avaliação, do lado dele, for no máximo +50 centipeões (perto de 0 ou pior para ele) | Mais simples para quem está voltando; uma pessoa perdendo também aceitaria o empate |
+| Nova partida | A última escolha (nível, cor, modo) fica em `config.json` (`nova_partida`). A revanche troca as cores e não muda essa escolha | Nada de preferências no navegador |
 
 ### Estrutura de pastas planejada
 
@@ -185,8 +191,8 @@ xadrez/
 | 4 | Casual | ~1200 | Joga com lógica, mas cai em táticas de 2 lances |
 | 5 | Clube | ~1400 | Poucos erros grandes, ainda erra em táticas mais longas |
 | 6 | Forte | ~1600 | Sólido, erra raramente |
-| 7 | Expert | ~1900 | Stockfish com `UCI_LimitStrength` + `UCI_Elo` |
-| 8 | Mestre | ~2300+ | Stockfish com Elo alto ou sem limite e tempo moderado |
+| 7 | Expert | ~1900 | Stockfish com `UCI_LimitStrength` + `UCI_Elo` (**mudou na execução:** algoritmo humano forte; ver seção 4) |
+| 8 | Mestre | ~2300+ | Stockfish com Elo alto ou sem limite e tempo moderado (feito: sem limite, 1 s por lance) |
 
 - **Algoritmo do "erra como gente"** (níveis 1 a 6):
   - Pedir ao Stockfish os N melhores lances (MultiPV) com profundidade ou nós limitados pelo nível.
@@ -392,19 +398,21 @@ xadrez/
 > Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
 
 ```
-Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas, o detalhamento de todas as fases e o Registro de execução da 1.1 (seção 7), que explica o que já existe.
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas na 1.2), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 e 1.2 (seção 7), que explica o que já existe.
 
-Sua tarefa neste chat é executar SOMENTE a subfase 1.2 (Adversário), seguindo o que está descrito no ROADMAP.md.
+Sua tarefa neste chat é executar SOMENTE a subfase 1.3 (Relógio, ajudas e salvamento), seguindo o que está descrito no ROADMAP.md.
 
 Lembretes importantes:
-- Confira que a 1.1 está ✅. Marque a 1.2 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
-- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador.
-- O Stockfish deve ser aberto sempre com creationflags=CREATE_NO_WINDOW (no python-chess: popen_uci(..., creationflags=...)); sem isso aparece uma janela preta, porque o app roda com pythonw. O servidor já tem a lista app.state.ao_encerrar para fechar o motor quando a janela fecha.
-- O cartão "Jogar" do menu (app/web/js/telas/menu.js) passa a abrir a tela "Nova partida". O tabuleiro de teste (app/web/js/telas/tabuleiro-teste.js) e o módulo de notação em português já existem e podem ser reaproveitados.
-- O back-end é a autoridade das regras: os lances da partida contra o computador devem ser validados no servidor (python-chess).
-- Interface em português do Brasil, com notação de lances em português (R, D, T, B, C), textos curtos e didáticos para quem está voltando a jogar.
-- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue partidas contra os níveis (com as duas cores), confira que o nível 1 se comporta como iniciante, teste desistência, oferta de empate e o modal de fim de jogo, e rode o pytest (incluindo os testes estatísticos dos níveis). Dica: o painel do navegador interno, quando oculto, pausa as animações e deixa os cliques no tabuleiro instáveis; prefira testar na janela real do app.
-- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 1.3 e me entregue esse prompt aqui no chat.
+- Confira que a 1.1 e a 1.2 estão ✅. Marque a 1.3 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage).
+- O que já existe para jogar contra o computador: app/servidor/motor.py (Stockfish persistente com fila), adversario.py (tabela NIVEIS e escolher_lance, que devolve o lance e o tempo de "pensamento" pensar_s), partidas.py (partidas só na memória; o servidor confere cada lance) e rotas_partidas.py (API /api/partidas). No front-end: app/web/js/telas/nova-partida.js (já tem o campo Relógio com as predefinições desabilitadas) e app/web/js/telas/partida.js (tela de jogo e modal de fim, com "Revisar" desabilitado).
+- Salvamento: a tabela partidas já existe no banco (migração 1, app/servidor/banco.py). Se precisar mudar o esquema, crie uma migração nova, numerada, sem apagar dados. Cada lance deve ser gravado; ao reabrir o app, oferecer "Continuar partida em andamento?".
+- Relógio: o back-end é a fonte do tempo (o front-end só mostra). Hoje a pausa de "pensamento" do bot acontece no servidor (rotas_partidas.py); com relógio ela tem de contar no tempo do computador, e o bot gasta tempo de forma proporcional.
+- Ajudas por nível só no modo Treino (o modo Livre já é guardado na partida); desfazer fica desabilitado com relógio. O back-end continua sendo a autoridade das regras (desfazer volta os lances no servidor).
+- O cartão "Minhas partidas" do menu (app/web/js/telas/menu.js) passa a funcionar.
+- Interface em português do Brasil, notação em português (R, D, T, B, C), textos curtos e didáticos.
+- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue uma partida 3+2 até perder (ou ganhar) por tempo, confira as ajudas aparecendo e sumindo conforme o nível e o modo, feche o app no meio de uma partida e reabra para continuar, e rode o pytest (leva ~1,5 min por causa dos testes estatísticos da 1.2). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid); se a janela do Claude ficar atrás da janela do app, o painel para de desenhar e os cliques falham, mas get_page_text e javascript_tool continuam funcionando.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 2.1 e me entregue esse prompt aqui no chat.
 ```
 
 ---
@@ -445,6 +453,35 @@ Lembretes importantes:
 5. Plano B: `set XADREZ_JANELA=edge` e rodar `.venv\Scripts\pythonw.exe iniciar.pyw`. Logs em `dados\logs\app.log`; `XADREZ_DEBUG=1` abre as ferramentas de desenvolvedor do WebView2.
 6. Desenvolvimento no navegador: `.venv\Scripts\python.exe -m uvicorn --factory app.servidor.main:criar_app --port 8765`.
 
+### 2026-11-07 — Subfase 1.2: Adversário
+**Feito:**
+- `motor.py`: Stockfish persistente via python-chess, aberto com `CREATE_NO_WINDOW` só quando for preciso. Fila de pedidos numa thread própria, teto de tempo em toda busca, reabertura automática se o processo cair (testado matando o processo) e `encerrar()` registrado em `app.state.ao_encerrar` (fecha junto com a janela).
+- `adversario.py`: tabela única `NIVEIS` (nome, Elo aproximado, descrição e parâmetros). Níveis 1–7: livro de aberturas (`livro.py`, 33 linhas comuns), MultiPV com profundidade limitada, perda em win% (fórmula do Lichess), softmax por faixas, cegueira tática nos níveis 1–3 (não ver a peça atacada / não ver a captura que ganha material, com a maior peça alcançada por nível), proteção de posição ganha (não cai abaixo de 65% de chance num lance só) e tempo de "pensamento" de 0,5 a 2,5 s. Nível 8: Stockfish com força total, 1 s por lance. Oferta de empate (`responder_empate`).
+- `partidas.py` + `rotas_partidas.py`: o servidor confere cada lance (python-chess) e detecta o fim (mate, afogamento, material insuficiente, repetição tripla, 50 lances, desistência, empate combinado), com título e texto em português. API: `GET /api/niveis`, `POST /api/partidas`, `GET /api/partidas/{id}`, `POST …/lance`, `…/computador`, `…/desistir`, `…/empate`. Erros viram `{"erro": "mensagem amigável"}` (400/404/409/422; 503 se o Stockfish faltar).
+- Front-end: cartão "Jogar" ativo → tela **Nova partida** (8 níveis com descrição, cor brancas/pretas/sorteio, modo Treino/Livre, campo de relógio com as opções da 1.3 desabilitadas, última escolha lembrada). Tela **Partida**: tabuleiro na cor do jogador, "O computador está pensando…", "O computador jogou Cf6. Sua vez.", xeque destacado, lista de lances em português, navegação ← → Home End, girar, oferecer empate, desistir (com confirmação) e **modal de fim** (Nova partida, Revanche com cores trocadas, Revisar desabilitado com explicação, Ver o tabuleiro). Componentes novos: `componentes/modal.js` e `tabuleiro-comum.js` (também usado pelo tabuleiro de teste). O roteador aceita parâmetros (`#/partida?id=3`).
+- Testes: 91 no total (45 novos): motor (fila simultânea, reabertura, encerramento), livro, adversário (lance legal em todos os níveis e cores, livro, posição ganha, **testes estatísticos**), regras de fim, partidas e API (partidas completas até o fim nos níveis 1, 4 e 8 com as duas cores, desistência, empate, erros, sem Stockfish).
+
+**Calibração (medida):**
+- Perda média de win% por lance em 10 posições de meio-jogo (referência: profundidade 10): nível 1 ≈ 11,5 (14,7% de capivaradas), 2 ≈ 7,4, 3 ≈ 4,2, 4 ≈ 3,6, 5 ≈ 3,3, 6 ≈ 2,2.
+- Peça solta de graça (cavalo em g4): o nível 1 captura ~32% das vezes, o 2 ~86%, o 3 ~87% e do 4 em diante 100%. Peça atacada por peão: o nível 1 a deixa lá ~60% das vezes, o 2 ~31%, o 3 ~12%, do 4 em diante ~0%.
+- Duelos diretos (6 partidas, cores alternadas): 2×1 = 4–2, 3×2 = 5,5–0,5, 4×3 = 6–0, 5×4 = 6–0, 6×5 = 5–1, 7×6 = 6–0, 8×7 = 6–0.
+- Na interface, o nível 1 ignorou uma ameaça de mate em f7, não capturou um cavalo deixado de graça e jogou lances sem plano (h4, f4, Tb1): típico de iniciante.
+
+**Decisões:** registradas na seção 4 (processo do motor, softmax por faixas, níveis 7 e 8, partidas em memória, regras de fim e de empate, última escolha em `config.json`). Também: regra CSS `[hidden] { display: none !important; }`, porque `.botao`/`.acoes` venciam o atributo `hidden`.
+
+**Problemas conhecidos:**
+- Os "Elo aproximados" dos níveis são estimativas: a ordem entre os níveis foi medida, mas a força absoluta contra pessoas não. Dá para recalibrar quando houver rating de partidas (5.4).
+- O teste estatístico mede a perda em posições "calmas"; nelas os níveis 3 a 6 ficam próximos (a diferença aparece nos duelos e nas posições táticas).
+- Na interface foram testados: lance, resposta, roque, xeque, histórico, oferta de empate recusada, desistência, revanche, mate do computador e os modais. Pela API (e não à mão) foram testados: empate aceito, promoção contra o computador e partidas até afogamento/repetição/50 lances.
+- O teste com o painel do navegador interno usa a porta do app aberto pelo atalho (`dados/app.pid`). Quando a janela do Claude fica atrás da janela do app, o painel para de desenhar (cliques e capturas falham); `get_page_text` e `javascript_tool` continuam funcionando.
+- A suíte completa leva cerca de 1,5 min (testes estatísticos e partidas inteiras com o Stockfish).
+
+**Como testar:**
+1. Abrir pelo ícone "Xadrez" → **Jogar** → escolher nível, cor e modo → **Começar partida**.
+2. Nível 1: deixar uma peça de graça e ver que ele muitas vezes não captura; atacar uma peça dele e ver que ele frequentemente não a salva.
+3. **Oferecer empate** antes do lance 20 → recusa com explicação. **Desistir** → confirmação → modal "O computador venceu" → **Revanche** (cores trocadas).
+4. `.venv\Scripts\python.exe -m pytest` → 91 passam (os estatísticos mostram os números com `-s -k estatistico`).
+
 <!-- Modelo de entrada:
 ### AAAA-MM-DD — Subfase X.Y: Nome
 **Feito:** …
@@ -458,7 +495,10 @@ Lembretes importantes:
 ## 8. Pendências e ideias
 
 - (anotar aqui o que surgir fora do escopo de cada subfase)
-- **1.2:** abrir o Stockfish com `creationflags=CREATE_NO_WINDOW` e registrar o encerramento do motor em `app.state.ao_encerrar`. Ativar o cartão "Jogar" no menu.
+- **1.3:** as partidas contra o computador hoje ficam só na memória; o salvamento lance a lance e o "Continuar partida em andamento?" são da 1.3. O botão "Revisar" do modal de fim está desabilitado até a fase 2 (na 1.3 pode levar ao visualizador de "Minhas partidas").
+- **1.3 (relógio):** o tempo de "pensamento" do bot hoje é uma pausa no servidor (`Escolha.pensar_s`, aplicada em `rotas_partidas.py`); com relógio, essa pausa precisa contar no tempo do computador.
+- **Calibração dos níveis:** os "Elo aproximados" são estimativas (a ordem entre os níveis foi medida por duelos). Recalibrar com o rating de partidas da 5.4 ou se o usuário achar um nível fácil ou difícil demais. Os parâmetros ficam todos em `NIVEIS` (`app/servidor/adversario.py`).
+- **Testes de interface:** conferir à mão, contra o computador, a promoção e o empate aceito (hoje cobertos pela API).
 - **Testes:** quando o `starlette` exigir, trocar o `httpx` do `TestClient` pelo pacote indicado no aviso (`httpx2`). O `httpx` continua necessário para downloads e IA.
 - **Atalho:** se o usuário fixar o app na barra de tarefas, o Windows pode fixar o `pythonw.exe`. Dá para resolver gravando o AppUserModelID `Xadrez.App` no atalho (o processo já usa esse ID). Fazer na 6.1 se incomodar.
 - **Testes de interface:** conferir à mão, numa fase futura, afogamento, repetição tripla e regra dos 50 lances na interface (hoje só a lógica do chess.js garante).

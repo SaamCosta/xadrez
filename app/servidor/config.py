@@ -10,6 +10,8 @@ log = logging.getLogger(__name__)
 
 PADRAO: dict = {
     "janela": {"largura": None, "altura": None, "x": None, "y": None, "maximizada": False},
+    # Última escolha da tela "Nova partida", para já vir marcada na próxima vez
+    "nova_partida": {"nivel": 1, "cor": "brancas", "modo": "treino"},
 }
 
 

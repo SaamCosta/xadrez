@@ -8,13 +8,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from . import VERSAO, stockfish
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
 from .logs import configurar_logs
+from .motor import Motor, MotorIndisponivel
+from .partidas import ErroPartida
+from .rotas_partidas import criar_rotas
 
 log = logging.getLogger(__name__)
 
@@ -54,11 +59,14 @@ class InfoStockfish:
         }
 
 
-def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH) -> FastAPI:
+def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True) -> FastAPI:
+    """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
-    # Funções chamadas ao encerrar o servidor (ex.: fechar o processo do Stockfish, na 1.2)
-    ao_encerrar: list[Callable[[], None]] = []
+    # O processo do Stockfish só abre quando for preciso (na primeira partida)
+    motor = Motor(exe_stockfish)
+    # Funções chamadas ao encerrar o servidor (ex.: fechar o processo do Stockfish)
+    ao_encerrar: list[Callable[[], None]] = [motor.encerrar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -77,6 +85,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH) -> FastAPI:
     app = FastAPI(title="Xadrez", version=VERSAO, lifespan=ciclo_de_vida, docs_url=None, redoc_url=None)
     app.state.arquivos = arquivos
     app.state.ao_encerrar = ao_encerrar
+    app.state.motor = motor
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -84,6 +93,24 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH) -> FastAPI:
         resposta = await chamar_proximo(request)
         resposta.headers["Cache-Control"] = "no-cache"
         return resposta
+
+    @app.exception_handler(ErroPartida)
+    async def erro_da_partida(request: Request, erro: ErroPartida):
+        return JSONResponse(status_code=erro.status, content={"erro": erro.mensagem})
+
+    @app.exception_handler(MotorIndisponivel)
+    async def motor_indisponivel(request: Request, erro: MotorIndisponivel):
+        log.error("Motor indisponível em %s: %s", request.url.path, erro)
+        return JSONResponse(status_code=503, content={"erro": str(erro)})
+
+    @app.exception_handler(RequestValidationError)
+    async def pedido_invalido(request: Request, erro: RequestValidationError):
+        log.warning("Pedido inválido em %s: %s", request.url.path, erro.errors())
+        return JSONResponse(status_code=422, content={"erro": "Pedido inválido."})
+
+    @app.exception_handler(HTTPException)
+    async def erro_http(request: Request, erro: HTTPException):
+        return JSONResponse(status_code=erro.status_code, content={"erro": str(erro.detail)})
 
     @app.exception_handler(Exception)
     async def erro_inesperado(request: Request, erro: Exception):
@@ -102,5 +129,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH) -> FastAPI:
             "stockfish": info_stockfish.resumo(),
         }
 
+    app.include_router(criar_rotas(motor, arquivos["config"], pensar=pensar))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

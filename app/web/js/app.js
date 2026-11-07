@@ -1,9 +1,13 @@
-// Roteador simples por hash: cada tela é um módulo com montar(raiz) que devolve uma função de limpeza.
+// Roteador simples por hash: cada tela é um módulo com montar(raiz, parametros) que devolve uma função de limpeza.
+// Ex.: #/partida?id=3 abre a tela '/partida' com parametros.get('id') === '3'.
 import { avisar } from './api.js';
+import { fecharModais } from './componentes/modal.js';
 
 const TELAS = {
   '/': () => import('./telas/menu.js'),
   '/teste': () => import('./telas/tabuleiro-teste.js'),
+  '/nova-partida': () => import('./telas/nova-partida.js'),
+  '/partida': () => import('./telas/partida.js'),
 };
 
 const raiz = document.getElementById('tela');
@@ -11,8 +15,10 @@ const voltar = document.querySelector('.topo-voltar');
 let desmontar = null;
 
 async function mostrarTela() {
-  const rota = location.hash.replace(/^#/, '') || '/';
+  const [caminho, consulta = ''] = location.hash.replace(/^#/, '').split('?');
+  const rota = caminho || '/';
   const carregar = TELAS[rota] || TELAS['/'];
+  fecharModais();
   if (desmontar) {
     desmontar();
     desmontar = null;
@@ -21,7 +27,7 @@ async function mostrarTela() {
   voltar.hidden = rota === '/';
   try {
     const modulo = await carregar();
-    desmontar = modulo.montar(raiz) || null;
+    desmontar = modulo.montar(raiz, new URLSearchParams(consulta)) || null;
   } catch (erro) {
     console.error(erro);
     raiz.innerHTML = '<p class="erro">Não foi possível abrir esta tela.</p>';

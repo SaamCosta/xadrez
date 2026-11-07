@@ -1,20 +1,10 @@
 // Tabuleiro de teste: os dois lados são jogados à mão. Serve para conferir as regras e a interface.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
-import { sanParaPt } from '../notacao.js';
 import { escolherPromocao } from '../componentes/promocao.js';
-
-const COR_CG = { w: 'white', b: 'black' };
-const NOME_COR = { w: 'brancas', b: 'pretas' };
-
-function calcularDestinos(jogo) {
-  const destinos = new Map();
-  for (const lance of jogo.moves({ verbose: true })) {
-    if (!destinos.has(lance.from)) destinos.set(lance.from, []);
-    destinos.get(lance.from).push(lance.to);
-  }
-  return destinos;
-}
+import {
+  COR_CG, NOME_COR, calcularDestinos, desenharLances, novoVisto, teclaDeNavegacao,
+} from '../tabuleiro-comum.js';
 
 // Situação da partida na posição final: texto para o jogador e resultado ('1-0', '0-1', '½-½' ou null)
 function situacao(jogo) {
@@ -111,34 +101,7 @@ export function montar(raiz) {
       elStatus.textContent = `Vendo o lance ${visto} de ${lances.length}. Vá até o último lance (→ ou ⏭) para continuar jogando.`;
       elStatus.className = 'status status-historico';
     }
-    desenharLances(lances, sit.resultado);
-  }
-
-  function desenharLances(lances, resultado) {
-    elLances.replaceChildren();
-    for (let i = 0; i < lances.length; i += 2) {
-      const linha = document.createElement('li');
-      linha.innerHTML = `<span class="lance-numero">${i / 2 + 1}.</span>`;
-      for (const ply of [i, i + 1]) {
-        if (ply >= lances.length) break;
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'lance' + (ply + 1 === visto ? ' lance-atual' : '');
-        botao.textContent = sanParaPt(lances[ply].san);
-        botao.dataset.ply = ply + 1;
-        linha.append(botao);
-      }
-      elLances.append(linha);
-    }
-    if (resultado) {
-      const fim = document.createElement('li');
-      fim.className = 'lances-resultado';
-      fim.textContent = resultado;
-      elLances.append(fim);
-    }
-    // No fim, rola até o último lance e o resultado; no histórico, até o lance mostrado
-    if (visto === lances.length) elLances.scrollTop = elLances.scrollHeight;
-    else elLances.querySelector('.lance-atual')?.scrollIntoView({ block: 'nearest' });
+    desenharLances(elLances, lances.map((l) => l.san), visto, sit.resultado);
   }
 
   async function aoMover(origem, destino) {
@@ -160,9 +123,7 @@ export function montar(raiz) {
   }
 
   function irPara(alvo) {
-    const total = jogo.history().length;
-    const novo = { inicio: 0, anterior: visto - 1, proximo: visto + 1, fim: total }[alvo] ?? Number(alvo);
-    visto = Math.max(0, Math.min(total, novo));
+    visto = novoVisto(alvo, visto, jogo.history().length);
     atualizar();
   }
 
@@ -185,8 +146,7 @@ export function montar(raiz) {
   });
 
   function aoTeclar(evento) {
-    if (escolhendoPromocao || evento.target.closest?.('input, textarea, select')) return;
-    const alvo = { ArrowLeft: 'anterior', ArrowRight: 'proximo', Home: 'inicio', End: 'fim' }[evento.key];
+    const alvo = escolhendoPromocao ? null : teclaDeNavegacao(evento);
     if (alvo) {
       evento.preventDefault();
       irPara(alvo);
