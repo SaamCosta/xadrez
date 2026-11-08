@@ -107,13 +107,24 @@ CREATE TABLE finais_progresso (
 );
 """
 
+# Subfase 1.3: partidas salvas lance a lance (ajudas usadas, número de meios-lances e última gravação)
+MIGRACAO_2 = """
+ALTER TABLE partidas ADD COLUMN ajudas TEXT;
+ALTER TABLE partidas ADD COLUMN lances INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE partidas ADD COLUMN atualizada_em TEXT;
+CREATE INDEX idx_partidas_resultado ON partidas (resultado);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2]
 
 
-def conectar(arquivo: Path) -> sqlite3.Connection:
-    arquivo.parent.mkdir(parents=True, exist_ok=True)
-    conexao = sqlite3.connect(arquivo)
+def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:
+    """`compartilhada=True` permite usar a conexão em várias threads (quem usa protege com uma trava).
+    `arquivo=":memory:"` cria um banco só na memória (testes)."""
+    if str(arquivo) != ":memory:":
+        Path(arquivo).parent.mkdir(parents=True, exist_ok=True)
+    conexao = sqlite3.connect(arquivo, check_same_thread=not compartilhada)
     conexao.row_factory = sqlite3.Row
     conexao.execute("PRAGMA foreign_keys = ON")
     conexao.execute("PRAGMA journal_mode = WAL")

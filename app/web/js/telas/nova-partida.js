@@ -1,5 +1,6 @@
-// Tela "Nova partida": escolher o nível do computador, a cor e o modo.
+// Tela "Nova partida": escolher o nível do computador, a cor, o modo e o relógio.
 import { avisar, enviar, obter } from '../api.js';
+import { resumoAjudas } from '../partidas-comum.js';
 
 const CORES = [
   { valor: 'brancas', titulo: 'Brancas', texto: 'Você começa.' },
@@ -8,12 +9,19 @@ const CORES = [
 ];
 
 const MODOS = [
-  { valor: 'treino', titulo: 'Treino', texto: 'Para aprender: o app vai ajudar com avisos e dicas (as ajudas chegam em breve).' },
+  { valor: 'treino', titulo: 'Treino', texto: 'Para aprender: o app ajuda com avisos e dicas, conforme o nível.' },
   { valor: 'livre', titulo: 'Livre', texto: 'Sem nenhuma ajuda, como uma partida de verdade.' },
 ];
 
-// O relógio chega na subfase 1.3; por enquanto o campo existe, mas só "Sem relógio" vale
-const RELOGIOS = ['Sem relógio', '30+0', '15+10', '10+5', '10+0', '5+3', '3+2', '1+0'];
+// "3+2" = 3 minutos para cada lado, mais 2 segundos a cada lance
+const TIPOS_RELOGIO = { '30+0': 'clássico', '15+10': 'rápido', '10+5': 'rápido', '10+0': 'rápido',
+  '5+3': 'blitz', '3+2': 'blitz', '1+0': 'bullet' };
+
+function nomeRelogio(r) {
+  const [min, inc] = r.split('+');
+  const extra = inc === '0' ? '' : ` + ${inc} s por lance`;
+  return `${r} · ${min} min${extra} (${TIPOS_RELOGIO[r] || ''})`;
+}
 
 function opcao(nome, valor, conteudo, marcada) {
   return `
@@ -33,8 +41,8 @@ export function montar(raiz) {
   let ativo = true;
 
   obter('/api/niveis')
-    .then(({ niveis, ultima_escolha: ultima }) => {
-      if (ativo) desenhar(niveis, ultima);
+    .then(({ niveis, ultima_escolha: ultima, relogios }) => {
+      if (ativo) desenhar(niveis, ultima, relogios);
     })
     .catch((erro) => {
       if (!ativo) return;
@@ -42,7 +50,7 @@ export function montar(raiz) {
       avisar(erro.message);
     });
 
-  function desenhar(niveis, ultima) {
+  function desenhar(niveis, ultima, relogios) {
     secao.innerHTML = `
       <h2>Nova partida</h2>
       <form class="formulario">
@@ -67,18 +75,35 @@ export function montar(raiz) {
           <div class="opcoes-linha">
             ${MODOS.map((m) => opcao('modo', m.valor, `<strong>${m.titulo}</strong><small>${m.texto}</small>`, m.valor === ultima.modo)).join('')}
           </div>
+          <p class="campo-dica resumo-ajudas" aria-live="polite"></p>
         </fieldset>
         <fieldset>
           <legend>Relógio</legend>
           <select name="relogio" aria-describedby="relogio-dica">
-            ${RELOGIOS.map((r, i) => `<option ${i ? 'disabled' : 'selected'}>${r}${i ? ' (em breve)' : ''}</option>`).join('')}
+            <option value="">Sem relógio</option>
+            ${relogios.map((r) => `<option value="${r}" ${r === ultima.relogio ? 'selected' : ''}>${nomeRelogio(r)}</option>`).join('')}
           </select>
-          <p class="campo-dica" id="relogio-dica">As partidas com tempo chegam na próxima versão.</p>
+          <p class="campo-dica" id="relogio-dica"></p>
         </fieldset>
         <div class="formulario-acoes">
           <button type="submit" class="botao botao-grande">Começar partida</button>
         </div>
       </form>`;
+
+    const elResumo = secao.querySelector('.resumo-ajudas');
+    const elRelogioDica = secao.querySelector('#relogio-dica');
+    function atualizarDicas() {
+      const dados = new FormData(secao.querySelector('form'));
+      const nivel = niveis.find((n) => n.numero === Number(dados.get('nivel')));
+      elResumo.textContent = dados.get('modo') === 'livre'
+        ? 'No modo Livre não há nenhuma ajuda, em qualquer nível. A partida fica salva do mesmo jeito.'
+        : resumoAjudas(nivel.ajudas);
+      elRelogioDica.textContent = dados.get('relogio')
+        ? 'Cada lado tem o seu tempo. Quem deixar o tempo acabar perde. Com relógio, não dá para desfazer lances.'
+        : 'Sem pressa: pense o quanto quiser em cada lance.';
+    }
+    secao.querySelector('form').addEventListener('change', atualizarDicas);
+    atualizarDicas();
 
     const form = secao.querySelector('form');
     form.addEventListener('submit', async (evento) => {
@@ -91,6 +116,7 @@ export function montar(raiz) {
           nivel: Number(dados.get('nivel')),
           cor: dados.get('cor'),
           modo: dados.get('modo'),
+          relogio: dados.get('relogio') || null,
         });
         location.hash = `#/partida?id=${partida.id}`;
       } catch (erro) {

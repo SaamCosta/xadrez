@@ -1,23 +1,40 @@
 """Partidas contra o computador.
 
 O servidor é a autoridade das regras: todo lance do jogador é conferido aqui
-(python-chess) antes de valer. Nesta subfase as partidas ficam só na memória;
-o salvamento no banco, lance a lance, chega na subfase 1.3.
+(python-chess) antes de valer. Também é ele quem conta o tempo (relogio.py).
+
+Cada lance é gravado na tabela `partidas` (PGN, relógios e ajudas usadas), então
+fechar o app no meio não perde nada. As partidas em andamento ficam também na
+memória, para responder rápido; uma partida salva é carregada do banco quando
+for aberta de novo.
 """
 
-import itertools
+import io
+import json
+import logging
 import random
+import sqlite3
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 
 import chess
+import chess.pgn
 
+from . import ajudas as aj
 from .adversario import nivel as obter_nivel
+from .banco import conectar, migrar
+from .relogio import Relogio, ler_controle
+
+log = logging.getLogger(__name__)
 
 CORES = {"brancas": chess.WHITE, "pretas": chess.BLACK}
 NOME_COR = {chess.WHITE: "brancas", chess.BLACK: "pretas"}
 MODOS = ("treino", "livre")
+USADAS_ZERO = {"dicas": 0, "desfazer": 0, "avisos": 0, "penduradas": 0, "ameaca": 0}
 
 
 class ErroPartida(Exception):
@@ -27,6 +44,10 @@ class ErroPartida(Exception):
         super().__init__(mensagem)
         self.mensagem = mensagem
         self.status = status
+
+
+def agora_texto() -> str:
+    return datetime.now().isoformat(timespec="seconds")
 
 
 # ---- Fim de jogo ---------------------------------------------------------------------
@@ -44,7 +65,14 @@ TEXTOS_FIM = {
                          "Pelas regras, isso é empate.",
     ("desistência", "computador"): "Você desistiu. Faz parte do aprendizado: a próxima é sua!",
     ("empate combinado", None): "Você ofereceu empate e o computador aceitou.",
+    ("tempo", "computador"): "Seu tempo acabou. Com relógio, é preciso cuidar do tempo também!",
+    ("tempo", "jogador"): "O tempo do computador acabou. Vitória no relógio!",
+    ("tempo", None): "O tempo acabou, mas o outro lado não tinha peças para dar xeque-mate. "
+                     "Pelas regras, isso é empate.",
 }
+
+# Valor da tag Termination do PGN (padrão usado por Lichess e Chess.com)
+TERMINACAO_PGN = {"tempo": "time forfeit"}
 
 
 def fim_pelas_regras(board: chess.Board) -> tuple[str, str] | None:
@@ -66,6 +94,10 @@ def fim_pelas_regras(board: chess.Board) -> tuple[str, str] | None:
     return None
 
 
+def vitoria_de(cor: chess.Color) -> str:
+    return "1-0" if cor == chess.WHITE else "0-1"
+
+
 # ---- Partida ---------------------------------------------------------------------------
 
 @dataclass
@@ -75,10 +107,19 @@ class Partida:
     cor_jogador: chess.Color
     modo: str
     board: chess.Board = field(default_factory=chess.Board)
-    iniciada_em: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+    iniciada_em: str = field(default_factory=agora_texto)
     fim: dict | None = None
+    relogio: Relogio | None = None
+    ajudas: dict = field(default_factory=dict)  # configuração das ajudas (ver ajudas.py)
+    usadas: dict = field(default_factory=lambda: dict(USADAS_ZERO))
     rng: random.Random = field(default_factory=random.Random)
     trava: threading.Lock = field(default_factory=threading.Lock)
+    # Contas do Stockfish já feitas nesta partida (ajudas), por posição
+    cache: dict = field(default_factory=dict, repr=False)
+
+    def __post_init__(self):
+        if not self.ajudas:
+            self.ajudas = aj.padrao(self.nivel, self.modo)
 
     @property
     def cor_computador(self) -> chess.Color:
@@ -88,21 +129,27 @@ class Partida:
     def vez_do_jogador(self) -> bool:
         return self.fim is None and self.board.turn == self.cor_jogador
 
+    @property
+    def em_andamento(self) -> bool:
+        return self.fim is None
+
     def _vencedor(self, resultado: str) -> str | None:
         if resultado == "1/2-1/2":
             return None
         venceu_brancas = resultado == "1-0"
         return "jogador" if venceu_brancas == (self.cor_jogador == chess.WHITE) else "computador"
 
-    def encerrar(self, resultado: str, motivo: str) -> None:
+    def encerrar(self, resultado: str, motivo: str, terminada_em: str | None = None) -> None:
         vencedor = self._vencedor(resultado)
+        if self.relogio:
+            self.relogio.parar()
         self.fim = {
             "resultado": resultado,
             "motivo": motivo,
             "vencedor": vencedor,
             "titulo": TITULOS[vencedor],
             "texto": TEXTOS_FIM.get((motivo, vencedor), ""),
-            "terminada_em": datetime.now().isoformat(timespec="seconds"),
+            "terminada_em": terminada_em or agora_texto(),
         }
 
     def conferir_fim(self) -> None:
@@ -110,11 +157,34 @@ class Partida:
         if fim:
             self.encerrar(*fim)
 
+    def conferir_tempo(self) -> bool:
+        """Encerra a partida se o tempo de quem está jogando acabou. Devolve True se encerrou agora."""
+        relogio = self.relogio
+        if self.fim or not relogio or relogio.correndo is None or not relogio.esgotou(relogio.correndo):
+            return False
+        sem_tempo = relogio.correndo
+        relogio.restante_ms[sem_tempo] = 0
+        # Quem ficou sem tempo perde, a não ser que o outro lado não tenha como dar mate
+        if self.board.has_insufficient_material(not sem_tempo):
+            self.encerrar("1/2-1/2", "tempo")
+        else:
+            self.encerrar(vitoria_de(not sem_tempo), "tempo")
+        return True
+
     def exigir_em_andamento(self) -> None:
         if self.fim is not None:
             raise ErroPartida("Esta partida já terminou.", 409)
 
-    def jogar_lance_do_jogador(self, uci: str) -> chess.Move:
+    def _empurrar(self, lance: chess.Move) -> None:
+        cor = self.board.turn
+        plies = len(self.board.move_stack)
+        self.board.push(lance)
+        if self.relogio:
+            self.relogio.apertar(cor, plies)
+        self.conferir_fim()
+
+    def jogar_lance_do_jogador(self, uci: str) -> chess.Move | None:
+        """Confere e joga o lance. Devolve None se o tempo do jogador já tinha acabado (a partida terminou)."""
         self.exigir_em_andamento()
         if self.board.turn != self.cor_jogador:
             raise ErroPartida("Agora é a vez do computador. Espere ele jogar.", 409)
@@ -124,22 +194,88 @@ class Partida:
             raise ErroPartida("Lance em formato inválido.") from None
         if not self.board.is_legal(lance):
             raise ErroPartida("Esse lance não é permitido pelas regras.")
-        self.board.push(lance)
-        self.conferir_fim()
+        if self.conferir_tempo():
+            return None
+        self._empurrar(lance)
         return lance
 
-    def jogar_lance_do_computador(self, lance: chess.Move) -> None:
+    def jogar_lance_do_computador(self, lance: chess.Move) -> bool:
+        """Joga o lance do computador. Devolve False se o tempo dele acabou antes (a partida terminou)."""
         self.exigir_em_andamento()
         if self.board.turn != self.cor_computador:
             raise ErroPartida("Agora é a sua vez.", 409)
         if not self.board.is_legal(lance):
             raise RuntimeError(f"O adversário escolheu um lance ilegal: {lance}")
-        self.board.push(lance)
-        self.conferir_fim()
+        if self.conferir_tempo():
+            return False
+        self._empurrar(lance)
+        return True
 
     def desistir(self) -> None:
         self.exigir_em_andamento()
-        self.encerrar("0-1" if self.cor_jogador == chess.WHITE else "1-0", "desistência")
+        self.encerrar(vitoria_de(self.cor_computador), "desistência")
+
+    # ---- Ajudas ---------------------------------------------------------------------------
+
+    def exigir_ajuda(self, tipo: str) -> None:
+        """Confere se a ajuda pode ser usada agora (modo, nível/ajuste, quantidade e vez)."""
+        self.exigir_em_andamento()
+        if self.modo != "treino":
+            raise ErroPartida("No modo Livre não há ajudas.", 409)
+        if tipo == "desfazer" and self.relogio:
+            raise ErroPartida("Com relógio, não dá para desfazer lances.", 409)
+        valor = self.ajudas[tipo]
+        if valor in ("nao", 0):
+            raise ErroPartida("Essa ajuda está desligada nesta partida. Dá para ligá-la na engrenagem ⚙.", 409)
+        if tipo in ("dicas", "desfazer") and aj.restantes(self.ajudas, self.usadas, tipo) == 0:
+            nome = "dicas" if tipo == "dicas" else "desfazer"
+            raise ErroPartida(f"Você já usou todas as ajudas de {nome} desta partida.", 409)
+        if not self.vez_do_jogador:
+            raise ErroPartida("Use as ajudas na sua vez de jogar.", 409)
+
+    def registrar_uso(self, tipo: str) -> None:
+        self.usadas[tipo] = self.usadas.get(tipo, 0) + 1
+
+    def ajustar_ajudas(self, config: dict) -> None:
+        self.exigir_em_andamento()
+        if self.modo != "treino":
+            raise ErroPartida("No modo Livre não há ajudas.", 409)
+        try:
+            self.ajudas = aj.validar(config)
+        except ValueError:
+            raise ErroPartida("Ajuste de ajudas inválido.") from None
+
+    def desfazer(self) -> None:
+        """Volta o último lance do jogador (e a resposta do computador, se houver)."""
+        self.exigir_ajuda("desfazer")
+        pilha = self.board.move_stack
+        # Quantos meios-lances voltar para chegar de novo à vez do jogador, antes do último lance dele
+        voltar = 2 if self.board.turn == self.cor_jogador else 1
+        if len(pilha) < voltar:
+            raise ErroPartida("Ainda não há nenhum lance seu para desfazer.", 409)
+        for _ in range(voltar):
+            self.board.pop()
+        self.registrar_uso("desfazer")
+
+    def resumo_ajudas(self) -> dict:
+        treino = self.modo == "treino"
+        return {
+            "ativas": treino,
+            "config": dict(self.ajudas),
+            "padrao": aj.padrao(self.nivel, self.modo),
+            "usadas": dict(self.usadas),
+            "restantes": {tipo: aj.restantes(self.ajudas, self.usadas, tipo) for tipo in ("dicas", "desfazer")},
+            "desfazer_bloqueado": self.relogio is not None,
+            "pode_desfazer": treino and self.relogio is None and self.fim is None
+                             and aj.restantes(self.ajudas, self.usadas, "desfazer") != 0
+                             and len(self.lances_do_jogador()) > 0,
+        }
+
+    def lances_do_jogador(self) -> list[chess.Move]:
+        primeiro = 0 if self.board.root().turn == self.cor_jogador else 1
+        return self.board.move_stack[primeiro::2]
+
+    # ---- Estado e PGN ---------------------------------------------------------------------
 
     def lances(self) -> list[dict]:
         board = self.board.root()
@@ -156,6 +292,7 @@ class Partida:
             "nivel": {"numero": n.numero, "nome": n.nome, "elo": n.elo},
             "modo": self.modo,
             "cor_jogador": NOME_COR[self.cor_jogador],
+            "iniciada_em": self.iniciada_em,
             "fen_inicial": self.board.root().fen(),
             "fen": self.board.fen(),
             "lances": self.lances(),
@@ -163,37 +300,275 @@ class Partida:
             "vez_do_jogador": self.vez_do_jogador,
             "xeque": self.board.is_check(),
             "numero_lance": self.board.fullmove_number,
+            "relogio": self.relogio.estado() if self.relogio else None,
+            "ajudas": self.resumo_ajudas(),
             "fim": self.fim,
         }
 
+    def nome_computador(self) -> str:
+        n = obter_nivel(self.nivel)
+        return f"Computador nível {n.numero} ({n.nome})"
+
+    def texto_ajudas_usadas(self) -> str:
+        if self.modo != "treino":
+            return "nenhuma (modo livre)"
+        nomes = {"dicas": "dicas", "desfazer": "desfazer", "avisos": "avisos de lance",
+                 "penduradas": "peças em perigo", "ameaca": "ameaças"}
+        partes = [f"{nomes[t]}: {self.usadas.get(t, 0)}" for t in nomes if self.usadas.get(t, 0)]
+        return ", ".join(partes) or "nenhuma"
+
+    def pgn(self) -> str:
+        jogo = chess.pgn.Game.from_board(self.board)
+        h = jogo.headers
+        h["Event"] = f"Partida contra o computador ({'Treino' if self.modo == 'treino' else 'Livre'})"
+        h["Site"] = "Xadrez (app local)"
+        h["Date"] = self.iniciada_em[:10].replace("-", ".")
+        h["Round"] = "-"
+        voce, computador = "Você", self.nome_computador()
+        h["White"], h["Black"] = (voce, computador) if self.cor_jogador == chess.WHITE else (computador, voce)
+        h["Result"] = self.fim["resultado"] if self.fim else "*"
+        h["TimeControl"] = f"{self.relogio.base_s}+{self.relogio.incremento_s}" if self.relogio else "-"
+        h["Nivel"] = str(self.nivel)
+        h["Modo"] = self.modo
+        h["Ajudas"] = self.texto_ajudas_usadas()
+        if self.fim:
+            h["Termination"] = TERMINACAO_PGN.get(self.fim["motivo"], "normal")
+            h["MotivoFim"] = self.fim["motivo"]
+        if self.relogio:
+            for no, ms in zip(jogo.mainline(), self.relogio.historico_ms):
+                no.set_clock(ms / 1000)
+        return str(jogo)
+
+
+def ler_pgn(pgn: str, fen_inicial: str | None) -> chess.Board:
+    """Reconstrói o tabuleiro (com o histórico de lances) a partir do PGN salvo."""
+    board = chess.Board(fen_inicial) if fen_inicial else chess.Board()
+    jogo = chess.pgn.read_game(io.StringIO(pgn)) if pgn.strip() else None
+    if jogo is not None:
+        for lance in jogo.mainline_moves():
+            board.push(lance)
+    return board
+
+
+# ---- Coleção de partidas (memória + banco) ---------------------------------------------------
+
+FILTROS_RESULTADO = {
+    "vitorias": "((resultado = '1-0' AND cor_jogador = 'brancas') OR (resultado = '0-1' AND cor_jogador = 'pretas'))",
+    "derrotas": "((resultado = '0-1' AND cor_jogador = 'brancas') OR (resultado = '1-0' AND cor_jogador = 'pretas'))",
+    "empates": "resultado = '1/2-1/2'",
+    "andamento": "resultado = '*'",
+}
+
 
 class Partidas:
-    """As partidas abertas nesta sessão do app."""
+    """As partidas contra o computador: as em andamento ficam na memória e tudo é gravado no banco.
 
-    def __init__(self):
-        self._partidas: dict[int, Partida] = {}
-        self._ids = itertools.count(1)
-        self._trava = threading.Lock()
+    `arquivo=None` usa um banco só na memória (testes).
+    """
 
-    def criar(self, nivel: int, cor: str, modo: str, rng: random.Random | None = None) -> Partida:
+    def __init__(self, arquivo: Path | None = None, agora: Callable[[], float] = time.monotonic):
+        self.arquivo = arquivo
+        self.agora = agora
+        self._abertas: dict[int, Partida] = {}
+        self._trava = threading.Lock()  # protege _abertas e a conexão
+        self._conexao: sqlite3.Connection | None = None
+
+    # ---- Banco --------------------------------------------------------------------------
+
+    def _banco(self) -> sqlite3.Connection:
+        if self._conexao is None:
+            conexao = conectar(self.arquivo or ":memory:", compartilhada=True)
+            migrar(conexao)
+            self._conexao = conexao
+        return self._conexao
+
+    def _executar(self, sql: str, parametros: tuple | dict = ()) -> sqlite3.Cursor:
+        with self._trava:
+            conexao = self._banco()
+            with conexao:
+                return conexao.execute(sql, parametros)
+
+    def _consultar(self, sql: str, parametros: tuple | dict = ()) -> list[sqlite3.Row]:
+        with self._trava:
+            return self._banco().execute(sql, parametros).fetchall()
+
+    def fechar(self) -> None:
+        with self._trava:
+            if self._conexao is not None:
+                self._conexao.close()
+                self._conexao = None
+
+    # ---- Criar, obter e salvar ---------------------------------------------------------------
+
+    def criar(self, nivel: int, cor: str, modo: str, controle: str | None = None,
+              rng: random.Random | None = None) -> Partida:
         try:
             obter_nivel(nivel)
         except ValueError:
             raise ErroPartida("Nível inválido.") from None
         if modo not in MODOS:
             raise ErroPartida("Modo inválido.")
+        try:
+            tempo = ler_controle(controle)
+        except ValueError:
+            raise ErroPartida("Controle de tempo inválido.") from None
         rng = rng or random.Random()
         if cor == "sorteio":
             cor = rng.choice(list(CORES))
         if cor not in CORES:
             raise ErroPartida("Cor inválida.")
+        self._apagar_vazias()
+        relogio = Relogio(*tempo, agora=self.agora) if tempo else None
+        partida = Partida(0, nivel, CORES[cor], modo, relogio=relogio, rng=rng)
+        cursor = self._executar(
+            "INSERT INTO partidas (iniciada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, fen_inicial,"
+            " origem) VALUES (?, ?, ?, ?, ?, ?, ?, 'app')",
+            (partida.iniciada_em, modo, nivel, cor, tempo[0] if tempo else None, tempo[1] if tempo else None,
+             partida.board.fen()),
+        )
+        partida.id = cursor.lastrowid
+        self.salvar(partida)
         with self._trava:
-            partida = Partida(next(self._ids), nivel, CORES[cor], modo, rng=rng)
-            self._partidas[partida.id] = partida
+            self._abertas[partida.id] = partida
         return partida
 
+    def _apagar_vazias(self) -> None:
+        """Partidas em andamento sem nenhum lance não guardam nada: somem quando outra começa."""
+        linhas = self._consultar("SELECT id FROM partidas WHERE resultado = '*' AND lances = 0 AND origem = 'app'")
+        for linha in linhas:
+            with self._trava:
+                aberta = self._abertas.get(linha["id"])
+                if aberta is not None and aberta.board.move_stack:
+                    continue
+                self._abertas.pop(linha["id"], None)
+            self._executar("DELETE FROM partidas WHERE id = ? AND lances = 0", (linha["id"],))
+
     def obter(self, partida_id: int) -> Partida:
-        partida = self._partidas.get(partida_id)
-        if partida is None:
-            raise ErroPartida("Partida não encontrada. Ela pode ter sido aberta antes de o app ser fechado.", 404)
+        with self._trava:
+            partida = self._abertas.get(partida_id)
+        if partida is not None:
+            return partida
+        linhas = self._consultar("SELECT * FROM partidas WHERE id = ? AND origem = 'app' AND modo IN ('treino', 'livre')",
+                                 (partida_id,))
+        if not linhas:
+            raise ErroPartida("Partida não encontrada.", 404)
+        partida = self._de_linha(linhas[0])
+        if partida.em_andamento:
+            with self._trava:
+                # Outra requisição pode ter carregado a mesma partida ao mesmo tempo
+                partida = self._abertas.setdefault(partida_id, partida)
         return partida
+
+    def _de_linha(self, linha: sqlite3.Row) -> Partida:
+        board = ler_pgn(linha["pgn"], linha["fen_inicial"])
+        relogio = None
+        if linha["relogios"]:
+            relogio = Relogio.de_json(json.loads(linha["relogios"]), agora=self.agora)
+        elif linha["tempo_base_s"]:
+            relogio = Relogio(linha["tempo_base_s"], linha["incremento_s"] or 0, agora=self.agora)
+        dados_ajudas = json.loads(linha["ajudas"]) if linha["ajudas"] else {}
+        partida = Partida(
+            linha["id"], linha["nivel"], CORES[linha["cor_jogador"]], linha["modo"], board=board,
+            iniciada_em=linha["iniciada_em"], relogio=relogio,
+            ajudas=dados_ajudas.get("config") or {}, usadas={**USADAS_ZERO, **dados_ajudas.get("usadas", {})},
+        )
+        if linha["resultado"] != "*":
+            partida.encerrar(linha["resultado"], linha["motivo_fim"] or "", linha["terminada_em"])
+        elif relogio and len(board.move_stack) >= 2:
+            # Continua de onde parou: o tempo de quem tem a vez volta a correr agora
+            relogio.correr(board.turn)
+        return partida
+
+    def salvar(self, partida: Partida) -> None:
+        """Grava o estado atual da partida (chamado depois de cada lance)."""
+        fim = partida.fim or {}
+        self._executar(
+            "UPDATE partidas SET pgn = ?, relogios = ?, ajudas = ?, lances = ?, resultado = ?, motivo_fim = ?,"
+            " terminada_em = ?, atualizada_em = ? WHERE id = ?",
+            (
+                partida.pgn(),
+                json.dumps(partida.relogio.para_json()) if partida.relogio else None,
+                json.dumps({"config": partida.ajudas, "usadas": partida.usadas}),
+                len(partida.board.move_stack),
+                fim.get("resultado", "*"),
+                fim.get("motivo"),
+                fim.get("terminada_em"),
+                agora_texto(),
+                partida.id,
+            ),
+        )
+        if partida.fim:
+            with self._trava:
+                self._abertas.pop(partida.id, None)
+
+    def salvar_abertas(self) -> None:
+        """Ao fechar o app: grava o tempo que passou nas partidas em andamento."""
+        with self._trava:
+            abertas = list(self._abertas.values())
+        for partida in abertas:
+            pegou = partida.trava.acquire(timeout=3)
+            try:
+                partida.conferir_tempo()
+                self.salvar(partida)
+            except Exception:
+                log.exception("Não foi possível salvar a partida %d ao fechar", partida.id)
+            finally:
+                if pegou:
+                    partida.trava.release()
+
+    # ---- Listas -------------------------------------------------------------------------------
+
+    def listar(self, resultado: str = "", nivel: int | None = None, modo: str = "", limite: int = 500) -> list[dict]:
+        condicoes = ["origem = 'app'", "modo IN ('treino', 'livre')", "lances > 0"]
+        parametros: list = []
+        if resultado:
+            if resultado not in FILTROS_RESULTADO:
+                raise ErroPartida("Filtro de resultado inválido.")
+            condicoes.append(FILTROS_RESULTADO[resultado])
+        if nivel:
+            condicoes.append("nivel = ?")
+            parametros.append(nivel)
+        if modo:
+            if modo not in MODOS:
+                raise ErroPartida("Filtro de modo inválido.")
+            condicoes.append("modo = ?")
+            parametros.append(modo)
+        linhas = self._consultar(
+            f"SELECT id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, resultado,"
+            f" motivo_fim, lances FROM partidas WHERE {' AND '.join(condicoes)} ORDER BY iniciada_em DESC, id DESC"
+            f" LIMIT ?",
+            (*parametros, limite),
+        )
+        return [self._resumo(linha) for linha in linhas]
+
+    def em_andamento(self) -> dict | None:
+        """A partida em andamento mais recente (para "Continuar partida em andamento?")."""
+        linhas = self.listar(resultado="andamento", limite=1)
+        return linhas[0] if linhas else None
+
+    @staticmethod
+    def _resumo(linha: sqlite3.Row) -> dict:
+        n = obter_nivel(linha["nivel"])
+        cor = CORES[linha["cor_jogador"]]
+        resultado = linha["resultado"]
+        if resultado == "*":
+            vencedor = None
+        elif resultado == "1/2-1/2":
+            vencedor = "empate"
+        else:
+            vencedor = "jogador" if (resultado == "1-0") == (cor == chess.WHITE) else "computador"
+        base = linha["tempo_base_s"]
+        return {
+            "id": linha["id"],
+            "iniciada_em": linha["iniciada_em"],
+            "terminada_em": linha["terminada_em"],
+            "modo": linha["modo"],
+            "nivel": {"numero": n.numero, "nome": n.nome, "elo": n.elo},
+            "cor_jogador": linha["cor_jogador"],
+            "relogio": f"{base // 60}+{linha['incremento_s'] or 0}" if base else None,
+            "resultado": resultado,
+            "motivo_fim": linha["motivo_fim"],
+            "vencedor": vencedor,
+            "em_andamento": resultado == "*",
+            "lances": (linha["lances"] + 1) // 2,
+        }

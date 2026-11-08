@@ -8,6 +8,8 @@ const TELAS = {
   '/teste': () => import('./telas/tabuleiro-teste.js'),
   '/nova-partida': () => import('./telas/nova-partida.js'),
   '/partida': () => import('./telas/partida.js'),
+  '/partidas': () => import('./telas/partidas.js'),
+  '/revisar': () => import('./telas/revisar.js'),
 };
 
 const raiz = document.getElementById('tela');

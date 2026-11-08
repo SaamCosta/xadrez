@@ -256,8 +256,11 @@ def tempo_de_pensar(rng: random.Random, origem: str) -> float:
 
 
 def escolher_lance(motor: Motor, board: chess.Board, numero: int, rng: random.Random,
-                   jogo: object = None) -> Escolha:
-    """O lance do computador na posição, conforme o nível. `jogo` identifica a partida (ver Motor.analisar)."""
+                   jogo: object = None, tempo_max_s: float | None = None) -> Escolha:
+    """O lance do computador na posição, conforme o nível. `jogo` identifica a partida (ver Motor.analisar).
+
+    `tempo_max_s` (com relógio) limita o tempo de busca do nível 8, para ele não perder por tempo.
+    """
     n = nivel(numero)
     legais = list(board.legal_moves)
     if not legais:
@@ -267,7 +270,8 @@ def escolher_lance(motor: Motor, board: chess.Board, numero: int, rng: random.Ra
 
     if n.tempo_motor:
         opcoes = {"UCI_LimitStrength": True, "UCI_Elo": n.uci_elo} if n.uci_elo else {}
-        lance = motor.jogar(board, chess.engine.Limit(time=n.tempo_motor), opcoes, jogo=jogo)
+        tempo = n.tempo_motor if tempo_max_s is None else max(0.05, min(n.tempo_motor, tempo_max_s))
+        lance = motor.jogar(board, chess.engine.Limit(time=tempo), opcoes, jogo=jogo)
         return Escolha(lance, "motor", tempo_de_pensar(rng, "motor"))
 
     if len(board.move_stack) < n.livro_plies:

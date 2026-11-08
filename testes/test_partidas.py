@@ -61,9 +61,10 @@ def test_lances_invalidos_e_fora_de_vez():
 
 def test_sorteio_e_validacao_na_criacao():
     partidas = Partidas()
-    cores = {partidas.criar(1, "sorteio", "treino", random.Random(i)).cor_jogador for i in range(20)}
+    cores = {partidas.criar(1, "sorteio", "treino", rng=random.Random(i)).cor_jogador for i in range(20)}
     assert cores == {chess.WHITE, chess.BLACK}
-    for args in [(9, "brancas", "treino"), (1, "verde", "treino"), (1, "brancas", "rapido")]:
+    for args in [(9, "brancas", "treino"), (1, "verde", "treino"), (1, "brancas", "rapido"),
+                 (1, "brancas", "treino", "2+1")]:
         with pytest.raises(ErroPartida):
             partidas.criar(*args)
     with pytest.raises(ErroPartida) as erro:
@@ -84,9 +85,11 @@ def cliente(tmp_path):
 def test_api_niveis_e_ultima_escolha(cliente):
     corpo = cliente.get("/api/niveis").json()
     assert [n["numero"] for n in corpo["niveis"]] == list(range(1, 9))
-    assert corpo["ultima_escolha"] == {"nivel": 1, "cor": "brancas", "modo": "treino"}
-    assert cliente.post("/api/partidas", json={"nivel": 4, "cor": "sorteio", "modo": "livre"}).status_code == 200
-    assert cliente.get("/api/niveis").json()["ultima_escolha"] == {"nivel": 4, "cor": "sorteio", "modo": "livre"}
+    assert corpo["ultima_escolha"] == {"nivel": 1, "cor": "brancas", "modo": "treino", "relogio": None}
+    assert corpo["relogios"] == ["30+0", "15+10", "10+5", "10+0", "5+3", "3+2", "1+0"]
+    pedido = {"nivel": 4, "cor": "sorteio", "modo": "livre", "relogio": "5+3"}
+    assert cliente.post("/api/partidas", json=pedido).status_code == 200
+    assert cliente.get("/api/niveis").json()["ultima_escolha"] == pedido
     assert json.loads(cliente.config.read_text(encoding="utf-8"))["nova_partida"]["nivel"] == 4
     # A revanche não muda a escolha guardada
     cliente.post("/api/partidas", json={"nivel": 2, "cor": "pretas", "modo": "treino", "lembrar": False})
@@ -123,7 +126,7 @@ def test_api_partida_completa_ate_o_fim(cliente, nivel, cor):
     pid = partida["id"]
     rng = random.Random(nivel)
     estado = partida
-    for _ in range(400):
+    for _ in range(1500):  # o nível 1 às vezes "passeia" num final ganho até a regra dos 50 lances
         if estado["fim"]:
             break
         if estado["vez_do_jogador"]:

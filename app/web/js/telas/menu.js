@@ -1,9 +1,10 @@
 // Tela inicial: cartões para cada parte do app. O que ainda não existe aparece como "em breve".
-import { obter } from '../api.js';
+import { enviar, obter } from '../api.js';
+import { abrirModal } from '../componentes/modal.js';
 
 const CARTOES = [
   { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: '/nova-partida' },
-  { titulo: 'Minhas partidas', icone: '♜', texto: 'Reveja suas partidas com dicas e explicações.', rota: null },
+  { titulo: 'Minhas partidas', icone: '♜', texto: 'Todas as suas partidas salvas, para rever ou continuar.', rota: '/partidas' },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: null },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições, aberturas e finais, passo a passo.', rota: null },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução e o que estudar hoje.', rota: null },
@@ -35,6 +36,33 @@ async function mostrarSaude(rodape) {
   }
 }
 
+// "Continuar partida em andamento?" aparece uma vez por abertura do app
+let jaOfereceu = false;
+
+async function oferecerContinuar() {
+  if (jaOfereceu) return;
+  jaOfereceu = true;
+  let partida;
+  try {
+    ({ partida } = await obter('/api/partidas/em-andamento'));
+  } catch {
+    return;
+  }
+  if (!partida) return;
+  const n = partida.nivel;
+  const escolha = await abrirModal({
+    titulo: 'Continuar partida em andamento?',
+    texto: `Nível ${n.numero} (${n.nome}) · você com as ${partida.cor_jogador} · ${partida.lances} lances · ${partida.relogio || 'sem relógio'}`,
+    botoes: [
+      { texto: 'Continuar', valor: 'continuar' },
+      { texto: 'Desistir dela', valor: 'desistir', classe: 'botao-secundario botao-perigo' },
+      { texto: 'Agora não', valor: null, classe: 'botao-texto' },
+    ],
+  });
+  if (escolha === 'continuar') location.hash = `#/partida?id=${partida.id}`;
+  if (escolha === 'desistir') await enviar(`/api/partidas/${partida.id}/desistir`).catch(() => {});
+}
+
 export function montar(raiz) {
   raiz.innerHTML = `
     <section class="menu">
@@ -48,4 +76,5 @@ export function montar(raiz) {
     </section>`;
   raiz.querySelector('.cartoes').append(...CARTOES.map(criarCartao));
   mostrarSaude(raiz.querySelector('.menu-rodape'));
+  oferecerContinuar();
 }

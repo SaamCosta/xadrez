@@ -72,7 +72,7 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 |---|---|---|
 | **1.1** | Fundação: estrutura, ambiente, Stockfish, janela, tabuleiro, atalho | ✅ |
 | **1.2** | Adversário: Stockfish, 8 níveis, adversário humano, fim de jogo | ✅ |
-| **1.3** | Relógio, ajudas por nível, modo livre, salvar e retomar partidas | ⬜ |
+| **1.3** | Relógio, ajudas por nível, modo livre, salvar e retomar partidas | ✅ |
 | **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ⬜ |
 | **2.2** | Tela de revisão: navegação, gráfico, setas, momentos decisivos, "jogar daqui" | ⬜ |
 | **2.3** | Explicações automáticas sem IA: detector de motivos táticos | ⬜ |
@@ -117,9 +117,15 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | Processo do motor | `motor.py`: um único Stockfish para o app inteiro, aberto na primeira vez que for preciso, com uma fila (thread própria, um pedido por vez), teto de tempo em toda busca e reabertura automática se o processo cair. O parâmetro `jogo` (id da partida) faz o python-chess mandar `ucinewgame` quando a partida muda | O UCI não aceita duas buscas ao mesmo tempo; o `ucinewgame` limpa a memória (hash) entre partidas e deixa os testes repetíveis |
 | Adversário humano (1.2) | Níveis 1 a 7 usam o algoritmo "erra como gente" (MultiPV + win% + softmax + cegueira). O softmax é **por faixas** de 2,5 pontos de win% (sorteia a faixa, depois um lance dentro dela). A cegueira de ameaça "perdoa" o valor inteiro da peça atacada | Com softmax lance a lance, 39 lances ruins "somavam" probabilidade e o nível 1 quase nunca capturava uma peça solta; por faixas, o tamanho do erro não depende de quantos lances ruins existem |
 | Níveis 7 e 8 (mudança) | **Nível 7** = algoritmo humano forte (profundidade 12, temperatura 1). **Nível 8** = Stockfish com força total e 1 s por lance. O `UCI_LimitStrength`/`UCI_Elo` previsto na seção 5 não é usado (o campo `uci_elo` continua disponível) | Medido: com pouco tempo por lance, o Stockfish limitado em Elo 2000, 2400 e 2700 perdeu do nível 6 por 6–0, 6–0 e 5–1. Com a mudança, cada nível ganha do anterior nos duelos diretos |
-| Partidas na 1.2 | Ficam só na memória do servidor (`partidas.py`, ids por sessão). O salvamento no banco é da 1.3 | Escopo da subfase |
+| Partidas salvas (1.3, substitui "Partidas na 1.2") | Cada lance grava a linha da partida (`pgn` refeito a cada lance, `relogios` e `ajudas` em JSON, `lances` = meios-lances). As em andamento ficam também na memória; uma partida salva é carregada do banco ao ser aberta. Uma conexão SQLite compartilhada, protegida por trava. Partidas em andamento **sem nenhum lance** são apagadas quando outra começa | Fechar o app no meio não perde nada; partida sem lance não guarda nada do usuário e só poluiria a lista |
 | Fim de jogo | Repetição tripla e regra dos 50 lances encerram sozinhas (sem reivindicar), como no tabuleiro de teste. O bot aceita empate depois do lance 20 se a avaliação, do lado dele, for no máximo +50 centipeões (perto de 0 ou pior para ele) | Mais simples para quem está voltando; uma pessoa perdendo também aceitaria o empate |
-| Nova partida | A última escolha (nível, cor, modo) fica em `config.json` (`nova_partida`). A revanche troca as cores e não muda essa escolha | Nada de preferências no navegador |
+| Nova partida | A última escolha (nível, cor, modo e relógio) fica em `config.json` (`nova_partida`). A revanche troca as cores, mantém o relógio e não muda essa escolha | Nada de preferências no navegador |
+| Relógio (1.3) | `relogio.py`: o servidor conta com `time.monotonic()`. O relógio começa depois do primeiro lance de cada lado (esses dois lances não gastam tempo nem ganham incremento, como no Lichess). Com o app fechado o relógio fica parado (o tempo é gravado ao fechar); com o app aberto ele não para, mesmo fora da tela de partida. O tempo das contas do Stockfish para as ajudas é devolvido ao jogador (`Relogio.sem_contar`). A tela só mostra e, quando o tempo dela chega a zero, pergunta ao servidor | O servidor é a fonte do tempo; sem trapaça nem desvio com a janela minimizada |
+| Tempo do computador (1.3) | Com relógio: `(restante/45 + 0,6 × incremento) × fator` (fator sorteado entre 0,5 e 1,6), no máximo 12 s e 15% do que resta; lances de livro ×0,35 e lance único ×0,25. O nível 8 limita a busca a esse tempo. Sem relógio continua a pausa de 0,5 a 2,5 s | Gasta tempo proporcional ao controle e não perde por tempo de propósito |
+| Aviso "esse lance entrega peça" (1.3) | Stockfish na profundidade 10 antes e depois do lance. Avisa se, seguindo a linha principal (até 10 meios-lances), o jogador perde material ≥ 2 (`sempre`: qualquer peça) ou ≥ 4 (`grandes`: torre ou dama), **e** a avaliação cai pelo menos 150 cp; um mate permitido sempre avisa | Na escala do Stockfish 19 os centipeões "achatam": perder um bispo deu −726 e perder a dama, −810. Só por centipeões não dava para separar "peça" de "perda grande" |
+| Ameaça e dica (1.3) | Ameaça: técnica do lance nulo (passa a vez, profundidade 9); é ameaça se o adversário ganharia ≥ 200 cp ou teria mate. Dica: melhor lance na profundidade 12, com uma frase montada por regras simples (mate, promoção, captura que ganha material, peça em perigo, roque, xeque, desenvolvimento). Pedir de novo na mesma posição não gasta outra ajuda | Sem IA e rápido; as explicações mais ricas são da 2.3 |
+| Engrenagem das ajudas (1.3) | Parte do padrão do nível; o jogador pode diminuir ou aumentar qualquer ajuda (ex.: ligar dicas no nível 8). Vale só para a partida e fica gravada com ela. No modo Livre não há engrenagem nem ajuda; com relógio, desfazer fica desligado mesmo que esteja ligado | "Partindo do padrão do nível", como pede a 1.3 |
+| "Continuar partida em andamento?" (1.3) | O menu pergunta uma vez por abertura do app (variável do módulo JS, nada no navegador), sobre a partida em andamento mais recente: Continuar, Desistir dela ou Agora não. As outras ficam em "Minhas partidas" com o botão "Continuar" | Não insistir a cada volta ao menu |
 
 ### Estrutura de pastas planejada
 
@@ -398,21 +404,20 @@ xadrez/
 > Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
 
 ```
-Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas na 1.2), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 e 1.2 (seção 7), que explica o que já existe.
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas na 1.2 e na 1.3), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 a 1.3 (seção 7), que explica o que já existe.
 
-Sua tarefa neste chat é executar SOMENTE a subfase 1.3 (Relógio, ajudas e salvamento), seguindo o que está descrito no ROADMAP.md.
+Sua tarefa neste chat é executar SOMENTE a subfase 2.1 (Motor de análise), seguindo o que está descrito no ROADMAP.md.
 
 Lembretes importantes:
-- Confira que a 1.1 e a 1.2 estão ✅. Marque a 1.3 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Confira que a 1.1, a 1.2 e a 1.3 estão ✅. Marque a 2.1 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
 - Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage).
-- O que já existe para jogar contra o computador: app/servidor/motor.py (Stockfish persistente com fila), adversario.py (tabela NIVEIS e escolher_lance, que devolve o lance e o tempo de "pensamento" pensar_s), partidas.py (partidas só na memória; o servidor confere cada lance) e rotas_partidas.py (API /api/partidas). No front-end: app/web/js/telas/nova-partida.js (já tem o campo Relógio com as predefinições desabilitadas) e app/web/js/telas/partida.js (tela de jogo e modal de fim, com "Revisar" desabilitado).
-- Salvamento: a tabela partidas já existe no banco (migração 1, app/servidor/banco.py). Se precisar mudar o esquema, crie uma migração nova, numerada, sem apagar dados. Cada lance deve ser gravado; ao reabrir o app, oferecer "Continuar partida em andamento?".
-- Relógio: o back-end é a fonte do tempo (o front-end só mostra). Hoje a pausa de "pensamento" do bot acontece no servidor (rotas_partidas.py); com relógio ela tem de contar no tempo do computador, e o bot gasta tempo de forma proporcional.
-- Ajudas por nível só no modo Treino (o modo Livre já é guardado na partida); desfazer fica desabilitado com relógio. O back-end continua sendo a autoridade das regras (desfazer volta os lances no servidor).
-- O cartão "Minhas partidas" do menu (app/web/js/telas/menu.js) passa a funcionar.
+- O que já existe: app/servidor/motor.py (um Stockfish para o app inteiro, com fila: análises longas não podem travar as partidas; pense em prioridade ou em ceder a vez entre posições), adversario.py (win_pct com a fórmula do Lichess, MATE_CP), partidas.py (partidas salvas no banco, com o PGN completo em partidas.pgn e a coluna analisada) e ajudas.py. A tabela analises_lances já existe desde a migração 1 (app/servidor/banco.py); se precisar mudar o esquema, crie uma migração nova, numerada, sem apagar dados.
+- Atenção à escala do Stockfish 19: os centipeões "achatam" em vantagens grandes (ver seção 4, "Aviso"). A classificação pela perda de win% (fórmula do Lichess) já lida com isso, mas confira com partidas conhecidas.
+- A análise roda em segundo plano, com progresso visível e possibilidade de cancelar, e fica em cache no banco. Analisar ao fim de cada partida é configurável (config.json). Na 2.1 basta mostrar o progresso e o resultado (precisão e contagem de cada classificação) de forma simples, por exemplo na tela provisória app/web/js/telas/revisar.js ou em "Minhas partidas"; a tela de revisão completa é da 2.2.
+- Testes com partidas conhecidas: uma capivarada óbvia tem de ser classificada como capivarada; mate perdido e mate permitido também.
 - Interface em português do Brasil, notação em português (R, D, T, B, C), textos curtos e didáticos.
-- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue uma partida 3+2 até perder (ou ganhar) por tempo, confira as ajudas aparecendo e sumindo conforme o nível e o modo, feche o app no meio de uma partida e reabra para continuar, e rode o pytest (leva ~1,5 min por causa dos testes estatísticos da 1.2). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid); se a janela do Claude ficar atrás da janela do app, o painel para de desenhar e os cliques falham, mas get_page_text e javascript_tool continuam funcionando.
-- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 2.1 e me entregue esse prompt aqui no chat.
+- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue (ou use) uma partida salva, rode a análise e confira o progresso, o cancelamento e o resultado; rode o pytest (leva ~2 min). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid); se a janela do app cobrir a do Claude, o painel para de desenhar e os cliques falham — minimizar a janela do app (ShowWindow com o pid de dados/app.pid) resolve, e get_page_text e javascript_tool funcionam mesmo assim.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 2.2 e me entregue esse prompt aqui no chat.
 ```
 
 ---
@@ -482,6 +487,37 @@ Lembretes importantes:
 3. **Oferecer empate** antes do lance 20 → recusa com explicação. **Desistir** → confirmação → modal "O computador venceu" → **Revanche** (cores trocadas).
 4. `.venv\Scripts\python.exe -m pytest` → 91 passam (os estatísticos mostram os números com `-s -k estatistico`).
 
+### 2026-11-08 — Subfase 1.3: Relógio, ajudas e salvamento
+**Feito:**
+- `relogio.py`: predefinições 30+0, 15+10, 10+5, 10+0, 5+3, 3+2 e 1+0. O servidor conta o tempo, aperta o relógio a cada lance (com incremento), detecta o fim do tempo (derrota, ou empate se o outro lado não tiver material para dar mate) e grava/retoma o tempo restante. O computador gasta tempo proporcional (`tempo_do_computador`); o nível 8 limita a busca a esse tempo.
+- `ajudas.py`: tabela `AJUDAS_PADRAO` (níveis 1–2, 3–4, 5–6 e 7–8, como na seção 5), validação dos ajustes, aviso "esse lance entrega peça" (por material na linha do Stockfish), peças em perigo, ameaça do adversário (lance nulo) e dica com frase curta. Desfazer volta o lance do jogador e a resposta, no servidor.
+- `partidas.py` reescrito: cada lance é gravado no banco (migração 2: colunas `ajudas`, `lances`, `atualizada_em` e índice por resultado; `banco.conectar` aceita conexão compartilhada e `:memory:`). PGN com Event, Date, White/Black, Result, TimeControl, Termination (`time forfeit`), Nivel, Modo, Ajudas (as usadas), MotivoFim e `[%clk]` em cada lance. Ao fechar a janela, `salvar_abertas` grava o tempo das partidas em andamento.
+- API nova: `GET /api/partidas` (filtros `resultado`, `nivel`, `modo`), `GET /api/partidas/em-andamento`, `GET …/{id}/pgn`, `POST …/conferir-lance`, `POST …/ajuda/{dica|penduradas|ameaca}`, `POST …/desfazer` e `POST …/ajudas` (engrenagem). `POST /api/partidas` aceita `relogio`. O estado traz `relogio` e `ajudas` (config, padrão, usadas, restantes e automáticas).
+- Front-end: Nova partida com o relógio ativo e um resumo das ajudas do nível escolhido. Tela de Partida com dois relógios (vermelho piscando abaixo de 10 s, com décimos), painel de Ajudas (botões conforme o nível, setas e círculos no tabuleiro, textos curtos), modal "Tem certeza desse lance?" (Voltar e pensar de novo / Jogar mesmo assim), engrenagem ⚙, Revisar e Revanche (mantém o relógio). Telas novas: **Minhas partidas** (`#/partidas`, filtros por resultado, nível e modo; Continuar ou Revisar) e **Revisar** (`#/revisar?id=`, só o visualizador de lances até a fase 2). Menu: cartão "Minhas partidas" ativo e "Continuar partida em andamento?" ao abrir o app. `abrirModal` aceita `conteudo` (um formulário, por exemplo). Versão 0.3.0.
+- Testes: 130 no total (39 novos): 4 arquivos novos (`test_relogio`, `test_ajudas`, `test_salvamento`, `test_api_partidas_salvas`) e atualizações nos de banco, servidor e partidas. Um "tempo falso" (`agora`) testa o relógio sem esperar. O teste da 1.2 que joga partidas inteiras às vezes falhava: o nível 1, num final ganho, "passeava" além dos 400 meios-lances do teste (a partida acabaria pela regra dos 50 lances); o limite subiu para 1500.
+
+**Decisões:** registradas na seção 4 (partidas salvas, relógio, tempo do computador, aviso por material, ameaça e dica, engrenagem e "Continuar?").
+
+**Teste de verdade (pelo atalho):**
+- Partida 3+2 no nível 1 (Treino): o aviso apareceu em Ba6?? ("o computador pode capturar seu bispo em a6 (Cxa6)") e "Voltar" desfez o lance; a dica mostrou a seta verde (d4); o peão de e4 atacado por d5 ganhou o círculo vermelho; o relógio ficou vermelho abaixo de 10 s e a partida terminou em "O computador venceu (tempo)". Revisar e Minhas partidas mostraram a partida.
+- Nível 3: só os botões (Dica (3), Peças em perigo, Ameaça, Desfazer (3)); Ameaça e Desfazer funcionaram; a engrenagem mudou as ajudas. Modo Livre: nenhuma ajuda.
+- Partida 10+0: fechei a janela no meio, reabri pelo atalho, o menu ofereceu "Continuar partida em andamento?" e a partida voltou com os lances e o tempo certos.
+- Dois bugs achados e corrigidos: o status ficava "Conferindo o seu lance…" com o aviso aberto; e ao "Voltar" o relógio da tela era reiniciado (agora só a posição é refeita).
+
+**Problemas conhecidos:**
+- O aviso olha só a linha principal do Stockfish: um sacrifício que o motor aprova (ex.: Bxf7+) não gera aviso, e uma perda que só aparece depois de 10 meios-lances também não.
+- As frases da dica são simples ("Um bom lance aqui é Cf3."); as explicações de verdade são da 2.3.
+- Com o app aberto, o relógio continua correndo fora da tela de partida (a tela avisa). Não há botão de pausa.
+- O visualizador de "Revisar" é provisório (a tela de revisão é da 2.2).
+- O teste deixou duas partidas em `dados/xadrez.db` (a nº 1, perdida por tempo, e a nº 3, 10+0 em andamento).
+
+**Como testar:**
+1. Abrir pelo atalho → Jogar → nível 1, Treino, 3+2. Depois de 1.e4 e6, jogar Ba6??: aparece o aviso. Pedir uma Dica. Deixar o tempo acabar → "O computador venceu (tempo)".
+2. Nível 3 (Treino): ajudas só nos botões, com 3 dicas e 3 desfazer; a ⚙ muda as ajudas. Modo Livre: nenhuma ajuda.
+3. Começar uma partida com relógio, fazer alguns lances, fechar a janela e abrir de novo → "Continuar partida em andamento?" → Continuar.
+4. Menu → Minhas partidas → filtros e Revisar.
+5. `.venv\Scripts\python.exe -m pytest` → 130 passam (cerca de 1,5 min).
+
 <!-- Modelo de entrada:
 ### AAAA-MM-DD — Subfase X.Y: Nome
 **Feito:** …
@@ -495,8 +531,10 @@ Lembretes importantes:
 ## 8. Pendências e ideias
 
 - (anotar aqui o que surgir fora do escopo de cada subfase)
-- **1.3:** as partidas contra o computador hoje ficam só na memória; o salvamento lance a lance e o "Continuar partida em andamento?" são da 1.3. O botão "Revisar" do modal de fim está desabilitado até a fase 2 (na 1.3 pode levar ao visualizador de "Minhas partidas").
-- **1.3 (relógio):** o tempo de "pensamento" do bot hoje é uma pausa no servidor (`Escolha.pensar_s`, aplicada em `rotas_partidas.py`); com relógio, essa pausa precisa contar no tempo do computador.
+- **2.2:** a tela `#/revisar` (`app/web/js/telas/revisar.js`) hoje é só um visualizador de lances; a tela de revisão da 2.2 deve substituí-la (os botões "Revisar" do modal de fim e de "Minhas partidas" já levam para lá).
+- **2.1:** a análise automática ao fim da partida pode partir do PGN salvo (`partidas.pgn`) e marcar `partidas.analisada`.
+- **Aviso de lance (1.3):** calibrar com o uso (limites em `ajudas.py`: `LIMIAR_AVISO`, `QUEDA_MINIMA_CP`, `PLIES_MATERIAL`). Os detectores da 2.3 podem deixar o texto do aviso e da dica mais explicativo.
+- Ideia (só se o usuário pedir): desfazer também depois de levar mate no modo Treino; botão de pausa nas partidas com relógio.
 - **Calibração dos níveis:** os "Elo aproximados" são estimativas (a ordem entre os níveis foi medida por duelos). Recalibrar com o rating de partidas da 5.4 ou se o usuário achar um nível fácil ou difícil demais. Os parâmetros ficam todos em `NIVEIS` (`app/servidor/adversario.py`).
 - **Testes de interface:** conferir à mão, contra o computador, a promoção e o empate aceito (hoje cobertos pela API).
 - **Testes:** quando o `starlette` exigir, trocar o `httpx` do `TestClient` pelo pacote indicado no aviso (`httpx2`). O `httpx` continua necessário para downloads e IA.

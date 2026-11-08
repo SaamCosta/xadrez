@@ -1,9 +1,10 @@
 // Janela de diálogo simples (modal). Devolve uma Promise com o valor do botão clicado,
-// ou null se o jogador fechar (Esc ou clique fora).
+// ou null se o jogador fechar (Esc ou clique fora). `conteudo` (opcional) é um elemento
+// mostrado entre o texto e os botões (ex.: um formulário, lido depois que o modal fecha).
 
 const abertos = new Set();
 
-export function abrirModal({ titulo, texto = '', detalhe = '', botoes, fecharFora = true }) {
+export function abrirModal({ titulo, texto = '', detalhe = '', conteudo = null, botoes, fecharFora = true }) {
   return new Promise((resolver) => {
     const fundo = document.createElement('div');
     fundo.className = 'modal-fundo';
@@ -29,6 +30,7 @@ export function abrirModal({ titulo, texto = '', detalhe = '', botoes, fecharFor
       p.textContent = detalhe;
       caixa.append(p);
     }
+    if (conteudo) caixa.append(conteudo);
 
     const acoes = document.createElement('div');
     acoes.className = 'modal-acoes';

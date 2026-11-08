@@ -18,7 +18,7 @@ from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
-from .partidas import ErroPartida
+from .partidas import ErroPartida, Partidas
 from .rotas_partidas import criar_rotas
 
 log = logging.getLogger(__name__)
@@ -65,8 +65,10 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
     motor = Motor(exe_stockfish)
-    # Funções chamadas ao encerrar o servidor (ex.: fechar o processo do Stockfish)
-    ao_encerrar: list[Callable[[], None]] = [motor.encerrar]
+    partidas = Partidas(arquivos["banco"])
+    # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
+    # em andamento, fechar o processo do Stockfish e fechar o banco
+    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, motor.encerrar, partidas.fechar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -86,6 +88,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.arquivos = arquivos
     app.state.ao_encerrar = ao_encerrar
     app.state.motor = motor
+    app.state.partidas = partidas
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -129,6 +132,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
             "stockfish": info_stockfish.resumo(),
         }
 
-    app.include_router(criar_rotas(motor, arquivos["config"], pensar=pensar))
+    app.include_router(criar_rotas(motor, arquivos["config"], partidas, pensar=pensar))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

@@ -15,12 +15,26 @@ def tabelas(conexao):
     return {linha[0] for linha in linhas}
 
 
-def test_migracao_1_cria_tabelas(tmp_path):
+def test_migracoes_criam_tabelas(tmp_path):
     arquivo = tmp_path / "xadrez.db"
-    assert banco.preparar_banco(arquivo) == 1
+    assert banco.preparar_banco(arquivo) == 2
     conexao = banco.conectar(arquivo)
     assert TABELAS <= tabelas(conexao)
-    assert banco.versao_esquema(conexao) == 1
+    assert banco.versao_esquema(conexao) == 2
+    colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(partidas)")}
+    assert {"ajudas", "lances", "atualizada_em"} <= colunas
+    conexao.close()
+
+
+def test_migracao_2_mantem_partidas_da_versao_1(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}PRAGMA user_version = 1;COMMIT;")
+    conexao.execute("INSERT INTO partidas (iniciada_em, modo, pgn) VALUES ('2026-11-07T10:00:00', 'teste', '1. e4 *')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 2
+    linha = conexao.execute("SELECT pgn, lances, ajudas FROM partidas").fetchone()
+    assert tuple(linha) == ("1. e4 *", 0, None)
     conexao.close()
 
 
@@ -32,7 +46,7 @@ def test_migrar_de_novo_nao_apaga_dados(tmp_path):
     conexao.commit()
     conexao.close()
 
-    assert banco.preparar_banco(arquivo) == 1
+    assert banco.preparar_banco(arquivo) == 2
     conexao = banco.conectar(arquivo)
     assert conexao.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] == 1
     conexao.close()
@@ -63,6 +77,6 @@ def test_migracao_com_erro_nao_muda_a_versao(tmp_path, monkeypatch):
     conexao = banco.conectar(arquivo)
     with pytest.raises(sqlite3.Error):
         banco.migrar(conexao)
-    assert banco.versao_esquema(conexao) == 1
+    assert banco.versao_esquema(conexao) == len(banco.MIGRACOES) - 1
     assert "nova" not in tabelas(conexao)
     conexao.close()

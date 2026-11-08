@@ -1,3 +1,3 @@
 """Back-end do app de xadrez (servidor local FastAPI)."""
 
-VERSAO = "0.2.0"
+VERSAO = "0.3.0"
