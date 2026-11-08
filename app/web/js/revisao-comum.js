@@ -88,3 +88,13 @@ export function plyNoGrafico(x, largura, total) {
   if (total <= 0 || largura <= 0) return 0;
   return Math.max(0, Math.min(total, Math.round((x / largura) * total)));
 }
+
+// Texto vindo do servidor dentro de HTML (as frases dos motivos, subfase 2.3)
+export function escaparHtml(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+// O lance tem um motivo de `tipo` ("mate", "garfo"…) do lado `lado` ("jogado" ou "melhor")?
+export function temMotivo(lance, tipo, lado) {
+  return (lance?.motivos || []).some((m) => m.tipo === tipo && m.lance === lado);
+}

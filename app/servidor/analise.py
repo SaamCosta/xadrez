@@ -19,6 +19,10 @@ conta como ±1000.
 
 A análise roda numa thread própria (Analisador), com progresso, cancelamento e
 resultado gravado no banco (analises_partidas e analises_lances).
+
+Os motivos táticos e a frase de cada lance (subfase 2.3, motivos.py) são calculados a partir do
+que fica gravado: ao gravar a análise e, para análises antigas (ou de outra versão dos
+detectores), na primeira leitura, sem chamar o Stockfish de novo.
 """
 
 import json
@@ -33,6 +37,7 @@ from dataclasses import dataclass, field
 import chess
 import chess.engine
 
+from . import motivos as mo
 from .adversario import win_pct
 from .motor import PRIORIDADE_ANALISE, PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas, agora_texto, fim_pelas_regras, ler_pgn
@@ -273,27 +278,40 @@ def _do_banco(cp: int | None, mate: int | None, quem_jogou: chess.Color) -> ches
     return chess.engine.PovScore(chess.engine.Mate(mate), chess.WHITE)
 
 
+COLUNAS_LANCE = ("ply", "fen_antes", "lance_uci", "lance_san", "aval_antes_cp", "aval_antes_mate", "aval_depois_cp",
+                 "aval_depois_mate", "melhor_uci", "pv_san", "perda_win_pct", "classificacao", "precisao",
+                 "mate_perdido", "mate_permitido", "motivos", "explicacao")
+
+
 def gravar(partidas: Partidas, partida_id: int, analisados: list[LanceAnalisado], limite: chess.engine.Limit) -> None:
     """Grava a análise (substitui a anterior, se houver) e marca a partida como analisada."""
     resumo = resumir(analisados)
-    linhas = []
+    registros = []
     for a in analisados:
         c = a.classificacao
         antes_cp, antes_mate = _para_banco(a.antes)
         depois_cp, depois_mate = _para_banco(a.depois)
-        linhas.append((
-            partida_id, a.ply, a.fen_antes, a.lance.uci(), a.san, antes_cp, antes_mate, depois_cp, depois_mate,
-            a.melhor.uci() if a.melhor else None, a.pv_san, round(c.perda, 2), c.classe, round(c.precisao, 2),
-            int(c.mate_perdido), int(c.mate_permitido),
-        ))
+        registros.append({
+            "ply": a.ply, "fen_antes": a.fen_antes, "lance_uci": a.lance.uci(), "lance_san": a.san,
+            "aval_antes_cp": antes_cp, "aval_antes_mate": antes_mate, "aval_depois_cp": depois_cp,
+            "aval_depois_mate": depois_mate, "melhor_uci": a.melhor.uci() if a.melhor else None,
+            "pv_san": a.pv_san, "perda_win_pct": round(c.perda, 2), "classificacao": c.classe,
+            "precisao": round(c.precisao, 2), "mate_perdido": int(c.mate_perdido),
+            "mate_permitido": int(c.mate_permitido),
+        })
+    # Subfase 2.3: os motivos e a frase são refeitos junto com a análise ("Analisar de novo")
+    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    for registro, motivos in zip(registros, mo.motivos_da_partida(registros)):
+        registro["motivos"] = mo.para_json(motivos)
+        registro["explicacao"] = _explicacao(registro, motivos, cor_jogador)
+    linhas = [(partida_id, *(r[k] for k in COLUNAS_LANCE)) for r in registros]
     profundidade = limite.depth if limite.depth is not None else None
     tempo = limite.time if limite.depth is None else None
     with partidas.transacao() as conexao:
         conexao.execute("DELETE FROM analises_lances WHERE partida_id = ?", (partida_id,))
         conexao.executemany(
-            "INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, aval_antes_cp,"
-            " aval_antes_mate, aval_depois_cp, aval_depois_mate, melhor_uci, pv_san, perda_win_pct, classificacao,"
-            " precisao, mate_perdido, mate_permitido) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"INSERT INTO analises_lances (partida_id, {', '.join(COLUNAS_LANCE)})"
+            f" VALUES ({', '.join('?' * (len(COLUNAS_LANCE) + 1))})",
             linhas,
         )
         conexao.execute(
@@ -303,6 +321,34 @@ def gravar(partidas: Partidas, partida_id: int, analisados: list[LanceAnalisado]
              resumo["precisao"]["pretas"], json.dumps(resumo["contagens"])),
         )
         conexao.execute("UPDATE partidas SET analisada = 1 WHERE id = ?", (partida_id,))
+
+
+def _cor_do_jogador(partidas: Partidas, partida_id: int) -> chess.Color:
+    linha = partidas.consultar("SELECT cor_jogador FROM partidas WHERE id = ?", (partida_id,))
+    return chess.BLACK if linha and linha[0]["cor_jogador"] == "pretas" else chess.WHITE
+
+
+def _explicacao(linha, motivos: list[dict], cor_jogador: chess.Color) -> str:
+    quem = chess.Board(linha["fen_antes"]).turn
+    return mo.frase(motivos, linha["classificacao"], voce_jogou=quem == cor_jogador)
+
+
+def motivos_gravados(partidas: Partidas, partida_id: int, linhas: list) -> list[list[dict]]:
+    """Os motivos de cada lance. Se faltarem (análise anterior à 2.3) ou forem de outra versão dos
+    detectores, são calculados agora, a partir do que já está gravado, e guardados no banco."""
+    motivos = [mo.de_json(linha["motivos"]) for linha in linhas]
+    if all(m is not None for m in motivos):
+        return motivos
+    motivos = mo.motivos_da_partida(linhas)
+    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    with partidas.transacao() as conexao:
+        conexao.executemany(
+            "UPDATE analises_lances SET motivos = ?, explicacao = ? WHERE partida_id = ? AND ply = ?",
+            [(mo.para_json(m), _explicacao(linha, m, cor_jogador), partida_id, linha["ply"])
+             for linha, m in zip(linhas, motivos)],
+        )
+    log.info("Motivos calculados para a partida %d", partida_id)
+    return motivos
 
 
 def _arredondar(valor: float | None) -> float | None:
@@ -316,7 +362,9 @@ def ler(partidas: Partidas, partida_id: int) -> dict | None:
         return None
     r = resumo[0]
     lances = []
-    for linha in partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply", (partida_id,)):
+    linhas = partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply", (partida_id,))
+    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    for linha, motivos in zip(linhas, motivos_gravados(partidas, partida_id, linhas)):
         board = chess.Board(linha["fen_antes"])
         quem = board.turn
         antes = _do_banco(linha["aval_antes_cp"], linha["aval_antes_mate"], quem)
@@ -340,6 +388,9 @@ def ler(partidas: Partidas, partida_id: int) -> dict | None:
             "aval_depois": {"cp": linha["aval_depois_cp"], "mate": linha["aval_depois_mate"]},
             "win_antes": round(win_do_score(antes.white()), 1),
             "win_depois": round(win_do_score(depois.white()), 1),
+            # Subfase 2.3: motivos táticos e a frase (refeita a partir deles, sempre com o texto atual)
+            "motivos": motivos,
+            "explicacao": _explicacao(linha, motivos, cor_jogador),
         })
     return {
         "analisada_em": r["analisada_em"],
@@ -359,6 +410,8 @@ def conferir_tentativa(motor: Motor, partidas: Partidas, partida_id: int, ply: i
     A avaliação de antes é a da análise gravada; a de depois é calculada agora, na mesma
     profundidade da análise e com a prioridade de partida (o jogador está esperando).
     "acertou" = o lance seria classificado como melhor ou bom (sem deixar escapar mate).
+    Quando não acerta, `explicacao` diz o que a resposta do adversário mostra (motivos da 2.3), sem
+    revelar o melhor lance.
     """
     linhas = partidas.consultar(
         "SELECT l.*, p.profundidade, p.tempo_por_lance_s FROM analises_lances l"
@@ -378,7 +431,7 @@ def conferir_tentativa(motor: Motor, partidas: Partidas, partida_id: int, ply: i
     cor = board.turn
     san = board.san(lance)
     resposta = {"uci": uci, "san": san, "igual_ao_jogado": uci == linha["lance_uci"],
-                "melhor": uci == linha["melhor_uci"]}
+                "melhor": uci == linha["melhor_uci"], "motivos": [], "explicacao": ""}
     if resposta["igual_ao_jogado"]:
         resposta.update(classificacao=linha["classificacao"], perda=linha["perda_win_pct"],
                         mate_perdido=bool(linha["mate_perdido"]), mate_permitido=bool(linha["mate_permitido"]))
@@ -392,9 +445,13 @@ def conferir_tentativa(motor: Motor, partidas: Partidas, partida_id: int, ply: i
         if resposta["melhor"]:
             c = Classificacao(0.0, "melhor", 100.0)
         else:
-            depois = avaliar_posicao(motor, depois_board, limite, jogo=("tentativa", partida_id),
-                                     prioridade=PRIORIDADE_PARTIDA).score
-            c = classificar(antes, depois, cor, False)
+            posicao = avaliar_posicao(motor, depois_board, limite, jogo=("tentativa", partida_id),
+                                      prioridade=PRIORIDADE_PARTIDA)
+            c = classificar(antes, posicao.score, cor, False)
+            mate_contra = posicao.score.pov(not cor).mate()
+            motivos = mo.motivos_da_tentativa(linha["fen_antes"], uci, posicao.pv, c.classe, c.mate_permitido,
+                                              mate_contra if mate_contra and mate_contra > 0 else None)
+            resposta.update(motivos=motivos, explicacao=mo.frase(motivos, c.classe, voce_jogou=True, so_jogado=True))
         resposta.update(classificacao=c.classe, perda=round(c.perda, 1), mate_perdido=c.mate_perdido,
                         mate_permitido=c.mate_permitido)
     resposta["acertou"] = (resposta["classificacao"] in ("melhor", "bom") and not resposta["mate_perdido"]

@@ -1,8 +1,8 @@
 // Testes das contas e textos da tela de revisão (2.2). Rodados pelo pytest (test_notacao_js.py) se o Node existir.
 import assert from 'node:assert/strict';
 import {
-  descreverVantagem, numeracao, plyNoGrafico, pontosDoGrafico, proximoErro, rotuloLance, textoAvaliacao, textoLinha,
-  winsDaPartida,
+  descreverVantagem, escaparHtml, numeracao, plyNoGrafico, pontosDoGrafico, proximoErro, rotuloLance, textoAvaliacao, textoLinha,
+  temMotivo, winsDaPartida,
 } from '../../app/web/js/revisao-comum.js';
 
 const INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -51,4 +51,11 @@ assert.equal(plyNoGrafico(0, 200, 10), 0);
 assert.equal(plyNoGrafico(104, 200, 10), 5);
 assert.equal(plyNoGrafico(500, 200, 10), 10);
 
+// Subfase 2.3
+assert.equal(escaparHtml('a <b> & "c"'), 'a &lt;b&gt; &amp; &quot;c&quot;');
+assert.equal(escaparHtml(null), '');
+const comMate = { motivos: [{ lance: 'jogado', tipo: 'mate', em: 1 }, { lance: 'melhor', tipo: 'garfo' }] };
+assert.equal(temMotivo(comMate, 'mate', 'jogado'), true);
+assert.equal(temMotivo(comMate, 'mate', 'melhor'), false);
+assert.equal(temMotivo({}, 'garfo', 'melhor'), false);
 console.log('ok: revisão');

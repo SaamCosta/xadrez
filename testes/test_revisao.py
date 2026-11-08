@@ -121,6 +121,9 @@ def test_tentar_de_novo(motor):
 
         ruim = analisador.tentar(pid, 4, "d8g5")  # 2...Dg5?? também entrega a dama
         assert not ruim["acertou"] and ruim["classificacao"] == "capivarada" and not ruim["melhorou"]
+        # 2.3: a explicação conta o que a resposta do adversário mostra, sem revelar o melhor lance
+        assert "dama" in ruim["explicacao"] and "Cxg5" in ruim["explicacao"]
+        assert melhor["explicacao"] == "" and bom["explicacao"] == ""
 
         igual = analisador.tentar(pid, 4, "d8h4")
         assert igual["igual_ao_jogado"] and not igual["acertou"] and igual["classificacao"] == "capivarada"

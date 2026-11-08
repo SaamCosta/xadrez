@@ -13,7 +13,8 @@ import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
 import { formatarData } from '../partidas-comum.js';
 import {
-  CLASSES, TENTAVEIS, descreverVantagem, proximoErro, rotuloLance, textoAvaliacao, textoLinha, winsDaPartida,
+  CLASSES, TENTAVEIS, descreverVantagem, escaparHtml, proximoErro, rotuloLance, temMotivo, textoAvaliacao, textoLinha,
+  winsDaPartida,
 } from '../revisao-comum.js';
 import {
   COR_CG, calcularDestinos, desenharLances, marcarLanceAtual, novoVisto, teclaDeNavegacao,
@@ -234,8 +235,15 @@ export function montar(raiz, parametros) {
         : ` A chance de vitória de quem jogou caiu de ${Math.round(antes)}% para ${Math.round(depois)}%.`;
       linhas.push(`<p>Melhor era <strong>${melhor}</strong> (seta verde; a azul é o lance jogado).${chance}</p>`);
     }
-    if (lance.mate_perdido) linhas.push('<p class="comentario-alerta">Havia um xeque-mate forçado, e ele escapou.</p>');
-    if (lance.mate_permitido) linhas.push('<p class="comentario-alerta">Este lance deixou o adversário com um xeque-mate forçado.</p>');
+    // Subfase 2.3: o porquê, a partir dos motivos táticos (vazio quando não há um motivo seguro)
+    if (lance.explicacao) linhas.push(`<p class="comentario-motivo">${escaparHtml(lance.explicacao)}</p>`);
+    // Os avisos de mate só quando a frase ainda não fala do mate
+    if (lance.mate_perdido && !temMotivo(lance, 'mate', 'melhor')) {
+      linhas.push('<p class="comentario-alerta">Havia um xeque-mate forçado, e ele escapou.</p>');
+    }
+    if (lance.mate_permitido && !temMotivo(lance, 'mate', 'jogado')) {
+      linhas.push('<p class="comentario-alerta">Este lance deixou o adversário com um xeque-mate forçado.</p>');
+    }
     if (lance.pv_san) {
       linhas.push(`<p class="comentario-linha"><span>Linha do computador:</span> ${textoLinha(lance.pv_san, fens[visto - 1])}</p>`);
     }
@@ -372,11 +380,13 @@ export function montar(raiz, parametros) {
       t.retorno = { classe: 'comentario-alerta', texto: 'Esse foi o lance da partida. Procure outro!' };
     } else {
       const c = `${ARTIGO[r.classificacao]} ${CLASSES[r.classificacao].nome.toLowerCase()} (${CLASSES[r.classificacao].simbolo})`;
-      const mate = r.mate_permitido ? ' Ele deixaria o adversário com um xeque-mate.'
+      // A explicação (2.3) diz o porquê, sem revelar o melhor lance; o aviso de mate só se ela não falar dele
+      const mate = r.mate_permitido && !temMotivo(r, 'mate', 'jogado') ? ' Ele deixaria o adversário com um xeque-mate.'
         : r.mate_perdido ? ' Havia um xeque-mate, e ele escaparia.' : '';
+      const porque = `${r.explicacao ? ` ${escaparHtml(r.explicacao)}` : ''}${mate}`;
       const comeco = r.melhorou ? `<strong>${san}</strong> é melhor que o lance da partida, mas ainda seria ${c}.`
         : `<strong>${san}</strong> também não é bom: seria ${c}.`;
-      t.retorno = { classe: 'comentario-alerta', texto: `${comeco}${mate} Tente outro lance.` };
+      t.retorno = { classe: 'comentario-alerta', texto: `${comeco}${porque} Tente outro lance.` };
     }
     voltarPeca(t);
   }
