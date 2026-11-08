@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 
-TESTE_JS = Path(__file__).parent / "js" / "notacao.test.mjs"
+PASTA_JS = Path(__file__).parent / "js"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node não instalado; teste do front-end ignorado")
-def test_notacao_do_front_end():
-    resultado = subprocess.run(["node", str(TESTE_JS)], capture_output=True, text=True, timeout=60)
+@pytest.mark.parametrize("arquivo", ["notacao.test.mjs", "revisao.test.mjs"])
+def test_modulos_do_front_end(arquivo):
+    resultado = subprocess.run(["node", str(PASTA_JS / arquivo)], capture_output=True, text=True, timeout=60)
     assert resultado.returncode == 0, resultado.stderr

@@ -34,7 +34,7 @@ import chess
 import chess.engine
 
 from .adversario import win_pct
-from .motor import PRIORIDADE_ANALISE, Motor, MotorIndisponivel
+from .motor import PRIORIDADE_ANALISE, PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas, agora_texto, fim_pelas_regras, ler_pgn
 
 log = logging.getLogger(__name__)
@@ -156,14 +156,15 @@ class Posicao:
     pv: list[chess.Move]
 
 
-def avaliar_posicao(motor: Motor, board: chess.Board, limite: chess.engine.Limit, jogo: object = None) -> Posicao:
+def avaliar_posicao(motor: Motor, board: chess.Board, limite: chess.engine.Limit, jogo: object = None,
+                    prioridade: int = PRIORIDADE_ANALISE) -> Posicao:
     """Avaliação, melhor lance e linha principal. Posições finais (mate, empate) vêm das regras."""
     fim = fim_pelas_regras(board)
     if fim and fim[1] == "xeque-mate":
         return Posicao(chess.engine.PovScore(chess.engine.Mate(0), board.turn), None, [])
     if fim:
         return Posicao(chess.engine.PovScore(chess.engine.Cp(0), board.turn), None, [])
-    info = motor.analisar(board, limite, jogo=jogo, prioridade=PRIORIDADE_ANALISE)[0]
+    info = motor.analisar(board, limite, jogo=jogo, prioridade=prioridade)[0]
     pv = info.get("pv", [])[:PV_MAXIMO]
     return Posicao(info["score"], pv[0] if pv else None, pv)
 
@@ -350,6 +351,59 @@ def ler(partidas: Partidas, partida_id: int) -> dict | None:
     }
 
 
+# ---- "Tentar de novo" (revisão, subfase 2.2) ------------------------------------------------
+
+def conferir_tentativa(motor: Motor, partidas: Partidas, partida_id: int, ply: int, uci: str) -> dict:
+    """Confere um lance que o jogador tentou no lugar do lance `ply` da partida.
+
+    A avaliação de antes é a da análise gravada; a de depois é calculada agora, na mesma
+    profundidade da análise e com a prioridade de partida (o jogador está esperando).
+    "acertou" = o lance seria classificado como melhor ou bom (sem deixar escapar mate).
+    """
+    linhas = partidas.consultar(
+        "SELECT l.*, p.profundidade, p.tempo_por_lance_s FROM analises_lances l"
+        " JOIN analises_partidas p ON p.partida_id = l.partida_id WHERE l.partida_id = ? AND l.ply = ?",
+        (partida_id, ply),
+    )
+    if not linhas:
+        raise ErroPartida("Esse lance ainda não foi analisado. Analise a partida primeiro.", 404)
+    linha = linhas[0]
+    board = chess.Board(linha["fen_antes"])
+    try:
+        lance = chess.Move.from_uci(uci)
+    except (ValueError, TypeError):
+        raise ErroPartida("Lance em formato inválido.") from None
+    if not board.is_legal(lance):
+        raise ErroPartida("Esse lance não é permitido pelas regras.")
+    cor = board.turn
+    san = board.san(lance)
+    resposta = {"uci": uci, "san": san, "igual_ao_jogado": uci == linha["lance_uci"],
+                "melhor": uci == linha["melhor_uci"]}
+    if resposta["igual_ao_jogado"]:
+        resposta.update(classificacao=linha["classificacao"], perda=linha["perda_win_pct"],
+                        mate_perdido=bool(linha["mate_perdido"]), mate_permitido=bool(linha["mate_permitido"]))
+    else:
+        antes = _do_banco(linha["aval_antes_cp"], linha["aval_antes_mate"], cor)
+        limite = limite_da_config({"profundidade": linha["profundidade"],
+                                   "tempo_por_lance_s": linha["tempo_por_lance_s"]})
+        depois_board = board.copy(stack=False)
+        depois_board.push(lance)
+        # O lance do motor não precisa de conta: já é o melhor
+        if resposta["melhor"]:
+            c = Classificacao(0.0, "melhor", 100.0)
+        else:
+            depois = avaliar_posicao(motor, depois_board, limite, jogo=("tentativa", partida_id),
+                                     prioridade=PRIORIDADE_PARTIDA).score
+            c = classificar(antes, depois, cor, False)
+        resposta.update(classificacao=c.classe, perda=round(c.perda, 1), mate_perdido=c.mate_perdido,
+                        mate_permitido=c.mate_permitido)
+    resposta["acertou"] = (resposta["classificacao"] in ("melhor", "bom") and not resposta["mate_perdido"]
+                           and not resposta["mate_permitido"])
+    # Melhorou em relação ao lance da partida, mesmo sem chegar a "bom"
+    resposta["melhorou"] = not resposta["igual_ao_jogado"] and resposta["perda"] < (linha["perda_win_pct"] or 0) - 2
+    return resposta
+
+
 # ---- Análise em segundo plano ---------------------------------------------------------------
 
 @dataclass
@@ -428,6 +482,10 @@ class Analisador:
             if resposta["analise"] and resposta["estado"] == "nenhuma":
                 resposta["estado"] = "concluida"
         return resposta
+
+    def tentar(self, partida_id: int, ply: int, uci: str) -> dict:
+        """"Tentar de novo": confere o lance que o jogador tentou no lugar do lance `ply`."""
+        return conferir_tentativa(self.motor, self.partidas, partida_id, ply, uci)
 
     def encerrar(self) -> None:
         with self._condicao:

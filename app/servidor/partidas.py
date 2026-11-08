@@ -99,6 +99,25 @@ def vitoria_de(cor: chess.Color) -> str:
     return "1-0" if cor == chess.WHITE else "0-1"
 
 
+def posicao_inicial(fen: str | None) -> chess.Board:
+    """O tabuleiro de uma partida nova: a posição inicial normal ou uma posição dada ("Jogar daqui").
+
+    A contagem da regra dos 50 lances recomeça do zero (é uma partida nova); o número do lance continua.
+    """
+    if not fen:
+        return chess.Board()
+    try:
+        board = chess.Board(fen)
+    except ValueError:
+        raise ErroPartida("Posição inválida.") from None
+    if not board.is_valid():
+        raise ErroPartida("Essa posição não é válida pelas regras.")
+    board.halfmove_clock = 0
+    if fim_pelas_regras(board):
+        raise ErroPartida("Essa posição já terminou a partida (xeque-mate, afogamento ou falta de material).")
+    return board
+
+
 # ---- Partida ---------------------------------------------------------------------------
 
 @dataclass
@@ -410,7 +429,8 @@ class Partidas:
     # ---- Criar, obter e salvar ---------------------------------------------------------------
 
     def criar(self, nivel: int, cor: str, modo: str, controle: str | None = None,
-              rng: random.Random | None = None) -> Partida:
+              rng: random.Random | None = None, fen: str | None = None) -> Partida:
+        """Partida nova. `fen` começa de uma posição dada (o "Jogar daqui" da revisão)."""
         try:
             obter_nivel(nivel)
         except ValueError:
@@ -426,9 +446,10 @@ class Partidas:
             cor = rng.choice(list(CORES))
         if cor not in CORES:
             raise ErroPartida("Cor inválida.")
+        board = posicao_inicial(fen)
         self._apagar_vazias()
         relogio = Relogio(*tempo, agora=self.agora) if tempo else None
-        partida = Partida(0, nivel, CORES[cor], modo, relogio=relogio, rng=rng)
+        partida = Partida(0, nivel, CORES[cor], modo, board=board, relogio=relogio, rng=rng)
         cursor = self.executar(
             "INSERT INTO partidas (iniciada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, fen_inicial,"
             " origem) VALUES (?, ?, ?, ?, ?, ?, ?, 'app')",

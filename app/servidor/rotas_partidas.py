@@ -32,6 +32,7 @@ class PedidoNovaPartida(BaseModel):
     modo: Literal["treino", "livre"]
     relogio: str | None = None  # "3+2", "10+0"… ou None (sem relógio)
     lembrar: bool = True  # guarda a escolha para a próxima "Nova partida" (a revanche não guarda)
+    fen: str | None = None  # começar de uma posição ("Jogar daqui", na revisão); None = posição inicial
 
 
 class PedidoLance(BaseModel):
@@ -57,7 +58,7 @@ def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: 
     def lembrar_escolha(pedido: PedidoNovaPartida) -> None:
         with trava_config:
             config = carregar_config(arquivo_config)
-            config["nova_partida"] = pedido.model_dump(exclude={"lembrar"})
+            config["nova_partida"] = pedido.model_dump(exclude={"lembrar", "fen"})
             salvar_config(arquivo_config, config)
 
     @contextmanager
@@ -119,14 +120,15 @@ def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: 
 
     @rotas.post("/partidas")
     def nova_partida(pedido: PedidoNovaPartida) -> dict:
-        partida = partidas.criar(pedido.nivel, pedido.cor, pedido.modo, pedido.relogio)
+        partida = partidas.criar(pedido.nivel, pedido.cor, pedido.modo, pedido.relogio, fen=pedido.fen)
         if pedido.lembrar:
             try:
                 lembrar_escolha(pedido)
             except OSError:
                 log.exception("Não foi possível guardar a escolha da nova partida")
-        log.info("Partida %d: nível %d, jogador com as %s, modo %s, relógio %s", partida.id, partida.nivel,
-                 partida.estado()["cor_jogador"], partida.modo, pedido.relogio or "nenhum")
+        log.info("Partida %d: nível %d, jogador com as %s, modo %s, relógio %s%s", partida.id, partida.nivel,
+                 partida.estado()["cor_jogador"], partida.modo, pedido.relogio or "nenhum",
+                 f", a partir de {pedido.fen}" if pedido.fen else "")
         return estado(partida)
 
     @rotas.get("/partidas")

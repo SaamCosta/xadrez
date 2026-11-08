@@ -146,7 +146,8 @@ export function montar(raiz, parametros) {
       elTitulo.innerHTML = `Nível ${n.numero} · ${n.nome} <small>${n.elo}</small>`;
       const modo = estado.modo === 'treino' ? 'Treino' : 'Livre (sem ajudas)';
       const relogio = estado.relogio ? ` · ${estado.relogio.texto}` : '';
-      elInfo.textContent = `Você joga com as ${estado.cor_jogador} · ${modo}${relogio}`;
+      const daqui = estado.fen_inicial === new Chess().fen() ? '' : ' · a partir de uma posição';
+      elInfo.textContent = `Você joga com as ${estado.cor_jogador} · ${modo}${relogio}${daqui}`;
     }
     atualizar();
   }
@@ -525,7 +526,7 @@ export function montar(raiz, parametros) {
     }
     desenharRelogios();
     desenharAjudas(noFim);
-    desenharLances(elLances, lances.map((l) => l.san), visto, estado.fim?.resultado);
+    desenharLances(elLances, lances.map((l) => l.san), visto, estado.fim?.resultado, { fenInicial: estado.fen_inicial });
   }
 
   function irPara(alvo) {

@@ -34,5 +34,6 @@ def test_interface_nao_usa_cdn():
     arquivos = list(WEB.glob("*.html")) + list(WEB.glob("js/**/*.js")) + list(WEB.glob("css/*.css"))
     assert arquivos
     for arquivo in arquivos:
-        texto = arquivo.read_text(encoding="utf-8")
+        # O namespace do SVG é só um identificador (nada é baixado de lá)
+        texto = arquivo.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
         assert "http://" not in texto and "https://" not in texto, arquivo

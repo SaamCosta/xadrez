@@ -1,16 +1,16 @@
 // Bloco "Análise da partida": pede a análise, mostra o progresso (com Cancelar) e o resumo
-// de cada lado (precisão e contagem de cada classificação). A tela de revisão completa é da 2.2.
+// de cada lado (precisão e contagem de cada classificação), numa tabela compacta.
+// A tela de revisão (2.2) recebe cada situação nova por `aoMudar` (para o gráfico e a lista).
 import { avisar, enviar, obter } from '../api.js';
+import { CLASSES } from '../revisao-comum.js';
 
-const LINHAS = [
-  { chave: 'melhor', nome: 'Melhor', dica: 'O mesmo lance que o computador jogaria.' },
-  { chave: 'bom', nome: 'Bom', dica: 'Quase tão bom quanto o melhor.' },
-  { chave: 'imprecisao', nome: 'Imprecisão', simbolo: '?!', dica: 'Piorou um pouco a sua posição.' },
-  { chave: 'erro', nome: 'Erro', simbolo: '?', dica: 'Piorou bastante a sua posição.' },
-  { chave: 'capivarada', nome: 'Capivarada', simbolo: '??', dica: 'Um erro grave, que muda o rumo da partida.' },
-  { chave: 'mate_perdido', nome: 'Mate perdido', dica: 'Havia um xeque-mate forçado e ele escapou.', opcional: true },
-  { chave: 'mate_permitido', nome: 'Mate permitido', dica: 'O lance deixou o adversário com um xeque-mate forçado.', opcional: true },
+const COLUNAS = ['melhor', 'bom', 'imprecisao', 'erro', 'capivarada'];
+const MATES = [
+  { chave: 'mate_perdido', nome: 'Mate perdido', dica: 'Havia um xeque-mate forçado e ele escapou.' },
+  { chave: 'mate_permitido', nome: 'Mate permitido', dica: 'O lance deixou o adversário com um xeque-mate forçado.' },
 ];
+// Com poucos lances, um erro grave pesa muito na precisão (fórmula do Lichess)
+const POUCOS_LANCES = 15;
 
 const INTERVALO_MS = 600;
 
@@ -21,37 +21,46 @@ function porcentagem(valor) {
 function tabela(analise, corJogador) {
   const cores = corJogador === 'pretas' ? ['pretas', 'brancas'] : ['brancas', 'pretas'];
   const c = analise.contagens;
-  const linhas = LINHAS
-    .filter((l) => !l.opcional || c.brancas[l.chave] || c.pretas[l.chave])
-    .map((l) => `
-      <tr class="analise-${l.chave}" title="${l.dica}">
-        <th scope="row">${l.nome}${l.simbolo ? ` <span class="analise-simbolo">${l.simbolo}</span>` : ''}</th>
-        <td>${c[cores[0]][l.chave]}</td><td>${c[cores[1]][l.chave]}</td>
-      </tr>`).join('');
+  const cabecalho = COLUNAS.map((k) => {
+    const { nome, simbolo, dica } = CLASSES[k];
+    return `<th scope="col" class="analise-${k}" title="${nome}: ${dica}">${simbolo || nome}</th>`;
+  }).join('');
+  const linha = (cor, nome) => `
+    <tr>
+      <th scope="row">${nome}</th>
+      <td class="analise-precisao">${porcentagem(analise.precisao[cor])}</td>
+      ${COLUNAS.map((k) => `<td class="analise-${k}">${c[cor][k]}</td>`).join('')}
+    </tr>`;
+  const mates = MATES.filter((m) => c.brancas[m.chave] || c.pretas[m.chave])
+    .map((m) => `<p class="analise-texto analise-${m.chave}" title="${m.dica}">${m.nome}: você ${c[cores[0]][m.chave]} · computador ${c[cores[1]][m.chave]}</p>`)
+    .join('');
+  const meus = COLUNAS.reduce((soma, k) => soma + c[cores[0]][k], 0);
+  const curta = meus < POUCOS_LANCES
+    ? '<p class="analise-texto">Partida curta: um só erro grave derruba bastante a precisão.</p>' : '';
   return `
     <table class="analise-tabela">
-      <thead><tr><th></th><th scope="col">Você</th><th scope="col">Computador</th></tr></thead>
-      <tbody>
-        <tr class="analise-precisao" title="Quanto mais perto de 100%, mais perto dos lances do computador.">
-          <th scope="row">Precisão</th>
-          <td>${porcentagem(analise.precisao[cores[0]])}</td><td>${porcentagem(analise.precisao[cores[1]])}</td>
-        </tr>
-        ${linhas}
-      </tbody>
-    </table>`;
+      <thead><tr><th></th><th scope="col" title="Quanto mais perto de 100%, mais perto dos lances do computador.">Precisão</th>${cabecalho}</tr></thead>
+      <tbody>${linha(cores[0], 'Você')}${linha(cores[1], 'Computador')}</tbody>
+    </table>
+    ${mates}${curta}`;
 }
 
-// `el`: onde desenhar; `partida`: { id, corJogador, terminada }. Devolve a função de limpeza.
-export function montarAnalise(el, partida) {
+// `el`: onde desenhar; `partida`: { id, corJogador, terminada }; `aoMudar(situacao)` (opcional) recebe
+// cada resposta do servidor. Devolve a função de limpeza.
+export function montarAnalise(el, partida, aoMudar = () => {}) {
   let ativo = true;
   let temporizador = null;
 
   el.classList.add('analise');
-  el.innerHTML = '<h3 class="analise-titulo">Análise da partida</h3><div class="analise-corpo"></div>';
+  el.innerHTML = `
+    <div class="analise-topo"><h3 class="analise-titulo">Análise da partida</h3><span class="analise-extra"></span></div>
+    <div class="analise-corpo"></div>`;
   const corpo = el.querySelector('.analise-corpo');
+  const extra = el.querySelector('.analise-extra');
 
   function desenhar(s) {
     const andando = s.estado === 'na_fila' || s.estado === 'analisando';
+    if (!s.analise || andando) extra.replaceChildren();
     if (andando) {
       const pct = s.total ? Math.round((100 * s.feitos) / s.total) : 0;
       const texto = s.estado === 'na_fila' ? 'Na fila para análise…'
@@ -74,11 +83,8 @@ export function montarAnalise(el, partida) {
     }
     if (s.analise) {
       const aviso = s.estado === 'cancelada' ? '<p class="analise-texto">A nova análise foi cancelada; esta é a anterior.</p>' : '';
-      corpo.innerHTML = `
-        ${tabela(s.analise, partida.corJogador)}
-        ${aviso}
-        <p class="analise-texto">Passe o mouse numa linha para ver o que ela quer dizer.</p>
-        <button type="button" class="botao botao-texto" data-acao="refazer">Analisar de novo</button>`;
+      corpo.innerHTML = `${tabela(s.analise, partida.corJogador)}${aviso}`;
+      extra.innerHTML = '<button type="button" class="botao botao-texto" data-acao="refazer">Analisar de novo</button>';
       return;
     }
     if (!partida.terminada) {
@@ -97,6 +103,7 @@ export function montarAnalise(el, partida) {
   function seguir(s) {
     if (!ativo) return;
     desenhar(s);
+    aoMudar(s);
     clearTimeout(temporizador);
     if (s.estado === 'na_fila' || s.estado === 'analisando') temporizador = setTimeout(atualizar, INTERVALO_MS);
   }
