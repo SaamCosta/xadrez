@@ -16,7 +16,8 @@ import random
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -382,15 +383,23 @@ class Partidas:
             self._conexao = conexao
         return self._conexao
 
-    def _executar(self, sql: str, parametros: tuple | dict = ()) -> sqlite3.Cursor:
+    def executar(self, sql: str, parametros: tuple | dict = ()) -> sqlite3.Cursor:
         with self._trava:
             conexao = self._banco()
             with conexao:
                 return conexao.execute(sql, parametros)
 
-    def _consultar(self, sql: str, parametros: tuple | dict = ()) -> list[sqlite3.Row]:
+    def consultar(self, sql: str, parametros: tuple | dict = ()) -> list[sqlite3.Row]:
         with self._trava:
             return self._banco().execute(sql, parametros).fetchall()
+
+    @contextmanager
+    def transacao(self) -> Iterator[sqlite3.Connection]:
+        """A conexão, travada, numa transação só (vários comandos que valem juntos)."""
+        with self._trava:
+            conexao = self._banco()
+            with conexao:
+                yield conexao
 
     def fechar(self) -> None:
         with self._trava:
@@ -420,7 +429,7 @@ class Partidas:
         self._apagar_vazias()
         relogio = Relogio(*tempo, agora=self.agora) if tempo else None
         partida = Partida(0, nivel, CORES[cor], modo, relogio=relogio, rng=rng)
-        cursor = self._executar(
+        cursor = self.executar(
             "INSERT INTO partidas (iniciada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, fen_inicial,"
             " origem) VALUES (?, ?, ?, ?, ?, ?, ?, 'app')",
             (partida.iniciada_em, modo, nivel, cor, tempo[0] if tempo else None, tempo[1] if tempo else None,
@@ -434,21 +443,21 @@ class Partidas:
 
     def _apagar_vazias(self) -> None:
         """Partidas em andamento sem nenhum lance não guardam nada: somem quando outra começa."""
-        linhas = self._consultar("SELECT id FROM partidas WHERE resultado = '*' AND lances = 0 AND origem = 'app'")
+        linhas = self.consultar("SELECT id FROM partidas WHERE resultado = '*' AND lances = 0 AND origem = 'app'")
         for linha in linhas:
             with self._trava:
                 aberta = self._abertas.get(linha["id"])
                 if aberta is not None and aberta.board.move_stack:
                     continue
                 self._abertas.pop(linha["id"], None)
-            self._executar("DELETE FROM partidas WHERE id = ? AND lances = 0", (linha["id"],))
+            self.executar("DELETE FROM partidas WHERE id = ? AND lances = 0", (linha["id"],))
 
     def obter(self, partida_id: int) -> Partida:
         with self._trava:
             partida = self._abertas.get(partida_id)
         if partida is not None:
             return partida
-        linhas = self._consultar("SELECT * FROM partidas WHERE id = ? AND origem = 'app' AND modo IN ('treino', 'livre')",
+        linhas = self.consultar("SELECT * FROM partidas WHERE id = ? AND origem = 'app' AND modo IN ('treino', 'livre')",
                                  (partida_id,))
         if not linhas:
             raise ErroPartida("Partida não encontrada.", 404)
@@ -482,7 +491,7 @@ class Partidas:
     def salvar(self, partida: Partida) -> None:
         """Grava o estado atual da partida (chamado depois de cada lance)."""
         fim = partida.fim or {}
-        self._executar(
+        self.executar(
             "UPDATE partidas SET pgn = ?, relogios = ?, ajudas = ?, lances = ?, resultado = ?, motivo_fim = ?,"
             " terminada_em = ?, atualizada_em = ? WHERE id = ?",
             (
@@ -533,10 +542,11 @@ class Partidas:
                 raise ErroPartida("Filtro de modo inválido.")
             condicoes.append("modo = ?")
             parametros.append(modo)
-        linhas = self._consultar(
+        linhas = self.consultar(
             f"SELECT id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, resultado,"
-            f" motivo_fim, lances FROM partidas WHERE {' AND '.join(condicoes)} ORDER BY iniciada_em DESC, id DESC"
-            f" LIMIT ?",
+            f" motivo_fim, lances, precisao_brancas, precisao_pretas FROM partidas"
+            f" LEFT JOIN analises_partidas ON analises_partidas.partida_id = partidas.id"
+            f" WHERE {' AND '.join(condicoes)} ORDER BY iniciada_em DESC, id DESC LIMIT ?",
             (*parametros, limite),
         )
         return [self._resumo(linha) for linha in linhas]
@@ -558,6 +568,7 @@ class Partidas:
         else:
             vencedor = "jogador" if (resultado == "1-0") == (cor == chess.WHITE) else "computador"
         base = linha["tempo_base_s"]
+        precisao = linha["precisao_brancas"] if cor == chess.WHITE else linha["precisao_pretas"]
         return {
             "id": linha["id"],
             "iniciada_em": linha["iniciada_em"],
@@ -571,4 +582,19 @@ class Partidas:
             "vencedor": vencedor,
             "em_andamento": resultado == "*",
             "lances": (linha["lances"] + 1) // 2,
+            # Precisão do jogador na análise (subfase 2.1); None = ainda não analisada
+            "precisao": round(precisao, 1) if precisao is not None else None,
         }
+
+    def para_analise(self, partida_id: int) -> sqlite3.Row:
+        """Os dados de uma partida terminada que a análise precisa (PGN, posição inicial e cores)."""
+        linhas = self.consultar("SELECT id, pgn, fen_inicial, resultado, lances, cor_jogador FROM partidas WHERE id = ?",
+                                (partida_id,))
+        if not linhas:
+            raise ErroPartida("Partida não encontrada.", 404)
+        linha = linhas[0]
+        if linha["resultado"] == "*":
+            raise ErroPartida("Termine a partida antes de analisá-la.", 409)
+        if not linha["lances"]:
+            raise ErroPartida("Esta partida não tem lances para analisar.", 409)
+        return linha

@@ -23,6 +23,7 @@ function linha(p) {
       <td>${p.modo === 'treino' ? 'Treino' : 'Livre'}</td>
       <td><span class="resultado ${resultado.classe}">${resultado.texto}</span>${motivo}</td>
       <td class="numero">${p.lances}</td>
+      <td class="numero" title="Sua precisão na análise da partida">${p.precisao === null ? '—' : `${Math.round(p.precisao)}%`}</td>
       <td class="acao">${acao}</td>
     </tr>`;
 }
@@ -60,7 +61,7 @@ export function montar(raiz) {
         <span class="filtros-total" aria-live="polite"></span>
       </form>
       <div class="lista-partidas"><p class="carregando">Carregando…</p></div>
-      <p class="campo-dica">"Revisar" mostra os lances da partida. A revisão com dicas e explicações chega numa próxima versão.</p>
+      <p class="campo-dica">"Revisar" mostra os lances e a análise da partida. A precisão aparece depois que a partida é analisada (quanto mais perto de 100%, mais perto dos lances do computador).</p>
     </section>`;
 
   const form = raiz.querySelector('.filtros');
@@ -87,7 +88,7 @@ export function montar(raiz) {
         <table class="tabela-partidas">
           <thead><tr>
             <th>Data</th><th>Adversário</th><th>Suas peças</th><th>Tempo</th><th>Modo</th>
-            <th>Resultado</th><th class="numero">Lances</th><th></th>
+            <th>Resultado</th><th class="numero">Lances</th><th class="numero">Precisão</th><th></th>
           </tr></thead>
           <tbody>${partidas.map(linha).join('')}</tbody>
         </table>`;

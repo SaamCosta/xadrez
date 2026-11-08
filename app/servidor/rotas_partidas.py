@@ -3,7 +3,7 @@
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
@@ -46,8 +46,10 @@ class PedidoAjustes(BaseModel):
     desfazer: int
 
 
-def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: bool = True) -> APIRouter:
-    """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes)."""
+def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: bool = True,
+                ao_terminar: Callable[[int], None] | None = None) -> APIRouter:
+    """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
+    `ao_terminar(id)` é chamado uma vez quando uma partida termina (a análise automática)."""
     rotas = APIRouter(prefix="/api")
     trava_config = threading.Lock()
     fins_registrados: set[int] = set()
@@ -73,6 +75,11 @@ def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: 
             fins_registrados.add(partida.id)
             log.info("Partida %d terminou: %s (%s) em %d lances", partida.id, partida.fim["resultado"],
                      partida.fim["motivo"], len(partida.board.move_stack))
+            if ao_terminar and partida.board.move_stack:
+                try:
+                    ao_terminar(partida.id)
+                except Exception:
+                    log.exception("Não foi possível pôr a partida %d na fila de análise", partida.id)
 
     def estado(partida: Partida) -> dict:
         """O estado da partida com as ajudas automáticas (as que o nível mostra sem pedir)."""

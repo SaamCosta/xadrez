@@ -452,3 +452,23 @@ a.cartao:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0 0 0
 .res-andamento { color: var(--destaque); }
 .vazio { padding: 24px; margin: 0; color: var(--texto-suave); }
 .vazio a { color: var(--destaque); font-weight: 600; }
+
+/* Análise da partida (2.1) */
+.analise { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; background: #fcfbf8; }
+.analise-titulo { margin: 0; font-size: 1rem; }
+.analise-corpo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.analise-texto { margin: 0; color: var(--texto-suave); font-size: 0.9rem; line-height: 1.35; }
+.analise-progresso { width: 100%; height: 10px; border-radius: 999px; background: var(--destaque-claro); overflow: hidden; }
+.analise-barra { height: 100%; background: var(--destaque); transition: width 0.3s ease; }
+.analise-tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.analise-tabela th, .analise-tabela td { padding: 3px 6px; text-align: right; }
+.analise-tabela th[scope="row"] { text-align: left; font-weight: 400; }
+.analise-tabela thead th { font-size: 0.82rem; color: var(--texto-suave); font-weight: 600; }
+.analise-tabela tbody tr { cursor: help; }
+.analise-tabela tbody tr:hover { background: var(--destaque-claro); }
+.analise-precisao th, .analise-precisao td { font-weight: 700 !important; font-size: 1rem; }
+.analise-simbolo { font-weight: 700; }
+.analise-imprecisao .analise-simbolo { color: #b7791f; }
+.analise-erro .analise-simbolo { color: #d9822b; }
+.analise-capivarada .analise-simbolo, .analise-mate_permitido th, .analise-mate_perdido th { color: var(--falha); }
+.analise .botao-texto { padding: 0; }

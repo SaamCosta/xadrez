@@ -1,6 +1,7 @@
 import os
 import signal
 import threading
+import time
 
 import chess
 import chess.engine
@@ -84,3 +85,35 @@ def test_encerrar_fecha_o_processo():
     assert processo.get_returncode() is not None
     with pytest.raises(MotorIndisponivel):
         motor.analisar(chess.Board(), RAPIDO)
+
+
+def test_pedidos_da_partida_passam_na_frente_da_analise(motor):
+    from app.servidor.motor import PRIORIDADE_ANALISE, PRIORIDADE_PARTIDA
+
+    ordem = []
+    liberar = threading.Event()
+    comecou = threading.Event()
+
+    def ocupar(engine):
+        comecou.set()
+        liberar.wait(10)
+
+    def anotar(nome):
+        def tarefa(engine):
+            ordem.append(nome)
+        return tarefa
+
+    ocupada = threading.Thread(target=motor.executar, args=(ocupar, 30))
+    ocupada.start()
+    comecou.wait(10)
+    # Com o motor ocupado, chegam duas posições da análise e depois um pedido da partida
+    threads = [threading.Thread(target=motor.executar, args=(anotar(nome), 30, prioridade))
+               for nome, prioridade in (("analise1", PRIORIDADE_ANALISE), ("analise2", PRIORIDADE_ANALISE),
+                                        ("partida", PRIORIDADE_PARTIDA))]
+    for t in threads:
+        t.start()
+        time.sleep(0.05)  # garante a ordem de chegada
+    liberar.set()
+    for t in [ocupada, *threads]:
+        t.join(timeout=30)
+    assert ordem == ["partida", "analise1", "analise2"]

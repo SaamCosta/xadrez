@@ -12,6 +12,9 @@ PADRAO: dict = {
     "janela": {"largura": None, "altura": None, "x": None, "y": None, "maximizada": False},
     # Última escolha da tela "Nova partida", para já vir marcada na próxima vez
     "nova_partida": {"nivel": 1, "cor": "brancas", "modo": "treino", "relogio": None},
+    # Análise das partidas (subfase 2.1): analisar sozinho quando a partida termina; profundidade
+    # fixa do Stockfish ou, se tempo_por_lance_s tiver um número, tempo fixo por posição
+    "analise": {"automatica": True, "profundidade": 16, "tempo_por_lance_s": None},
 }
 
 

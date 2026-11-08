@@ -1,0 +1,490 @@
+"""Análise de partidas: avaliação lance a lance, classificação e precisão (subfase 2.1).
+
+Como funciona:
+1. O Stockfish avalia cada posição da partida (a inicial e a de depois de cada lance),
+   em profundidade fixa (padrão 16) ou com tempo fixo por posição. Cada posição é um
+   pedido separado na fila do motor, com prioridade baixa: as partidas passam na frente.
+2. Para cada lance: a avaliação antes e depois, o melhor lance, a linha principal (PV)
+   e a perda em win% (chance de vitória, fórmula do Lichess) de quem jogou.
+3. Classificação pela perda (limites em LIMITES): melhor, bom, imprecisão, erro e
+   capivarada. Também marca mate perdido e mate permitido.
+4. Precisão de cada jogador pela fórmula do Lichess, com a média ponderada pela
+   "agitação" da partida (desvio-padrão da win% numa janela de lances), combinada
+   com a média harmônica (que pesa mais os lances ruins).
+
+Os centipeões do Stockfish 19 "achatam" nas vantagens grandes (ver ROADMAP, seção 4).
+A win% já trata disso: a perda de chance de vitória quase não muda entre +7 e +9, mas
+cai muito de 0 para -7. Como no Lichess, os centipeões são limitados a ±1000 e um mate
+conta como ±1000.
+
+A análise roda numa thread própria (Analisador), com progresso, cancelamento e
+resultado gravado no banco (analises_partidas e analises_lances).
+"""
+
+import json
+import logging
+import math
+import statistics
+import threading
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+import chess
+import chess.engine
+
+from .adversario import win_pct
+from .motor import PRIORIDADE_ANALISE, Motor, MotorIndisponivel
+from .partidas import ErroPartida, Partidas, agora_texto, fim_pelas_regras, ler_pgn
+
+log = logging.getLogger(__name__)
+
+# Perda de win% a partir da qual o lance vira imprecisão, erro e capivarada
+LIMITES = {"imprecisao": 5.0, "erro": 10.0, "capivarada": 20.0}
+CLASSES = ("melhor", "bom", "imprecisao", "erro", "capivarada")
+TETO_CP = 1000  # como no Lichess: centipeões limitados a ±1000; mate = ±1000
+PROFUNDIDADE_PADRAO = 16
+TEMPO_MAXIMO_S = 4.0  # teto de cada posição na busca por profundidade
+PV_MAXIMO = 10  # meios-lances guardados da linha principal
+_MATE_GRANDE = 100_000
+
+
+class AnaliseCancelada(Exception):
+    """O usuário cancelou (ou o app está fechando)."""
+
+
+# ---- Contas (sem motor) ------------------------------------------------------------------
+
+def win_do_score(score: chess.engine.Score) -> float:
+    """Win% (0 a 100) de uma avaliação, já no ponto de vista de quem interessa."""
+    cp = score.score(mate_score=_MATE_GRANDE)
+    return win_pct(max(-TETO_CP, min(TETO_CP, cp)))
+
+
+def classe_pela_perda(perda: float) -> str:
+    if perda >= LIMITES["capivarada"]:
+        return "capivarada"
+    if perda >= LIMITES["erro"]:
+        return "erro"
+    if perda >= LIMITES["imprecisao"]:
+        return "imprecisao"
+    return "bom"
+
+
+def precisao_do_lance(win_antes: float, win_depois: float) -> float:
+    """Precisão (0 a 100) de um lance, pela perda de win% de quem jogou (fórmula do Lichess)."""
+    if win_depois >= win_antes:
+        return 100.0
+    bruta = 103.1668100711649 * math.exp(-0.04354415386753951 * (win_antes - win_depois)) - 3.166924740191411
+    return max(0.0, min(100.0, bruta + 1))  # +1: bônus do Lichess pela análise imperfeita
+
+
+def _dando_mate(score: chess.engine.Score) -> bool:
+    return score.is_mate() and score.score(mate_score=_MATE_GRANDE) > 0
+
+
+def _levando_mate(score: chess.engine.Score) -> bool:
+    return score.is_mate() and score.score(mate_score=_MATE_GRANDE) < 0
+
+
+@dataclass
+class Classificacao:
+    perda: float
+    classe: str
+    precisao: float
+    mate_perdido: bool = False
+    mate_permitido: bool = False
+
+
+def classificar(antes: chess.engine.PovScore, depois: chess.engine.PovScore, cor: chess.Color,
+                foi_o_melhor: bool) -> Classificacao:
+    """Classifica o lance de `cor` pela avaliação antes e depois dele."""
+    a, d = antes.pov(cor), depois.pov(cor)
+    win_a, win_d = win_do_score(a), win_do_score(d)
+    perda = max(0.0, win_a - win_d)
+    precisao = precisao_do_lance(win_a, win_d)
+    if foi_o_melhor:
+        # O lance do motor nunca "perde" mate: se a conta mudou, foi o horizonte da busca
+        return Classificacao(perda, "melhor", precisao)
+    mate_perdido = _dando_mate(a) and not _dando_mate(d)
+    mate_permitido = not _levando_mate(a) and _levando_mate(d)
+    classe = classe_pela_perda(perda)
+    if (mate_perdido or mate_permitido) and classe == "bom":
+        classe = "imprecisao"  # deixar escapar (ou permitir) um mate é sempre pelo menos uma imprecisão
+    return Classificacao(perda, classe, precisao, mate_perdido, mate_permitido)
+
+
+def precisao_da_partida(wins_brancas: list[float], brancas_comecam: bool = True) -> dict[str, float | None]:
+    """Precisão de cada lado, como no Lichess.
+
+    `wins_brancas`: win% das brancas em cada posição (a inicial e depois de cada lance).
+    Cada lance pesa conforme o desvio-padrão da win% numa janela em volta dele (lances em
+    momentos agitados pesam mais); o resultado é a média entre a média ponderada e a
+    média harmônica das precisões dos lances.
+    """
+    n_lances = len(wins_brancas) - 1
+    if n_lances < 1:
+        return {"brancas": None, "pretas": None}
+    janela = min(max(2, n_lances // 10), 8, len(wins_brancas))
+    janelas = [wins_brancas[:janela]] * (janela - 2)
+    janelas += [wins_brancas[i:i + janela] for i in range(len(wins_brancas) - janela + 1)]
+    pesos = [max(0.5, min(12.0, statistics.pstdev(j))) for j in janelas]
+    por_cor: dict[str, list[tuple[float, float]]] = {"brancas": [], "pretas": []}
+    for i in range(n_lances):
+        brancas = (i % 2 == 0) == brancas_comecam
+        antes, depois = wins_brancas[i], wins_brancas[i + 1]
+        if not brancas:
+            antes, depois = 100 - antes, 100 - depois
+        por_cor["brancas" if brancas else "pretas"].append((precisao_do_lance(antes, depois), pesos[i]))
+    resultado: dict[str, float | None] = {}
+    for cor, itens in por_cor.items():
+        if not itens:
+            resultado[cor] = None
+            continue
+        ponderada = sum(p * w for p, w in itens) / sum(w for _, w in itens)
+        harmonica = len(itens) / sum(1 / max(1.0, p) for p, _ in itens)
+        resultado[cor] = (ponderada + harmonica) / 2
+    return resultado
+
+
+# ---- Avaliação com o motor -----------------------------------------------------------------
+
+@dataclass
+class Posicao:
+    score: chess.engine.PovScore
+    melhor: chess.Move | None
+    pv: list[chess.Move]
+
+
+def avaliar_posicao(motor: Motor, board: chess.Board, limite: chess.engine.Limit, jogo: object = None) -> Posicao:
+    """Avaliação, melhor lance e linha principal. Posições finais (mate, empate) vêm das regras."""
+    fim = fim_pelas_regras(board)
+    if fim and fim[1] == "xeque-mate":
+        return Posicao(chess.engine.PovScore(chess.engine.Mate(0), board.turn), None, [])
+    if fim:
+        return Posicao(chess.engine.PovScore(chess.engine.Cp(0), board.turn), None, [])
+    info = motor.analisar(board, limite, jogo=jogo, prioridade=PRIORIDADE_ANALISE)[0]
+    pv = info.get("pv", [])[:PV_MAXIMO]
+    return Posicao(info["score"], pv[0] if pv else None, pv)
+
+
+def limite_da_config(config: dict) -> chess.engine.Limit:
+    """Profundidade fixa (com teto de tempo) ou tempo fixo por posição, conforme config.json."""
+    tempo = config.get("tempo_por_lance_s")
+    if isinstance(tempo, (int, float)) and not isinstance(tempo, bool) and tempo > 0:
+        return chess.engine.Limit(time=max(0.05, min(30.0, float(tempo))))
+    profundidade = config.get("profundidade")
+    if not isinstance(profundidade, int) or isinstance(profundidade, bool) or not 6 <= profundidade <= 30:
+        profundidade = PROFUNDIDADE_PADRAO
+    return chess.engine.Limit(depth=profundidade, time=TEMPO_MAXIMO_S)
+
+
+def _san_da_linha(board: chess.Board, linha: list[chess.Move]) -> str:
+    copia = board.copy(stack=False)
+    sans = []
+    for lance in linha:
+        if not copia.is_legal(lance):
+            break
+        sans.append(copia.san(lance))
+        copia.push(lance)
+    return " ".join(sans)
+
+
+@dataclass
+class LanceAnalisado:
+    ply: int  # 1 = primeiro lance da partida
+    fen_antes: str
+    lance: chess.Move
+    san: str
+    antes: chess.engine.PovScore
+    depois: chess.engine.PovScore
+    melhor: chess.Move | None
+    pv_san: str
+    classificacao: Classificacao
+    cor: chess.Color
+
+
+def analisar_lances(motor: Motor, board_final: chess.Board, limite: chess.engine.Limit, jogo: object = None,
+                    ao_avancar: Callable[[int, int], None] | None = None,
+                    cancelado: Callable[[], bool] | None = None) -> list[LanceAnalisado]:
+    """Analisa todos os lances de `board_final` (com o histórico). `ao_avancar(feitos, total)` dá o progresso."""
+    lances = list(board_final.move_stack)
+    board = board_final.root()
+    total = len(lances)
+    posicoes: list[Posicao] = []
+    analisados: list[LanceAnalisado] = []
+    for i in range(total + 1):
+        if cancelado and cancelado():
+            raise AnaliseCancelada()
+        posicoes.append(avaliar_posicao(motor, board, limite, jogo))
+        if i > 0:
+            analisados.append(_montar_lance(i, board_antes, lances[i - 1], posicoes[i - 1], posicoes[i]))
+        if ao_avancar:
+            ao_avancar(i, total)
+        if i < total:
+            board_antes = board.copy(stack=False)
+            board.push(lances[i])
+    return analisados
+
+
+def _montar_lance(ply: int, board_antes: chess.Board, lance: chess.Move, antes: Posicao,
+                  depois: Posicao) -> LanceAnalisado:
+    cor = board_antes.turn
+    return LanceAnalisado(
+        ply=ply, fen_antes=board_antes.fen(), lance=lance, san=board_antes.san(lance),
+        antes=antes.score, depois=depois.score, melhor=antes.melhor,
+        pv_san=_san_da_linha(board_antes, antes.pv),
+        classificacao=classificar(antes.score, depois.score, cor, lance == antes.melhor),
+        cor=cor,
+    )
+
+
+def resumir(analisados: list[LanceAnalisado]) -> dict:
+    """Precisão e contagem de cada classificação, por cor."""
+    contagens = {cor: {**{c: 0 for c in CLASSES}, "mate_perdido": 0, "mate_permitido": 0}
+                 for cor in ("brancas", "pretas")}
+    for a in analisados:
+        cont = contagens["brancas" if a.cor == chess.WHITE else "pretas"]
+        cont[a.classificacao.classe] += 1
+        cont["mate_perdido"] += a.classificacao.mate_perdido
+        cont["mate_permitido"] += a.classificacao.mate_permitido
+    if not analisados:
+        return {"precisao": {"brancas": None, "pretas": None}, "contagens": contagens}
+    wins = [win_do_score(analisados[0].antes.white())] + [win_do_score(a.depois.white()) for a in analisados]
+    return {"precisao": precisao_da_partida(wins, analisados[0].cor == chess.WHITE), "contagens": contagens}
+
+
+# ---- Banco ----------------------------------------------------------------------------------
+# Avaliações gravadas do ponto de vista das brancas. mate 0 = a posição é xeque-mate.
+
+def _para_banco(score: chess.engine.PovScore) -> tuple[int | None, int | None]:
+    branco = score.white()
+    if branco.is_mate():
+        return None, branco.mate()
+    return branco.score(), None
+
+
+def _do_banco(cp: int | None, mate: int | None, quem_jogou: chess.Color) -> chess.engine.PovScore:
+    if mate is None:
+        return chess.engine.PovScore(chess.engine.Cp(cp or 0), chess.WHITE)
+    if mate == 0:  # xeque-mate no tabuleiro: quem acabou de jogar venceu
+        return chess.engine.PovScore(chess.engine.MateGiven, quem_jogou)
+    return chess.engine.PovScore(chess.engine.Mate(mate), chess.WHITE)
+
+
+def gravar(partidas: Partidas, partida_id: int, analisados: list[LanceAnalisado], limite: chess.engine.Limit) -> None:
+    """Grava a análise (substitui a anterior, se houver) e marca a partida como analisada."""
+    resumo = resumir(analisados)
+    linhas = []
+    for a in analisados:
+        c = a.classificacao
+        antes_cp, antes_mate = _para_banco(a.antes)
+        depois_cp, depois_mate = _para_banco(a.depois)
+        linhas.append((
+            partida_id, a.ply, a.fen_antes, a.lance.uci(), a.san, antes_cp, antes_mate, depois_cp, depois_mate,
+            a.melhor.uci() if a.melhor else None, a.pv_san, round(c.perda, 2), c.classe, round(c.precisao, 2),
+            int(c.mate_perdido), int(c.mate_permitido),
+        ))
+    profundidade = limite.depth if limite.depth is not None else None
+    tempo = limite.time if limite.depth is None else None
+    with partidas.transacao() as conexao:
+        conexao.execute("DELETE FROM analises_lances WHERE partida_id = ?", (partida_id,))
+        conexao.executemany(
+            "INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, aval_antes_cp,"
+            " aval_antes_mate, aval_depois_cp, aval_depois_mate, melhor_uci, pv_san, perda_win_pct, classificacao,"
+            " precisao, mate_perdido, mate_permitido) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            linhas,
+        )
+        conexao.execute(
+            "INSERT OR REPLACE INTO analises_partidas (partida_id, analisada_em, profundidade, tempo_por_lance_s,"
+            " precisao_brancas, precisao_pretas, contagens) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (partida_id, agora_texto(), profundidade, tempo, resumo["precisao"]["brancas"],
+             resumo["precisao"]["pretas"], json.dumps(resumo["contagens"])),
+        )
+        conexao.execute("UPDATE partidas SET analisada = 1 WHERE id = ?", (partida_id,))
+
+
+def _arredondar(valor: float | None) -> float | None:
+    return round(valor, 1) if valor is not None else None
+
+
+def ler(partidas: Partidas, partida_id: int) -> dict | None:
+    """A análise gravada da partida, ou None se ainda não foi analisada."""
+    resumo = partidas.consultar("SELECT * FROM analises_partidas WHERE partida_id = ?", (partida_id,))
+    if not resumo:
+        return None
+    r = resumo[0]
+    lances = []
+    for linha in partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply", (partida_id,)):
+        board = chess.Board(linha["fen_antes"])
+        quem = board.turn
+        antes = _do_banco(linha["aval_antes_cp"], linha["aval_antes_mate"], quem)
+        depois = _do_banco(linha["aval_depois_cp"], linha["aval_depois_mate"], quem)
+        melhor = chess.Move.from_uci(linha["melhor_uci"]) if linha["melhor_uci"] else None
+        lances.append({
+            "ply": linha["ply"],
+            "cor": "brancas" if quem == chess.WHITE else "pretas",
+            "uci": linha["lance_uci"],
+            "san": linha["lance_san"],
+            "classificacao": linha["classificacao"],
+            "perda": linha["perda_win_pct"],
+            "precisao": linha["precisao"],
+            "mate_perdido": bool(linha["mate_perdido"]),
+            "mate_permitido": bool(linha["mate_permitido"]),
+            "melhor_uci": linha["melhor_uci"],
+            "melhor_san": board.san(melhor) if melhor and board.is_legal(melhor) else None,
+            "pv_san": linha["pv_san"] or "",
+            # Avaliações e win% do ponto de vista das brancas (para o gráfico da 2.2)
+            "aval_antes": {"cp": linha["aval_antes_cp"], "mate": linha["aval_antes_mate"]},
+            "aval_depois": {"cp": linha["aval_depois_cp"], "mate": linha["aval_depois_mate"]},
+            "win_antes": round(win_do_score(antes.white()), 1),
+            "win_depois": round(win_do_score(depois.white()), 1),
+        })
+    return {
+        "analisada_em": r["analisada_em"],
+        "profundidade": r["profundidade"],
+        "tempo_por_lance_s": r["tempo_por_lance_s"],
+        "precisao": {"brancas": _arredondar(r["precisao_brancas"]), "pretas": _arredondar(r["precisao_pretas"])},
+        "contagens": json.loads(r["contagens"]),
+        "lances": lances,
+    }
+
+
+# ---- Análise em segundo plano ---------------------------------------------------------------
+
+@dataclass
+class Tarefa:
+    partida_id: int
+    refazer: bool = False
+    estado: str = "na_fila"  # na_fila, analisando, concluida, cancelada, erro
+    feitos: int = 0
+    total: int = 0
+    mensagem: str = ""
+    cancelar: threading.Event = field(default_factory=threading.Event)
+
+    @property
+    def ativa(self) -> bool:
+        return self.estado in ("na_fila", "analisando")
+
+    def situacao(self) -> dict:
+        return {"estado": self.estado, "feitos": self.feitos, "total": self.total, "mensagem": self.mensagem}
+
+
+class Analisador:
+    """Fila de análises: uma partida de cada vez, numa thread própria.
+
+    `config` devolve a seção "analise" do config.json (lida a cada análise).
+    """
+
+    def __init__(self, motor: Motor, partidas: Partidas, config: Callable[[], dict] = dict):
+        self.motor = motor
+        self.partidas = partidas
+        self.config = config
+        self._tarefas: dict[int, Tarefa] = {}
+        self._fila: deque[Tarefa] = deque()
+        self._condicao = threading.Condition()
+        self._thread: threading.Thread | None = None
+        self._encerrado = False
+
+    def agendar(self, partida_id: int, refazer: bool = False) -> dict:
+        """Põe a partida na fila (se já não estiver) e devolve a situação."""
+        self.partidas.para_analise(partida_id)  # confere se existe, terminou e tem lances
+        with self._condicao:
+            if self._encerrado:
+                raise ErroPartida("O app está fechando.", 409)
+            tarefa = self._tarefas.get(partida_id)
+            if tarefa and tarefa.ativa:
+                return tarefa.situacao()
+            if not refazer and ler(self.partidas, partida_id) is not None:
+                self._tarefas.pop(partida_id, None)
+                return {"estado": "concluida", "feitos": 0, "total": 0, "mensagem": ""}
+            tarefa = Tarefa(partida_id, refazer)
+            self._tarefas[partida_id] = tarefa
+            self._fila.append(tarefa)
+            self._garantir_thread()
+            self._condicao.notify()
+            log.info("Partida %d na fila de análise", partida_id)
+            return tarefa.situacao()
+
+    def cancelar(self, partida_id: int) -> dict:
+        with self._condicao:
+            tarefa = self._tarefas.get(partida_id)
+            if tarefa and tarefa.ativa:
+                tarefa.cancelar.set()
+                if tarefa.estado == "na_fila":
+                    self._fila.remove(tarefa)
+                    tarefa.estado = "cancelada"
+                    tarefa.mensagem = "Análise cancelada."
+                return tarefa.situacao()
+        return {"estado": "nenhuma", "feitos": 0, "total": 0, "mensagem": ""}
+
+    def situacao(self, partida_id: int) -> dict:
+        """Situação da análise; quando há análise gravada, ela vem em "analise"."""
+        with self._condicao:
+            tarefa = self._tarefas.get(partida_id)
+            resposta = tarefa.situacao() if tarefa else {"estado": "nenhuma", "feitos": 0, "total": 0, "mensagem": ""}
+        if resposta["estado"] != "analisando":
+            resposta["analise"] = ler(self.partidas, partida_id)
+            if resposta["analise"] and resposta["estado"] == "nenhuma":
+                resposta["estado"] = "concluida"
+        return resposta
+
+    def encerrar(self) -> None:
+        with self._condicao:
+            self._encerrado = True
+            for tarefa in self._tarefas.values():
+                tarefa.cancelar.set()
+            self._fila.clear()
+            self._condicao.notify_all()
+            thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=TEMPO_MAXIMO_S + 2)
+
+    # ---- Thread --------------------------------------------------------------------------
+
+    def _garantir_thread(self) -> None:
+        if self._thread is None or not self._thread.is_alive():
+            self._thread = threading.Thread(target=self._trabalhar, name="analise", daemon=True)
+            self._thread.start()
+
+    def _trabalhar(self) -> None:
+        while True:
+            with self._condicao:
+                while not self._fila and not self._encerrado:
+                    self._condicao.wait()
+                if self._encerrado:
+                    return
+                tarefa = self._fila.popleft()
+                tarefa.estado = "analisando"
+            self._executar(tarefa)
+
+    def _executar(self, tarefa: Tarefa) -> None:
+        pid = tarefa.partida_id
+        try:
+            linha = self.partidas.para_analise(pid)
+            board = ler_pgn(linha["pgn"], linha["fen_inicial"])
+            tarefa.total = len(board.move_stack)
+            limite = limite_da_config(self.config() or {})
+
+            def ao_avancar(feitos: int, total: int) -> None:
+                tarefa.feitos = feitos
+
+            # Um "jogo" novo a cada análise: o motor limpa a memória (ucinewgame) e o resultado é repetível
+            analisados = analisar_lances(self.motor, board, limite, jogo=object(), ao_avancar=ao_avancar,
+                                         cancelado=tarefa.cancelar.is_set)
+            if tarefa.cancelar.is_set():
+                raise AnaliseCancelada()
+            gravar(self.partidas, pid, analisados, limite)
+            tarefa.estado, tarefa.mensagem = "concluida", ""
+            log.info("Partida %d analisada (%d lances)", pid, len(analisados))
+        except AnaliseCancelada:
+            tarefa.estado, tarefa.mensagem = "cancelada", "Análise cancelada."
+            log.info("Análise da partida %d cancelada", pid)
+        except MotorIndisponivel as erro:
+            tarefa.estado, tarefa.mensagem = "erro", str(erro)
+            log.error("Análise da partida %d: %s", pid, erro)
+        except ErroPartida as erro:
+            tarefa.estado, tarefa.mensagem = "erro", erro.mensagem
+        except Exception:
+            tarefa.estado, tarefa.mensagem = "erro", "Algo deu errado na análise. Os detalhes foram gravados no log."
+            log.exception("Erro na análise da partida %d", pid)

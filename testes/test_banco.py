@@ -6,8 +6,9 @@ from app.servidor import banco
 
 TABELAS = {
     "partidas", "analises_lances", "ratings", "historico_ratings", "puzzles_progresso",
-    "licoes_progresso", "aberturas_progresso", "finais_progresso",
+    "licoes_progresso", "aberturas_progresso", "finais_progresso", "analises_partidas",
 }
+ULTIMA = len(banco.MIGRACOES)
 
 
 def tabelas(conexao):
@@ -17,12 +18,14 @@ def tabelas(conexao):
 
 def test_migracoes_criam_tabelas(tmp_path):
     arquivo = tmp_path / "xadrez.db"
-    assert banco.preparar_banco(arquivo) == 2
+    assert banco.preparar_banco(arquivo) == ULTIMA
     conexao = banco.conectar(arquivo)
     assert TABELAS <= tabelas(conexao)
-    assert banco.versao_esquema(conexao) == 2
+    assert banco.versao_esquema(conexao) == ULTIMA
     colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(partidas)")}
     assert {"ajudas", "lances", "atualizada_em"} <= colunas
+    colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(analises_lances)")}
+    assert {"precisao", "mate_perdido", "mate_permitido"} <= colunas
     conexao.close()
 
 
@@ -32,7 +35,7 @@ def test_migracao_2_mantem_partidas_da_versao_1(tmp_path):
     conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}PRAGMA user_version = 1;COMMIT;")
     conexao.execute("INSERT INTO partidas (iniciada_em, modo, pgn) VALUES ('2026-11-07T10:00:00', 'teste', '1. e4 *')")
     conexao.commit()
-    assert banco.migrar(conexao) == 2
+    assert banco.migrar(conexao) == ULTIMA
     linha = conexao.execute("SELECT pgn, lances, ajudas FROM partidas").fetchone()
     assert tuple(linha) == ("1. e4 *", 0, None)
     conexao.close()
@@ -46,7 +49,7 @@ def test_migrar_de_novo_nao_apaga_dados(tmp_path):
     conexao.commit()
     conexao.close()
 
-    assert banco.preparar_banco(arquivo) == 2
+    assert banco.preparar_banco(arquivo) == ULTIMA
     conexao = banco.conectar(arquivo)
     assert conexao.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] == 1
     conexao.close()
@@ -79,4 +82,19 @@ def test_migracao_com_erro_nao_muda_a_versao(tmp_path, monkeypatch):
         banco.migrar(conexao)
     assert banco.versao_esquema(conexao) == len(banco.MIGRACOES) - 1
     assert "nova" not in tabelas(conexao)
+    conexao.close()
+
+
+def test_migracao_3_mantem_partidas_e_analises_antigas(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}{banco.MIGRACAO_2}PRAGMA user_version = 2;COMMIT;")
+    conexao.execute("INSERT INTO partidas (id, iniciada_em, modo, pgn) VALUES (1, '2026-11-07', 'teste', '1. e4 *')")
+    conexao.execute("INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, classificacao)"
+                    " VALUES (1, 1, 'fen', 'e2e4', 'e4', 'bom')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 3
+    assert conexao.execute("SELECT pgn FROM partidas").fetchone()[0] == "1. e4 *"
+    linha = conexao.execute("SELECT classificacao, mate_perdido, mate_permitido, precisao FROM analises_lances").fetchone()
+    assert tuple(linha) == ("bom", 0, 0, None)
     conexao.close()

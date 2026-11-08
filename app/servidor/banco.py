@@ -115,8 +115,27 @@ ALTER TABLE partidas ADD COLUMN atualizada_em TEXT;
 CREATE INDEX idx_partidas_resultado ON partidas (resultado);
 """
 
+# Subfase 2.1: análise das partidas. Resumo por partida (precisão de cada lado e como foi analisada)
+# e, em cada lance, a precisão do lance e as marcas de mate perdido e mate permitido.
+# As avaliações de analises_lances são do ponto de vista das brancas; mate 0 = a posição é xeque-mate
+# (só aparece em aval_depois: quem acabou de jogar deu o mate).
+MIGRACAO_3 = """
+CREATE TABLE analises_partidas (
+    partida_id          INTEGER PRIMARY KEY REFERENCES partidas (id) ON DELETE CASCADE,
+    analisada_em        TEXT NOT NULL,
+    profundidade        INTEGER,
+    tempo_por_lance_s   REAL,
+    precisao_brancas    REAL,
+    precisao_pretas     REAL,
+    contagens           TEXT
+);
+ALTER TABLE analises_lances ADD COLUMN precisao REAL;
+ALTER TABLE analises_lances ADD COLUMN mate_perdido INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE analises_lances ADD COLUMN mate_permitido INTEGER NOT NULL DEFAULT 0;
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

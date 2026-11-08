@@ -14,11 +14,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from . import VERSAO, stockfish
+from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
+from .config import carregar_config
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
+from .rotas_analise import criar_rotas_analise
 from .rotas_partidas import criar_rotas
 
 log = logging.getLogger(__name__)
@@ -66,9 +69,20 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
     motor = Motor(exe_stockfish)
     partidas = Partidas(arquivos["banco"])
+
+    def config_analise() -> dict:
+        return carregar_config(arquivos["config"])["analise"]
+
+    analisador = Analisador(motor, partidas, config_analise)
+
+    def analisar_ao_terminar(partida_id: int) -> None:
+        if config_analise().get("automatica", True):
+            analisador.agendar(partida_id)
+
     # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
-    # em andamento, fechar o processo do Stockfish e fechar o banco
-    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, motor.encerrar, partidas.fechar]
+    # em andamento, parar a análise, fechar o processo do Stockfish e fechar o banco
+    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, analisador.encerrar, motor.encerrar,
+                                             partidas.fechar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -89,6 +103,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.ao_encerrar = ao_encerrar
     app.state.motor = motor
     app.state.partidas = partidas
+    app.state.analisador = analisador
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -132,6 +147,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
             "stockfish": info_stockfish.resumo(),
         }
 
-    app.include_router(criar_rotas(motor, arquivos["config"], partidas, pensar=pensar))
+    app.include_router(criar_rotas(motor, arquivos["config"], partidas, pensar=pensar,
+                                   ao_terminar=analisar_ao_terminar))
+    app.include_router(criar_rotas_analise(analisador))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

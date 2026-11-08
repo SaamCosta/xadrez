@@ -1,7 +1,9 @@
-// Visualizador de uma partida salva (a revisão com dicas e explicações chega na fase 2).
+// Visualizador de uma partida salva, com o bloco da análise (subfase 2.1).
+// A tela de revisão completa (gráfico, setas, momentos decisivos) é da 2.2.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { obter } from '../api.js';
+import { montarAnalise } from '../componentes/analise.js';
 import { formatarData } from '../partidas-comum.js';
 import { COR_CG, desenharLances, novoVisto, teclaDeNavegacao } from '../tabuleiro-comum.js';
 
@@ -14,6 +16,7 @@ export function montar(raiz, parametros) {
         <h2 class="painel-titulo">Revisar partida</h2>
         <p class="painel-dica painel-info">Carregando…</p>
         <p class="status"></p>
+        <div class="analise-bloco"></div>
         <ol class="lances" aria-label="Lances da partida"></ol>
         <div class="navegacao">
           <button type="button" data-ir="inicio" aria-label="Ir para o início">⏮</button>
@@ -34,6 +37,7 @@ export function montar(raiz, parametros) {
   let inicial = jogo.fen();
   let visto = 0;
   let resultado = null;
+  let desmontarAnalise = () => {};
 
   function atualizar() {
     const lances = jogo.history({ verbose: true });
@@ -59,6 +63,8 @@ export function montar(raiz, parametros) {
       + (estado.relogio ? ` · ${estado.relogio.texto}` : '');
     elStatus.textContent = estado.fim ? `${estado.fim.titulo} (${estado.fim.motivo})` : 'Partida em andamento.';
     atualizar();
+    desmontarAnalise = montarAnalise(raiz.querySelector('.analise-bloco'),
+      { id, corJogador: estado.cor_jogador, terminada: Boolean(estado.fim) && estado.lances.length > 0 });
   }).catch((erro) => { elInfo.textContent = erro.message; });
 
   raiz.querySelector('.navegacao').addEventListener('click', (e) => {
@@ -74,5 +80,5 @@ export function montar(raiz, parametros) {
     if (alvo) { evento.preventDefault(); irPara(alvo); }
   }
   document.addEventListener('keydown', aoTeclar);
-  return () => { document.removeEventListener('keydown', aoTeclar); cg.destroy(); };
+  return () => { document.removeEventListener('keydown', aoTeclar); desmontarAnalise(); cg.destroy(); };
 }

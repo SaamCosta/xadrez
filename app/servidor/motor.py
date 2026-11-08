@@ -1,8 +1,10 @@
 """Processo persistente do Stockfish, com fila de pedidos.
 
 Um único processo atende o app inteiro. Os pedidos entram numa fila e são
-executados um de cada vez, na ordem de chegada, por uma thread própria
-(o protocolo UCI não aceita duas buscas ao mesmo tempo).
+executados um de cada vez por uma thread própria (o protocolo UCI não aceita
+duas buscas ao mesmo tempo). A fila tem prioridade: os pedidos das partidas
+(PRIORIDADE_PARTIDA) passam na frente dos da análise (PRIORIDADE_ANALISE), que
+pede uma posição por vez; assim uma análise longa não trava o jogo.
 
 - O processo é aberto na primeira vez que for preciso, sem janela de console.
 - Cada busca tem um tempo limite. Se o processo travar ou cair, ele é
@@ -10,6 +12,7 @@ executados um de cada vez, na ordem de chegada, por uma thread própria
 - encerrar() fecha o processo (chamado quando a janela do app fecha).
 """
 
+import itertools
 import logging
 import queue
 import threading
@@ -33,6 +36,10 @@ FOLGA_S = 15.0
 # Toda busca tem um teto de tempo, mesmo quando o limite é por profundidade
 TETO_BUSCA_S = 10.0
 OPCOES_PADRAO = {"Threads": 1, "Hash": 64}
+# Menor número = atendido antes (dentro da mesma prioridade, na ordem de chegada)
+PRIORIDADE_PARTIDA = 0
+PRIORIDADE_ANALISE = 1
+_ENCERRAR = 99  # o aviso de encerramento vai para o fim da fila
 
 
 class MotorIndisponivel(RuntimeError):
@@ -44,7 +51,8 @@ class Motor:
         self.exe = Path(exe)
         self.opcoes = {**OPCOES_PADRAO, **(opcoes or {})}
         self._engine: chess.engine.SimpleEngine | None = None
-        self._fila: queue.Queue = queue.Queue()
+        self._fila: queue.PriorityQueue = queue.PriorityQueue()
+        self._ordem = itertools.count()
         self._thread: threading.Thread | None = None
         self._trava = threading.Lock()
         self._encerrado = False
@@ -56,13 +64,14 @@ class Motor:
 
     # ---- Pedidos -------------------------------------------------------------
 
-    def executar(self, tarefa: Callable[[chess.engine.SimpleEngine], T], tempo_limite: float | None = None) -> T:
+    def executar(self, tarefa: Callable[[chess.engine.SimpleEngine], T], tempo_limite: float | None = None,
+                 prioridade: int = PRIORIDADE_PARTIDA) -> T:
         """Põe a tarefa na fila e espera o resultado. A tarefa recebe o SimpleEngine."""
         if self._encerrado:
             raise MotorIndisponivel("O motor de xadrez já foi encerrado.")
         self._garantir_thread()
         futuro: Future = Future()
-        self._fila.put((tarefa, futuro))
+        self._fila.put((prioridade, next(self._ordem), (tarefa, futuro)))
         try:
             return futuro.result(timeout=tempo_limite)
         except TimeoutError as erro:
@@ -70,7 +79,8 @@ class Motor:
             raise MotorIndisponivel("O motor de xadrez demorou demais para responder.") from erro
 
     def analisar(self, board: chess.Board, limite: chess.engine.Limit, multipv: int = 1,
-                 opcoes: dict | None = None, jogo: object = None) -> list[chess.engine.InfoDict]:
+                 opcoes: dict | None = None, jogo: object = None,
+                 prioridade: int = PRIORIDADE_PARTIDA) -> list[chess.engine.InfoDict]:
         """Analisa a posição e devolve as `multipv` melhores linhas (a melhor primeiro).
 
         `jogo` identifica a partida: quando muda, o motor recebe "ucinewgame" e limpa a memória
@@ -83,7 +93,7 @@ class Motor:
             infos = engine.analyse(posicao, limite, multipv=multipv, options=opcoes or {}, game=jogo)
             return [info for info in infos if info.get("pv")]
 
-        return self.executar(tarefa, _espera(limite))
+        return self.executar(tarefa, _espera(limite), prioridade)
 
     def jogar(self, board: chess.Board, limite: chess.engine.Limit, opcoes: dict | None = None,
               jogo: object = None) -> chess.Move:
@@ -105,7 +115,7 @@ class Motor:
         with self._trava:
             thread = self._thread
         if thread is not None and thread.is_alive():
-            self._fila.put(None)
+            self._fila.put((_ENCERRAR, next(self._ordem), None))
             thread.join(timeout=10)
         else:
             self._fechar_engine()
@@ -120,7 +130,7 @@ class Motor:
 
     def _trabalhar(self) -> None:
         while True:
-            item = self._fila.get()
+            item = self._fila.get()[2]
             if item is None:
                 break
             tarefa, futuro = item
@@ -134,7 +144,7 @@ class Motor:
         # Pedidos que chegaram depois do encerramento não ficam esperando para sempre
         while True:
             try:
-                item = self._fila.get_nowait()
+                item = self._fila.get_nowait()[2]
             except queue.Empty:
                 break
             if item is not None and item[1].set_running_or_notify_cancel():

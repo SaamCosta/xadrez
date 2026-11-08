@@ -73,7 +73,7 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | **1.1** | Fundação: estrutura, ambiente, Stockfish, janela, tabuleiro, atalho | ✅ |
 | **1.2** | Adversário: Stockfish, 8 níveis, adversário humano, fim de jogo | ✅ |
 | **1.3** | Relógio, ajudas por nível, modo livre, salvar e retomar partidas | ✅ |
-| **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ⬜ |
+| **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ✅ |
 | **2.2** | Tela de revisão: navegação, gráfico, setas, momentos decisivos, "jogar daqui" | ⬜ |
 | **2.3** | Explicações automáticas sem IA: detector de motivos táticos | ⬜ |
 | **3.1** | Puzzles: download e seleção do banco do Lichess | ⬜ |
@@ -126,6 +126,11 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | Ameaça e dica (1.3) | Ameaça: técnica do lance nulo (passa a vez, profundidade 9); é ameaça se o adversário ganharia ≥ 200 cp ou teria mate. Dica: melhor lance na profundidade 12, com uma frase montada por regras simples (mate, promoção, captura que ganha material, peça em perigo, roque, xeque, desenvolvimento). Pedir de novo na mesma posição não gasta outra ajuda | Sem IA e rápido; as explicações mais ricas são da 2.3 |
 | Engrenagem das ajudas (1.3) | Parte do padrão do nível; o jogador pode diminuir ou aumentar qualquer ajuda (ex.: ligar dicas no nível 8). Vale só para a partida e fica gravada com ela. No modo Livre não há engrenagem nem ajuda; com relógio, desfazer fica desligado mesmo que esteja ligado | "Partindo do padrão do nível", como pede a 1.3 |
 | "Continuar partida em andamento?" (1.3) | O menu pergunta uma vez por abertura do app (variável do módulo JS, nada no navegador), sobre a partida em andamento mais recente: Continuar, Desistir dela ou Agora não. As outras ficam em "Minhas partidas" com o botão "Continuar" | Não insistir a cada volta ao menu |
+| Fila do motor com prioridade (2.1) | `motor.py` usa uma fila com prioridade: pedidos das partidas (`PRIORIDADE_PARTIDA`) passam na frente dos da análise (`PRIORIDADE_ANALISE`). A análise pede **uma posição por vez** (teto de 4 s cada) | Uma análise longa não atrasa o lance do computador nem as ajudas: no máximo uma posição (~0,3 s) fica na frente. Medido: o nível 7 respondeu em ~1 s com uma análise rodando |
+| Análise (2.1) | `analise.py`: cada posição é avaliada uma vez (a inicial e a de depois de cada lance), em profundidade 16 (ou tempo fixo por posição), configurável em `config.json` (`analise`: `automatica`, `profundidade`, `tempo_por_lance_s`). Posições finais (mate, empate) vêm das regras, sem motor. Cada análise começa com `ucinewgame`. Só partidas **terminadas** são analisadas | Resultado repetível (a mesma partida dá os mesmos números); analisar no meio da partida seria "colar" |
+| Classificação e win% (2.1) | Win% do Lichess com centipeões limitados a ±1000 e mate = ±1000 (como o Lichess). Limites 5/10/20 em `LIMITES`. "Melhor" = o lance do motor nessa profundidade. Mate perdido (tinha mate forçado e deixou de ter) e mate permitido (passou a levar mate forçado) são marcas à parte e, no mínimo, imprecisão; o lance do motor nunca recebe essas marcas | Com o achatamento do Stockfish 19, a win% separa bem: entregar a dama em posição igual perde ~44 pontos (capivarada), e jogar "só" +8 em vez de +9 quase não perde nada |
+| Precisão (2.1) | Fórmula do Lichess (`gameAccuracy`): precisão de cada lance por `103,1668·e^(−0,04354·perda) − 3,1669 + 1`; peso de cada lance = desvio-padrão da win% numa janela (2 a 8 lances, limitado a 0,5–12); precisão final = média entre a média ponderada e a média harmônica. A posição inicial usa a avaliação real (o Lichess usa 15 cp fixos) | É o que pede a seção 5; a média harmônica faz uma capivarada pesar bastante |
+| Banco da análise (2.1) | Migração 3: tabela `analises_partidas` (resumo, precisão de cada lado, contagens em JSON, profundidade) e colunas `precisao`, `mate_perdido`, `mate_permitido` em `analises_lances`. Avaliações gravadas do ponto de vista das brancas; `mate = 0` = a posição é xeque-mate (só em `aval_depois`: quem jogou deu o mate). "Analisar de novo" apaga e regrava as linhas da partida | Resumo pronto para listas (Minhas partidas, Progresso) sem recalcular |
 
 ### Estrutura de pastas planejada
 
@@ -404,20 +409,19 @@ xadrez/
 > Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
 
 ```
-Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas na 1.2 e na 1.3), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 a 1.3 (seção 7), que explica o que já existe.
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas na 1.2, na 1.3 e na 2.1), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 a 2.1 (seção 7), que explica o que já existe.
 
-Sua tarefa neste chat é executar SOMENTE a subfase 2.1 (Motor de análise), seguindo o que está descrito no ROADMAP.md.
+Sua tarefa neste chat é executar SOMENTE a subfase 2.2 (Tela de revisão), seguindo o que está descrito no ROADMAP.md.
 
 Lembretes importantes:
-- Confira que a 1.1, a 1.2 e a 1.3 estão ✅. Marque a 2.1 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
-- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage).
-- O que já existe: app/servidor/motor.py (um Stockfish para o app inteiro, com fila: análises longas não podem travar as partidas; pense em prioridade ou em ceder a vez entre posições), adversario.py (win_pct com a fórmula do Lichess, MATE_CP), partidas.py (partidas salvas no banco, com o PGN completo em partidas.pgn e a coluna analisada) e ajudas.py. A tabela analises_lances já existe desde a migração 1 (app/servidor/banco.py); se precisar mudar o esquema, crie uma migração nova, numerada, sem apagar dados.
-- Atenção à escala do Stockfish 19: os centipeões "achatam" em vantagens grandes (ver seção 4, "Aviso"). A classificação pela perda de win% (fórmula do Lichess) já lida com isso, mas confira com partidas conhecidas.
-- A análise roda em segundo plano, com progresso visível e possibilidade de cancelar, e fica em cache no banco. Analisar ao fim de cada partida é configurável (config.json). Na 2.1 basta mostrar o progresso e o resultado (precisão e contagem de cada classificação) de forma simples, por exemplo na tela provisória app/web/js/telas/revisar.js ou em "Minhas partidas"; a tela de revisão completa é da 2.2.
-- Testes com partidas conhecidas: uma capivarada óbvia tem de ser classificada como capivarada; mate perdido e mate permitido também.
-- Interface em português do Brasil, notação em português (R, D, T, B, C), textos curtos e didáticos.
-- Teste de verdade: abra o app pelo atalho da área de trabalho, jogue (ou use) uma partida salva, rode a análise e confira o progresso, o cancelamento e o resultado; rode o pytest (leva ~2 min). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid); se a janela do app cobrir a do Claude, o painel para de desenhar e os cliques falham — minimizar a janela do app (ShowWindow com o pid de dados/app.pid) resolve, e get_page_text e javascript_tool funcionam mesmo assim.
-- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 2.2 e me entregue esse prompt aqui no chat.
+- Confira que a 1.1, a 1.2, a 1.3 e a 2.1 estão ✅. Marque a 2.2 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage). Front-end em JS puro com módulos ES, sem build e sem CDN (bibliotecas em app/web/vendor/).
+- O que já existe: a tela provisória app/web/js/telas/revisar.js (#/revisar?id=, só o visualizador de lances + o bloco da análise) deve ser substituída pela tela de revisão completa; os botões "Revisar" do modal de fim e de "Minhas partidas" já levam para lá. A análise (2.1) já entrega tudo em GET /api/partidas/{id}/analise: estado e progresso, precisão e contagens por cor e, para cada lance, a classificação (melhor, bom, imprecisao, erro, capivarada), mate_perdido/mate_permitido, perda, melhor_uci/melhor_san, pv_san (SAN em inglês) e win_antes/win_depois (win% das brancas, para o gráfico e a barra de avaliação). O componente app/web/js/componentes/analise.js (pedir a análise, progresso, cancelar, resumo) pode ser reaproveitado. A tela tem de funcionar também com a partida ainda sem análise (mostrar o progresso e se atualizar quando a análise terminar).
+- Itens da 2.2: navegação (setas do teclado, clique na lista, início e fim), lista de lances com os símbolos (?!, ?, ??) e as cores das classificações, resumo por jogador, gráfico de avaliação em SVG próprio (clicável para pular para o lance), barra de avaliação ao lado do tabuleiro, setas do lance jogado e do melhor lance (cores diferentes) com a linha principal em texto, botão "próximo erro meu" (pula entre os erros e capivaradas do jogador), "Jogar daqui" (partida nova a partir da posição mostrada, contra o nível escolhido; hoje POST /api/partidas não aceita posição inicial, mas a coluna fen_inicial e ler_pgn já existem) e "Tentar de novo" (num erro, o jogador tenta achar um lance melhor antes de ver a resposta; conferir com o Stockfish na prioridade de partida).
+- Atenção à escala do Stockfish 19 (seção 4, "Aviso"): para o gráfico e a barra, use a win% (já vem pronta), não os centipeões crus.
+- Interface em português do Brasil, notação em português (R, D, T, B, C, inclusive na linha principal), textos curtos e didáticos para quem está voltando ao xadrez.
+- Teste de verdade: abra o app pelo atalho da área de trabalho, revise uma partida analisada (há algumas em dados/xadrez.db) e uma sem análise, use todos os botões e confira "Jogar daqui" e "Tentar de novo"; rode o pytest (leva ~2 min). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid); se a janela do app cobrir a do Claude, o painel para de desenhar e os cliques falham — minimizar a janela do app (ShowWindow com o pid de dados/app.pid) resolve, e get_page_text e javascript_tool funcionam mesmo assim. Elementos que a tela redesenha periodicamente perdem o ref_N (e o clique do usuário pode se perder): atualize só o que muda.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 2.3 e me entregue esse prompt aqui no chat.
 ```
 
 ---
@@ -518,6 +522,40 @@ Lembretes importantes:
 4. Menu → Minhas partidas → filtros e Revisar.
 5. `.venv\Scripts\python.exe -m pytest` → 130 passam (cerca de 1,5 min).
 
+### 2026-11-08 — Subfase 2.1: Motor de análise
+**Feito:**
+- `motor.py`: fila com prioridade (`PRIORIDADE_PARTIDA` antes de `PRIORIDADE_ANALISE`; dentro da mesma prioridade, ordem de chegada). `Motor.analisar` e `executar` aceitam `prioridade`.
+- `analise.py`: contas sem motor (`win_do_score` com teto de ±1000 cp, `classe_pela_perda` com os limites de `LIMITES`, `precisao_do_lance`, `classificar` com mate perdido/permitido, `precisao_da_partida` com a média ponderada e a harmônica do Lichess); `analisar_lances` (uma posição por pedido, prioridade baixa, PV de até 10 meios-lances); `gravar`/`ler` no banco; e o `Analisador`: fila de partidas numa thread própria, com progresso (`feitos`/`total`), cancelamento entre posições, cache no banco ("Analisar de novo" refaz) e erros amigáveis (sem Stockfish, partida em andamento, sem lances).
+- Banco: migração 3 (`analises_partidas` + colunas `precisao`, `mate_perdido`, `mate_permitido` em `analises_lances`); a partida analisada fica com `partidas.analisada = 1`. `Partidas` ganhou `transacao()`, `para_analise()` e a precisão do jogador em `listar()`; `_executar`/`_consultar` viraram `executar`/`consultar`.
+- `config.json`: seção `analise` (`automatica: true`, `profundidade: 16`, `tempo_por_lance_s: null`). Com `automatica`, a partida entra na fila de análise assim que termina (`criar_rotas(..., ao_terminar=...)`). Ao fechar o app, a análise é parada antes do Stockfish.
+- API (`rotas_analise.py`): `GET /api/partidas/{id}/analise` (estado `nenhuma` | `na_fila` | `analisando` | `concluida` | `cancelada` | `erro`, `feitos`, `total`, `mensagem` e, se houver, `analise` com precisão, contagens e os lances: classificação, perda, precisão, marcas de mate, melhor lance em SAN, PV, avaliações e win% das brancas antes/depois), `POST …/analise` (`{"refazer": true}` para refazer) e `POST …/analise/cancelar`.
+- Interface: componente `componentes/analise.js` na tela provisória **Revisar**: botão "Analisar partida", barra de progresso "Analisando: lance X de N" com **Cancelar**, e o resumo Você × Computador (precisão, melhor, bom, imprecisão ?!, erro ?, capivarada ??, e mate perdido/permitido quando houver), com a explicação de cada linha ao passar o mouse, e "Analisar de novo". **Minhas partidas** ganhou a coluna "Precisão". Versão 0.4.0.
+- Testes: 150 no total (20 novos): `test_analise.py` (limites, win% com mate, precisão do lance e da partida, mate perdido/permitido, partidas conhecidas com o Stockfish, Analisador com cache, refazer repetível, cancelar, recusas e sem Stockfish), `test_api_analise.py` (análise automática ao terminar, sob demanda, refazer, cancelar, partida em andamento), prioridade da fila em `test_motor.py` e migração 3 em `test_banco.py`.
+
+**Partidas conhecidas (profundidade 16):**
+- 1.e4 e5 2.Cf3 Dh4?? 3.Cxh4: Dh4?? capivarada (perda de 43,7 pontos de win%); Cxh4 melhor.
+- Mate pastor 1.e4 e5 2.Bc4 Cc6 3.Dh5 Cf6?? 4.Dxf7#: Cf6?? capivarada + mate permitido; Dxf7# melhor.
+- Posição `6k1/5ppp/8/7n/8/8/5PPP/R5K1 w`: Ta8# dava mate; h3 = erro + mate perdido.
+- Partida da Ópera (Morphy, 1858): brancas 98% sem nenhum erro; pretas 80%, com Bxf3 (imprecisão), 6...Cf6 (erro), 9...b5 (erro) e 10...cxb5 (imprecisão), como nos livros. A vantagem chegou a +10 sem distorcer a classificação (o achatamento do Stockfish 19 não atrapalha a win%).
+
+**Teste de verdade (pelo atalho):** joguei pela interface uma partida no nível 1 (Livre) com 5.Dg4?? de propósito e desisti: a análise começou sozinha e terminou em ~5 s; Revisar mostrou Dg4?? como capivarada (perda de 84), 5...Da5+ do computador (não capturou a dama) também, e 7.Bxa5 como melhor. "Analisar de novo" mostrou a barra de progresso e **Cancelar** parou a análise ("A nova análise foi cancelada; esta é a anterior"). Uma partida antiga (da 1.3) foi analisada pelo botão "Analisar partida"; a partida em andamento mostrou "A análise fica disponível quando a partida terminar". Com uma análise rodando, o nível 7 respondeu em ~1 s (o tempo normal de "pensar") e a análise seguiu entre os lances. Fechar o app parou a análise antes do Stockfish (log).
+- Dois problemas achados e corrigidos: o botão Cancelar era recriado a cada atualização do progresso (o clique podia se perder; agora só a barra e o texto mudam); e duas análises da mesma partida davam números um pouco diferentes (13% × 15%), porque a memória do Stockfish sobrava da anterior (agora cada análise começa com `ucinewgame`).
+
+**Decisões:** registradas na seção 4 (fila com prioridade, análise, classificação e win%, precisão, banco da análise).
+
+**Problemas conhecidos:**
+- A precisão do Lichess é dura em partidas curtas: uma capivarada em 7 lances deixa a precisão perto de 15%, mesmo com 5 lances "melhor". É a fórmula pedida; a tela da 2.2 pode explicar isso.
+- "Mate permitido" numa posição já perdida (ex.: Ópera, 15...Cxd7, quando o mate já vinha) conta como imprecisão, como no Lichess.
+- Se a análise rodar enquanto se joga outra partida, o motor alterna entre as duas e limpa a memória a cada troca: o resultado pode variar um pouco em relação a uma análise sem interrupção.
+- O teste deixou no `dados/xadrez.db` as partidas 4, 5 e 6 (analisadas), além das 1 (agora analisada) e 3 (em andamento) da 1.3.
+
+**Como testar:**
+1. Abrir pelo atalho → Jogar → qualquer nível, jogar alguns lances (de preferência um erro feio) e desistir → **Revisar**: a análise aparece sozinha (ou com a barra de progresso, se ainda estiver rodando).
+2. Em Revisar, "Analisar de novo" → barra de progresso → **Cancelar**.
+3. Minhas partidas → coluna "Precisão".
+4. Para desligar a análise automática: `"analise": {"automatica": false}` em `dados/config.json` (aí é pelo botão "Analisar partida").
+5. `.venv\Scripts\python.exe -m pytest` → 150 passam (cerca de 2 min).
+
 <!-- Modelo de entrada:
 ### AAAA-MM-DD — Subfase X.Y: Nome
 **Feito:** …
@@ -532,7 +570,10 @@ Lembretes importantes:
 
 - (anotar aqui o que surgir fora do escopo de cada subfase)
 - **2.2:** a tela `#/revisar` (`app/web/js/telas/revisar.js`) hoje é só um visualizador de lances; a tela de revisão da 2.2 deve substituí-la (os botões "Revisar" do modal de fim e de "Minhas partidas" já levam para lá).
-- **2.1:** a análise automática ao fim da partida pode partir do PGN salvo (`partidas.pgn`) e marcar `partidas.analisada`.
+- **2.2:** a análise já devolve tudo o que a tela precisa em `GET /api/partidas/{id}/analise` (classificação de cada lance, win% das brancas antes/depois para o gráfico e a barra, melhor lance em SAN, PV). O bloco `componentes/analise.js` pode ser reaproveitado (progresso, cancelar, resumo) dentro da tela nova.
+- **2.3/5.1:** "Analisar de novo" apaga e regrava as linhas de `analises_lances`, inclusive `motivos`, `explicacao` e `explicacao_ia`. Quando essas colunas forem usadas, refazer deve recalcular os motivos e preservar (ou invalidar com cuidado) as explicações da IA, que gastam cota.
+- **Configurações (5.1):** expor na tela de Configurações a seção `analise` do `config.json` (análise automática, profundidade).
+- **Precisão em partidas curtas:** a fórmula do Lichess é dura com poucos lances (uma capivarada em 7 lances ≈ 15%). Explicar na tela da 2.2 ou no painel de progresso (5.4); não mudar a fórmula sem pedir ao usuário.
 - **Aviso de lance (1.3):** calibrar com o uso (limites em `ajudas.py`: `LIMIAR_AVISO`, `QUEDA_MINIMA_CP`, `PLIES_MATERIAL`). Os detectores da 2.3 podem deixar o texto do aviso e da dica mais explicativo.
 - Ideia (só se o usuário pedir): desfazer também depois de levar mate no modo Treino; botão de pausa nas partidas com relógio.
 - **Calibração dos níveis:** os "Elo aproximados" são estimativas (a ordem entre os níveis foi medida por duelos). Recalibrar com o rating de partidas da 5.4 ou se o usuário achar um nível fácil ou difícil demais. Os parâmetros ficam todos em `NIVEIS` (`app/servidor/adversario.py`).
