@@ -12,6 +12,7 @@ do adversário. Aqui isso já vem resolvido:
 - `fen_antes` + `lance_adversario` servem para animar o lance do adversário antes de começar.
 """
 
+import random
 import sqlite3
 from pathlib import Path
 
@@ -109,6 +110,47 @@ def ler_puzzle(arquivo: Path, puzzle_id: str) -> dict | None:
     finally:
         conexao.close()
     return _puzzle(linha) if linha else None
+
+
+# Subfase 3.2: larguras (para cada lado do rating do jogador) tentadas em ordem até achar puzzles que o
+# jogador ainda não viu. Nas faixas baixas faltam puzzles de alguns temas (cravada, espeto, peça presa).
+LARGURAS_BUSCA = (75, 150, 300, 600, 1200, 3000)
+
+
+def escolher(arquivo: Path, alvo: float, vistos: set[str], tema: str | None = None,
+             sorteio: random.Random | None = None) -> str | None:
+    """Sorteia o id de um puzzle perto do rating `alvo` (e do `tema`, se houver) que não esteja em `vistos`.
+    Alarga a faixa até achar; se o jogador já viu todos, repete um. None se não houver nenhum."""
+    if not banco_valido(arquivo):
+        return None
+    sorteio = sorteio or random.Random()
+    if tema:
+        sql = "SELECT puzzle_id FROM puzzles_temas WHERE tema = ? AND rating BETWEEN ? AND ?"
+    else:
+        sql = "SELECT id FROM puzzles WHERE rating BETWEEN ? AND ?"
+    conexao = conectar(arquivo)
+    try:
+        ids: list[str] = []
+        for largura in LARGURAS_BUSCA:
+            faixa = (round(alvo) - largura, round(alvo) + largura)
+            ids = [linha[0] for linha in conexao.execute(sql, ((tema,) if tema else ()) + faixa)]
+            novos = [puzzle_id for puzzle_id in ids if puzzle_id not in vistos]
+            if novos:
+                return sorteio.choice(novos)
+    finally:
+        conexao.close()
+    return sorteio.choice(ids) if ids else None
+
+
+def contar_temas(arquivo: Path) -> dict[str, int]:
+    """Quantos puzzles há de cada tema ({} se o banco não existir)."""
+    if not banco_valido(arquivo):
+        return {}
+    conexao = conectar(arquivo)
+    try:
+        return dict(conexao.execute("SELECT tema, COUNT(*) FROM puzzles_temas GROUP BY tema").fetchall())
+    finally:
+        conexao.close()
 
 
 def resumo(arquivo: Path) -> dict:

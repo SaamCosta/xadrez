@@ -1,7 +1,12 @@
-// Tela "Puzzles" (3.1): baixar e preparar o banco de puzzles do Lichess, com o progresso, e mostrar
-// o que foi importado (faixas de rating e temas). A tela de resolver puzzles é da subfase 3.2.
+// Tela "Puzzles". Sem o banco (3.1): baixar e preparar os puzzles do Lichess, com o progresso.
+// Com o banco (3.2): o placar (rating de puzzles, hoje, sequência de dias) e os modos: "Puzzles do meu
+// nível", "Por tema" (com a taxa de acerto de cada tema) e "Revisar erros". O resumo do banco e o
+// "Baixar de novo" ficam num canto discreto. Os puzzles são resolvidos na tela #/puzzle.
 import { avisar, enviar, obter } from '../api.js';
 import { abrirModal } from '../componentes/modal.js';
+import {
+  notaSequencia, resumoRevisao, textoHoje, textoRating, textoTaxa,
+} from '../puzzles-comum.js';
 
 const INTERVALO_MS = 500;
 const ETAPAS = {
@@ -66,7 +71,8 @@ function htmlTemas(temas, grupos) {
   }).join('');
 }
 
-export function montar(raiz) {
+export function montar(raiz, parametros) {
+  const verTemas = parametros.get('ver') === 'temas';
   let ativo = true;
   let temporizador = null;
   let grupos = { mate: 'Xeque-mate', tatica: 'Táticas', final: 'Finais' };
@@ -74,7 +80,7 @@ export function montar(raiz) {
 
   raiz.innerHTML = `
     <section class="puzzles">
-      <h2>Puzzles</h2>
+      <h2>${verTemas ? 'Puzzles por tema' : 'Puzzles'}</h2>
       <div class="puzzles-corpo"><p class="painel-dica">Carregando…</p></div>
     </section>`;
   const secao = raiz.querySelector('.puzzles');
@@ -122,30 +128,110 @@ export function montar(raiz) {
       </div>`;
   }
 
-  function desenharBanco(s) {
+  function htmlPlacar(p) {
+    const calibrando = p.rating.provisorio ? '<small>calibrando</small>' : '';
+    return `
+      <div class="placar">
+        <div class="placar-item" title="Sobe quando você acerta um puzzle de primeira e desce quando erra. Começa em 800.">
+          <span class="placar-rotulo">Rating de puzzles</span>
+          <span class="placar-valor">${textoRating(p.rating)} ${calibrando}</span>
+        </div>
+        <div class="placar-item"><span class="placar-rotulo">Hoje</span><span class="placar-valor">${textoHoje(p.hoje)}</span></div>
+        <div class="placar-item" title="Dias seguidos com pelo menos um puzzle.">
+          <span class="placar-rotulo">Sequência</span>
+          <span class="placar-valor">${p.sequencia.dias} ${p.sequencia.dias === 1 ? 'dia' : 'dias'}</span>
+          <small class="placar-nota">${notaSequencia(p.sequencia)}</small>
+        </div>
+      </div>`;
+  }
+
+  function htmlModos(p) {
+    const pendentes = p.revisao.pendentes;
+    return `
+      <div class="cartoes modos-puzzle">
+        <a class="cartao" href="#/puzzle?modo=nivel">
+          <span class="cartao-icone" aria-hidden="true">♟</span>
+          <span class="cartao-titulo">Puzzles do meu nível</span>
+          <span class="cartao-texto">Puzzles perto do seu rating (${p.rating.valor}). Acertou, o próximo fica um pouco mais difícil; errou, um pouco mais fácil.</span>
+        </a>
+        <a class="cartao" href="#/puzzles?ver=temas">
+          <span class="cartao-icone" aria-hidden="true">♞</span>
+          <span class="cartao-titulo">Por tema</span>
+          <span class="cartao-texto">Escolha o que treinar: mate em 1, garfo, cravada… Mostra quanto você acerta em cada tema.</span>
+        </a>
+        <a class="cartao${pendentes ? '' : ' cartao-calmo'}" href="#/puzzle?modo=revisao">
+          <span class="cartao-icone" aria-hidden="true">↻</span>
+          <span class="cartao-titulo">Revisar erros ${pendentes ? `<span class="selo selo-alerta">${pendentes}</span>` : ''}</span>
+          <span class="cartao-texto">${resumoRevisao(p.revisao, p.data)}</span>
+        </a>
+      </div>`;
+  }
+
+  function htmlResumoBanco(s) {
     const data = dataCurta(s.importado_em);
-    corpo.innerHTML = `
-      <div class="painel puzzles-pronto">
-        <p class="puzzles-total"><strong>${numero(s.total)} puzzles</strong> prontos${data ? `, importados em ${data}` : ''}.</p>
-        <p class="painel-dica">A tela para resolver os puzzles chega na próxima etapa do app. Aqui está o que foi preparado.</p>
-        ${mensagemDaImportacao(s)}
-      </div>
-      <div class="puzzles-colunas">
-        <div class="painel">
-          <h3>Por dificuldade (rating)</h3>
-          <p class="painel-dica">Quanto maior o número, mais difícil. Há mais puzzles nas faixas de quem está começando.</p>
-          <div class="faixas">${htmlFaixas(s.faixas)}</div>
+    return `
+      <details class="puzzles-banco">
+        <summary>${numero(s.total)} puzzles do Lichess${data ? `, baixados em ${data}` : ''}</summary>
+        <div class="puzzles-colunas">
+          <div class="painel">
+            <h3>Por dificuldade (rating)</h3>
+            <p class="painel-dica">Quanto maior o número, mais difícil. Há mais puzzles nas faixas de quem está começando.</p>
+            <div class="faixas">${htmlFaixas(s.faixas)}</div>
+          </div>
+          <div class="painel">
+            <h3>Por tema</h3>
+            <p class="painel-dica">Passe o mouse sobre um tema para ver o que ele treina.</p>
+            <div class="temas">${htmlTemas(s.temas, grupos)}</div>
+          </div>
         </div>
+        <p class="puzzles-rodape">
+          Banco de ${s.tamanho_mb.toLocaleString('pt-BR')} MB em <code>dados/puzzles.db</code> · puzzles do Lichess (domínio público, CC0) ·
+          <button type="button" class="botao botao-texto" data-acao="atualizar">Baixar de novo</button>
+        </p>
+      </details>`;
+  }
+
+  function htmlListaTemas(lista) {
+    return GRUPOS_MOSTRADOS.map((grupo) => {
+      // Os temas básicos (fundamentos) primeiro; os outros na ordem da tabela
+      const temas = lista.filter((t) => t.grupo === grupo).sort((a, b) => b.basico - a.basico);
+      if (!temas.length) return '';
+      const itens = temas.map((t) => `
+        <a class="tema-escolha${t.tentativas ? '' : ' tema-novo'}" href="#/puzzle?modo=tema&tema=${t.tema}" title="${t.descricao}">
+          <span class="tema-nome">${t.nome}</span>
+          <span class="tema-taxa">${textoTaxa(t)}</span>
+          <span class="tema-descricao">${t.descricao}</span>
+        </a>`).join('');
+      return `<div class="temas-grupo"><h4>${grupos[grupo]}</h4><div class="temas-escolhas">${itens}</div></div>`;
+    }).join('');
+  }
+
+  async function desenharBanco(s) {
+    let painel;
+    try {
+      painel = await obter('/api/puzzles/painel');
+    } catch (erro) {
+      corpo.innerHTML = `<p class="erro">${erro.message}</p>`;
+      return;
+    }
+    if (!ativo) return;
+    if (verTemas) {
+      corpo.innerHTML = `${htmlPlacar(painel)}
         <div class="painel">
-          <h3>Por tema</h3>
-          <p class="painel-dica">Passe o mouse sobre um tema para ver o que ele treina.</p>
-          <div class="temas">${htmlTemas(s.temas, grupos)}</div>
-        </div>
-      </div>
-      <p class="puzzles-rodape">
-        Banco de ${s.tamanho_mb.toLocaleString('pt-BR')} MB em <code>dados/puzzles.db</code> · puzzles do Lichess (domínio público, CC0) ·
-        <button type="button" class="botao botao-texto" data-acao="atualizar">Baixar de novo</button>
-      </p>`;
+          <h3>Escolha um tema</h3>
+          <p class="painel-dica">Ao lado de cada tema, quantos você acertou de primeira. Os puzzles vêm perto do seu rating; se faltar puzzle do tema, vêm um pouco mais fáceis ou mais difíceis.</p>
+          <div class="temas temas-lista"><p class="painel-dica">Carregando…</p></div>
+          <div><a class="botao botao-secundario" href="#/puzzles">Voltar</a></div>
+        </div>`;
+      try {
+        const temas = await obter('/api/puzzles/por-tema');
+        if (ativo) corpo.querySelector('.temas-lista').innerHTML = htmlListaTemas(temas.temas);
+      } catch (erro) {
+        if (ativo) corpo.querySelector('.temas-lista').innerHTML = `<p class="falha">${erro.message}</p>`;
+      }
+      return;
+    }
+    corpo.innerHTML = `${htmlPlacar(painel)}${mensagemDaImportacao(s)}${htmlModos(painel)}${htmlResumoBanco(s)}`;
   }
 
   function desenhar(s) {

@@ -134,8 +134,36 @@ ALTER TABLE analises_lances ADD COLUMN mate_perdido INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE analises_lances ADD COLUMN mate_permitido INTEGER NOT NULL DEFAULT 0;
 """
 
+# Subfase 3.2: cada tentativa de puzzle (para a sequência de dias, o "hoje", a taxa de acerto por tema
+# e o histórico). Os temas e o rating do puzzle são copiados porque o puzzles.db é refeito a cada download.
+# `primeira` = primeira vez que o jogador viu o puzzle (só essas mudam o rating e entram na taxa por tema);
+# `acertou` = resolveu sem nenhum erro, dica ou solução vista; `data` = dia local (AAAA-MM-DD).
+MIGRACAO_4 = """
+CREATE TABLE puzzles_tentativas (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    puzzle_id       TEXT NOT NULL,
+    feita_em        TEXT NOT NULL,
+    data            TEXT NOT NULL,
+    modo            TEXT NOT NULL CHECK (modo IN ('nivel', 'tema', 'revisao')),
+    tema            TEXT,
+    primeira        INTEGER NOT NULL,
+    acertou         INTEGER NOT NULL,
+    erros           INTEGER NOT NULL DEFAULT 0,
+    dica            INTEGER NOT NULL DEFAULT 0,
+    viu_solucao     INTEGER NOT NULL DEFAULT 0,
+    concluiu        INTEGER NOT NULL DEFAULT 0,
+    rating_puzzle   INTEGER NOT NULL,
+    temas           TEXT NOT NULL,
+    rating_antes    REAL,
+    rating_depois   REAL
+);
+CREATE INDEX idx_puzzles_tentativas_data ON puzzles_tentativas (data);
+CREATE INDEX idx_puzzles_tentativas_puzzle ON puzzles_tentativas (puzzle_id);
+CREATE INDEX idx_puzzles_progresso_revisao ON puzzles_progresso (proxima_revisao);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

@@ -93,8 +93,23 @@ def test_migracao_3_mantem_partidas_e_analises_antigas(tmp_path):
     conexao.execute("INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, classificacao)"
                     " VALUES (1, 1, 'fen', 'e2e4', 'e4', 'bom')")
     conexao.commit()
-    assert banco.migrar(conexao) == 3
+    assert banco.migrar(conexao) == ULTIMA
     assert conexao.execute("SELECT pgn FROM partidas").fetchone()[0] == "1. e4 *"
     linha = conexao.execute("SELECT classificacao, mate_perdido, mate_permitido, precisao FROM analises_lances").fetchone()
     assert tuple(linha) == ("bom", 0, 0, None)
+    conexao.close()
+
+
+def test_migracao_4_mantem_progresso_antigo_dos_puzzles(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}{banco.MIGRACAO_2}{banco.MIGRACAO_3}PRAGMA user_version = 3;COMMIT;")
+    conexao.execute("INSERT INTO puzzles_progresso (puzzle_id, tentativas, acertos) VALUES ('0000D', 2, 1)")
+    conexao.execute("INSERT INTO ratings (tipo, valor, rd, volatilidade, atualizado_em)"
+                    " VALUES ('puzzles', 900, 120, 0.06, '2026-11-08')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 4
+    assert tuple(conexao.execute("SELECT tentativas, acertos FROM puzzles_progresso").fetchone()) == (2, 1)
+    assert conexao.execute("SELECT valor FROM ratings").fetchone()[0] == 900
+    assert conexao.execute("SELECT COUNT(*) FROM puzzles_tentativas").fetchone()[0] == 0
     conexao.close()
