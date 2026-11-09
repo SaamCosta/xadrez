@@ -76,7 +76,7 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | **2.1** | Motor de análise: avaliação lance a lance, classificação, precisão | ✅ |
 | **2.2** | Tela de revisão: navegação, gráfico, setas, momentos decisivos, "jogar daqui" | ✅ |
 | **2.3** | Explicações automáticas sem IA: detector de motivos táticos | ✅ |
-| **3.1** | Puzzles: download e seleção do banco do Lichess | ⬜ |
+| **3.1** | Puzzles: download e seleção do banco do Lichess | ✅ |
 | **3.2** | Puzzles: tela de resolução, rating, temas, repetição de erros | ⬜ |
 | **4.1** | Lições: motor de lições, trilha com desbloqueio, módulos 1 e 2 | ⬜ |
 | **4.2** | Lições: conteúdo dos módulos 3 a 6 | ⬜ |
@@ -137,6 +137,10 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 
 | Motivos táticos (2.3) | `motivos.py` olha dois lados de cada lance com problema: o **jogado** (pela resposta do adversário, que é a linha gravada no lance seguinte) e o **melhor** (pela linha gravada no próprio lance). Um lance "melhor" mostra o que ele aproveitou; um lance "bom" não tem motivo. Toda tática só vale se a linha do computador confirma: quem a aplica ganha pelo menos 2 de material (peão = 1) **além** do que o primeiro lance captura, contado no fim da linha depois da resposta do outro lado, e captura uma das peças atacadas (uma peça-alvo que foge capturando deixa de contar). Uma captura "de graça" tem de valer já na resposta seguinte (2 meios-lances) e continuar valendo no fim. Na dúvida, nenhum motivo e nenhuma frase | Material, e não centipeões (escala do Stockfish 19). Medido numa amostra de 18 partidas entre os níveis 1–3: sem essas regras, uma troca (`cxd4 exf6`) virava "ganhou material" e uma recaptura seguida de troca virava "ataque descoberto" |
 | Motivos no banco (2.3) | `analises_lances.motivos` = JSON `{"versao": N, "motivos": [...]}`; cada motivo tem `lance` (`jogado`/`melhor`), `tipo` (`pendurada`, `troca_ruim`, `garfo`, `cravada`, `espeto`, `xeque_descoberto`, `ataque_descoberto`, `peca_presa`, `mate`, `promocao`, `rei_exposto`), os lances em SAN inglês e as peças pelo nome com a casa. `explicacao` guarda a frase. Gravados junto com a análise ("Analisar de novo" refaz); se estiverem vazios ou de outra `VERSAO`, são calculados na leitura a partir do que está gravado, sem Stockfish. A frase mostrada é sempre refeita dos motivos | Partidas analisadas antes da 2.3 ganham motivos sem reanálise; mudar um detector só exige aumentar `motivos.VERSAO` |
+| Banco de puzzles (3.1) | `dados/puzzles.db` é refeito inteiro a cada importação (gravado em `puzzles.db.tmp` e trocado no fim), sem migrações: `PRAGMA user_version` = versão do formato (`puzzles.VERSAO_FORMATO`); outro formato = "não importado". Tabelas `puzzles` (com `fen` **já depois do lance do adversário**, `solucao` em UCI a partir dela — o 1º lance é do jogador —, `fen_antes` + `lance_adversario` para animar, `cor` do jogador e `lances_jogador`), `puzzles_temas` (chave `(tema, rating, puzzle_id)`, que serve de índice por tema e faixa de rating) e `info`. Índice por rating. Sem WAL e só conexões curtas (abrir, ler, fechar), para a troca do arquivo funcionar no Windows | Um banco só de leitura, fácil de trocar por um mais novo; a 3.2 não precisa lembrar que o 1º lance do Lichess é do adversário |
+| Seleção dos puzzles (3.1) | Uma passada pelo arquivo (~5,8 milhões de linhas), sem guardar tudo na memória. Qualidade: popularidade ≥ 80, jogado ≥ 300 vezes, desvio do rating ≤ 90. Faixas de 200 pontos de 400 a 2600 (abaixo de 400 entra na primeira; 2600+ fica fora), com pesos 11,12,12,12,11,10,9,8,6,5,4 (% de 100 mil). Em cada faixa, cada tema tem uma cota mínima (básicos: 5 a 10%; outros de tática/mate/final: 0,2%; descritivos como `short`, `middlegame`, `crushing`: nenhuma) e o resto é sorteio entre todos; o sorteio usa um hash fixo do id (repetível). Tudo em constantes no topo de `importacao_puzzles.py` | Mais material para iniciantes e nos fundamentos, sem perder variedade; mesma entrada = mesma seleção |
+| Download dos puzzles (3.1) | `dados/downloads/lichess_db_puzzle.csv.zst.parcial` + um `.json` com ETag/Last-Modified; retomada com `Range` + `If-Range` (se o arquivo mudou no servidor, recomeça). Só ganha o nome final quando chega inteiro; o arquivo é apagado depois da importação. As colunas do CSV são lidas pelo nome (em nov/2026 o Lichess acrescentou `DailyDate`, ignorada) | Cancelar ou perder a conexão não perde o que já foi baixado e nunca deixa arquivo ou banco pela metade |
+| Temas dos puzzles (3.1) | `temas.py`: tabela única `TEMAS` (nome em português, descrição curta, grupo, se é básico e os **motivos da 2.3** ligados a cada tema). `temas_do_motivo("garfo") → ["fork"]` é o caminho da 5.4 para recomendar puzzles pelos erros. Tema desconhecido aparece com o nome original (a importação registra no log) | Uma tabela para a importação, a tela de puzzles e o painel de progresso |
 | Frase dos motivos (2.3) | No máximo duas frases: o que deu errado no lance jogado + o que o melhor lance fazia. "Você"/"o computador" conforme quem jogou; peças com artigo e casa ("o bispo de e3"), lances em português. No "Tentar de novo", só o lado jogado (não revela a resposta) | Curto e didático para quem está voltando |
 
 ### Estrutura de pastas planejada
@@ -154,7 +158,7 @@ xadrez/
 │  └─ conteudo/            # licoes/, aberturas/, finais/ (JSON escrito à mão)
 ├─ ferramentas/            # baixar_stockfish.py, atualizar_vendor.py, criar_atalho.ps1, importar_puzzles.py
 ├─ engines/stockfish/      # (fora do git)
-├─ dados/                  # (fora do git) xadrez.db, puzzles.db, config.json, logs/, backups/
+├─ dados/                  # (fora do git) xadrez.db, puzzles.db, config.json, logs/, backups/, downloads/
 └─ testes/
 ```
 
@@ -416,21 +420,21 @@ xadrez/
 > Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
 
 ```
-Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas da 1.2 à 2.3), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 a 2.3 (seção 7), que explica o que já existe.
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), as regras do projeto, as decisões técnicas (seção 4, que inclui as mudanças feitas da 1.2 à 3.1), o detalhamento de todas as fases e o Registro de execução das subfases 1.1 a 3.1 (seção 7), que explica o que já existe.
 
-Sua tarefa neste chat é executar SOMENTE a subfase 3.1 (Puzzles: download e seleção do banco do Lichess), seguindo o que está descrito no ROADMAP.md.
+Sua tarefa neste chat é executar SOMENTE a subfase 3.2 (Puzzles: tela de resolução, rating, temas, repetição de erros), seguindo o que está descrito no ROADMAP.md.
 
 Lembretes importantes:
-- Confira que a 1.1 a 2.3 estão ✅. Marque a 3.1 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Confira que a 1.1 a 3.1 estão ✅. Marque a 3.2 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
 - Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage). Front-end em JS puro com módulos ES, sem build e sem CDN.
-- Itens da 3.1: ferramentas/importar_puzzles.py baixa lichess_db_puzzle.csv.zst de database.lichess.org (CC0) mostrando o progresso, lê em streaming com zstandard (sem descompactar tudo em disco), seleciona cerca de 100 mil puzzles de boa qualidade (popularidade e número de jogadas mínimos) estratificados por faixa de rating (400 a 2600) e por tema, com bastante material nas faixas iniciantes e nos temas básicos (mateIn1, mateIn2, hangingPiece, fork, pin, skewer, discoveredAttack, backRankMate, endgame…), grava em dados/puzzles.db com índices por rating e por tema e apaga o arquivo baixado. Também a tabela de tradução dos temas para português e a importação pelo app (pelo menu, com progresso visível), além do script.
-- O arquivo do Lichess é grande (centenas de MB compactado, milhões de linhas): baixe e leia em streaming, com progresso, cancelamento e retomada simples (se o download cair, não deixar arquivo pela metade nem banco corrompido: gravar num arquivo temporário e trocar no fim). O download precisa de internet; sem internet, mensagem amigável. Antes de baixar de verdade, confira o formato atual do CSV (as colunas: PuzzleId, FEN, Moves, Rating, RatingDeviation, Popularity, NbPlays, Themes, GameUrl, OpeningTags) e confirme comigo o tamanho do download.
-- Lembrete do formato: no Lichess o primeiro lance da solução (Moves) é do ADVERSÁRIO; o puzzle começa depois dele. Guarde isso no banco de um jeito que a 3.2 não precise lembrar (ex.: a FEN já depois do primeiro lance, ou um campo explícito), e teste com puzzles conhecidos.
-- dados/puzzles.db é um banco separado de dados/xadrez.db (seção 4). O progresso dos puzzles (puzzles_progresso, ratings) fica para a 3.2; aqui é só o banco de puzzles, a seleção, os temas traduzidos e a importação.
-- Os temas dos puzzles podem conversar com os motivos da 2.3 (pendurada ↔ hangingPiece, garfo ↔ fork, cravada ↔ pin, espeto ↔ skewer, ataque descoberto ↔ discoveredAttack…): deixe a tradução numa tabela única que a 5.4 possa usar para recomendar puzzles pelos erros mais comuns.
-- Interface em português do Brasil, textos curtos e didáticos para quem está voltando ao xadrez.
-- Teste de verdade: rode a importação (script e pelo app aberto pelo atalho da área de trabalho), confira a distribuição por rating e por tema e o tamanho final do banco; os testes automáticos devem usar um CSV pequeno construído (não baixar nada no pytest). Rode o pytest (leva ~2 min). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid, em JSON); se a janela do app cobrir a do Claude, o painel para de desenhar — minimizar a janela do app (ShowWindow com o pid) resolve, e get_page_text e javascript_tool funcionam mesmo assim.
-- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 3.2 e me entregue esse prompt aqui no chat.
+- O banco de puzzles já existe (3.1): dados/puzzles.db, ~100 mil puzzles, só leitura, refeito inteiro a cada importação. Em cada puzzle, `fen` já é a posição com o JOGADOR na vez, `solucao` são os lances em UCI a partir dela (o 1º é do jogador, depois alternam), e `fen_antes` + `lance_adversario` servem para animar o lance do adversário antes de começar. `cor` e `lances_jogador` já vêm prontos. Índices: puzzles(rating) e puzzles_temas (chave tema, rating, puzzle_id). Use conexões curtas (abrir, ler, fechar): uma conexão aberta impede a troca do arquivo quando o usuário baixa de novo. Funções em app/servidor/puzzles.py (resumo, ler_puzzle, faixas) e a tabela de temas em app/servidor/temas.py (nome em português, descrição, grupo, básico, motivos da 2.3; temas descritivos como short/middlegame/crushing não entram na lista "Por tema").
+- A tela atual #/puzzles (app/web/js/telas/puzzles.js) só mostra a importação e o resumo. Na 3.2 ela vira a tela de puzzles: sem banco, continua oferecendo "Baixar puzzles"; com banco, mostra os modos e o resumo/"Baixar de novo" pode ir para um canto discreto.
+- Itens da 3.2: modos "Puzzles do meu nível" (pelo rating de puzzle), "Por tema" (lista com a taxa de acerto de cada tema) e "Revisar erros" (intervalos 1, 3, 7, 14 dias); fluxo: anima o lance do adversário, o jogador acha a sequência, lance errado mostra "não é esse" e conta como erro mas pode continuar, "Dica" destaca a peça (conta como erro), "Ver solução", ao terminar mostra o tema traduzido e um link para analisar a posição; lances alternativos que dão mate também valem (conferidos com o Stockfish, com PRIORIDADE_PARTIDA); rating de puzzle em Glicko-2 próprio (com testes), começando em 800, com histórico; sequência do dia (streak) e contador de resolvidos hoje.
+- O progresso fica em dados/xadrez.db (não no puzzles.db): as tabelas puzzles_progresso, ratings e historico_ratings já existem desde a migração 1 (seção 4, "Esquema inicial"). Se precisar mudar o esquema (ex.: guardar tentativas por tema, a data de cada tentativa para a streak), faça uma migração nova (a 4), sem apagar dados.
+- Pense no "link para analisar a posição": pode abrir uma partida "Jogar daqui" (POST /api/partidas com fen, da 2.2) ou o tabuleiro de teste; escolha o mais simples e registre na seção 4.
+- Interface em português do Brasil, textos curtos e didáticos para quem está voltando ao xadrez. Notação em português (js/notacao.js).
+- Teste de verdade: resolva puzzles pelo app aberto pelo atalho da área de trabalho (acertar, errar, dica, ver solução, mate alternativo, revisar erros com a data adiantada nos testes), confira o rating subindo e descendo e a streak. Rode o pytest (leva ~2 min). Dicas: o painel do navegador interno pode abrir a porta do app aberto pelo atalho (está em dados/app.pid, em JSON); se a janela do app cobrir a do Claude, o painel para de desenhar — minimizar a janela do app (ShowWindow com o pid) resolve, e get_page_text e javascript_tool funcionam mesmo assim.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize as Pendências (seção 8), faça o commit local, escreva na seção 6 o prompt da subfase 4.1 e me entregue esse prompt aqui no chat.
 ```
 
 ---
@@ -619,6 +623,36 @@ Lembretes importantes:
 3. Revisar a nº 5 → 13...Ch6?! (mate permitido) e 14.Cc7# ("Xeque-mate!").
 4. `.venv\Scripts\python.exe -m pytest` → 195 passam (cerca de 1,5 min).
 
+### 2026-11-09 — Subfase 3.1: Banco de puzzles
+**Feito:**
+- Formato conferido antes de baixar: o CSV do Lichess tem as 10 colunas previstas **mais `DailyDate`** (nova); as colunas são lidas pelo nome. Arquivo de 309.751.173 bytes (295 MB), servidor aceita `Range`.
+- `app/servidor/temas.py`: tabela única `TEMAS` com 73 temas (nome em português, descrição curta, grupo `mate`/`tatica`/`final`/`objetivo`/`tamanho`/`fase`/`origem`, `basico` e os **motivos da 2.3** de cada tema), `temas_do_motivo` (ex.: `garfo` → `fork`; `mate` → `mateIn1`, `mateIn2`, `mateIn3`…), `nome_do_tema`, `e_descritivo`, `lista_de_temas`. Inclui temas novos do Lichess (`discoveredCheck`, `collinearMove`, mates com nome como `killBoxMate`, `vukovicMate`…).
+- `app/servidor/puzzles.py`: esquema do `puzzles.db` (ver seção 4), faixas de rating, `banco_valido`, `ler_puzzle` e `resumo` (total, data, distribuição por faixa e por tema).
+- `app/servidor/importacao_puzzles.py`: `baixar` (streaming para `.parcial`, retomada com `Range`/`If-Range`, confere o espaço em disco, mensagens amigáveis sem internet/erro HTTP), `ler_linhas` (zstd em streaming, progresso pelos bytes lidos), `Selecao` (uma passada, heaps limitados por faixa e por tema, hash fixo do id), `preparar_puzzle` (aplica o lance do adversário e confere todos os lances com o python-chess), `gravar_banco` (arquivo temporário + troca no fim), `importar` e `ImportadorPuzzles` (thread, progresso, cancelamento; parado ao fechar o app).
+- `ferramentas/importar_puzzles.py`: o mesmo pela linha de comando, com progresso numa linha e o resumo no fim (`--arquivo`, `--total`, `--manter-download`, `--dados`).
+- API (`rotas_puzzles.py`): `GET /api/puzzles/banco`, `POST /api/puzzles/importar`, `POST /api/puzzles/importar/cancelar`, `GET /api/puzzles/temas`.
+- Interface: cartão **Puzzles** ativo → tela `#/puzzles`: explicação + "Baixar puzzles (cerca de 300 MB)"; progresso em 3 etapas (baixando com MB, velocidade e tempo que falta; escolhendo com o número de puzzles lidos; gravando) com **Cancelar**; erro/cancelamento com "Tentar de novo"; com o banco pronto, o total, as faixas de rating (com nomes: iniciante, básico…) e os temas em português por grupo (descrição ao passar o mouse), e "Baixar de novo" (com confirmação). Versão 0.7.0.
+- Testes: 224 no total (29 novos em `test_puzzles.py`): puzzles conhecidos do Lichess (FEN depois do lance do adversário, mate em 1, jogador de brancas com 3 lances), puzzles inválidos, faixas, seleção (qualidade, alvo de cada faixa, repetível, cotas de tema básico e raro), temas ↔ motivos, importação de um `.zst` e de um `.csv` com colunas em outra ordem, formato mudado, arquivo corrompido, cancelar ao gravar mantém o banco antigo, e download por um transporte HTTP falso (conexão que cai e retomada com `Range`, cancelar e retomar, sem internet, erro 503) e a API. Nada é baixado nos testes.
+
+**Teste de verdade:**
+- Pelo app aberto pelo atalho: "Baixar puzzles" a ~7 MB/s; **Cancelar** aos 100 MB (o `.parcial` ficou guardado); "Tentar de novo" → log "Continuando o download dos puzzles a partir de 100.2 MB" (resposta 206). O resto veio a ~0,15 MB/s (o Lichess estava lento; conferido com o curl), ~22 min. Seleção em 112 s, gravação em 48 s; o arquivo baixado foi apagado.
+- Resultado: **6.193.530 puzzles lidos, 2.893.582 passaram na qualidade, 100.000 gravados, 0 inválidos**; `puzzles.db` com 49,4 MB. Faixas: 11.000 / 12.000 / 12.000 / 12.000 / 11.000 / 10.000 / 9.000 / 8.000 / 6.000 / 5.000 / 4.000 (400–599 … 2400–2599; 88 puzzles abaixo de 400 entraram na primeira). Temas (não descritivos): final 47.622, mate 43.542, mate em 1 21.298, mate em 2 15.774, garfo 12.059, peça pendurada 8.519, cravada 6.870, mate do corredor 6.122, ataque descoberto 6.119, espeto 4.601… e os raros com 150–300 cada (en passant 152, roque 110). Brancas 52%, pretas 48%; 1 lance: 21%, 2: 48%, 3: 24%, 4+: 7%.
+- O script, rodado sobre uma cópia do mesmo arquivo numa pasta de dados separada, deu **exatamente os mesmos 100.000 ids** (seleção repetível), em 160 s.
+- Conferido no banco: 3.000 puzzles `mateIn1` (posição de `fen_antes` + `lance_adversario` = `fen`, e a solução dá mate). Consultas: tema + faixa 0,4 ms; faixa de rating 1 ms.
+- Bugs achados e corrigidos: a barra de progresso não andava (a tela lia o progresso da resposta errada); o clique era ouvido no `#tela` (sobraria depois de sair da tela); o `iter_bytes(1 MB)` do httpx retinha até 1 MB se a conexão caísse (agora grava o que chega). O tema `collinearMove` (novo no Lichess) apareceu sem tradução no log e foi traduzido ("Lance colinear", texto conferido no site do Lichess).
+
+**Decisões:** registradas na seção 4 (banco de puzzles, seleção, download, temas). Os parâmetros da seleção ficam no topo de `importacao_puzzles.py`.
+
+**Problemas conhecidos:**
+- Nas faixas mais baixas faltam puzzles de alguns temas **no próprio Lichess**: abaixo de 600 existem só 285 de cravada, 301 de espeto, 402 de ataque descoberto e 12 de peça presa (com a qualidade: 25, 64, 50 e 0). A 3.2 precisa alargar a faixa de rating no modo "Por tema" quando faltar puzzle.
+- "Sem internet" foi testado só nos testes automáticos (transporte falso); no app real, só cancelamento e retomada.
+- O download é de ~300 MB toda vez que se clica "Baixar de novo" (não há atualização incremental; o Lichess não oferece).
+
+**Como testar:**
+1. Abrir pelo atalho → **Puzzles**: com o banco pronto, aparecem o total, as faixas e os temas. Para ver o download: renomear `dados/puzzles.db`, abrir a tela → "Baixar puzzles" → Cancelar no meio → "Tentar de novo" (continua de onde parou).
+2. Pela linha de comando: `.venv\Scripts\python.exe ferramentas\importar_puzzles.py` (ou `--arquivo caminho.csv.zst` para um arquivo já baixado).
+3. `.venv\Scripts\python.exe -m pytest` → 224 passam (cerca de 2 min).
+
 <!-- Modelo de entrada:
 ### AAAA-MM-DD — Subfase X.Y: Nome
 **Feito:** …
@@ -632,6 +666,9 @@ Lembretes importantes:
 ## 8. Pendências e ideias
 
 - (anotar aqui o que surgir fora do escopo de cada subfase)
+- **3.2 (puzzles):** abaixo de 600 há poucos puzzles de cravada (25), espeto (64), ataque descoberto (50) e nenhum de peça presa no banco (o próprio Lichess quase não tem). No modo "Por tema", alargar a faixa de rating em volta do jogador até achar puzzles. A 3.2 pode usar `puzzles_temas` (chave `tema, rating, puzzle_id`) para sortear por tema e faixa, e `temas.TEMAS` para os nomes (os temas `descritivo` não entram na lista).
+- **5.4 (recomendar puzzles pelos erros):** `temas.temas_do_motivo(tipo)` devolve os temas de puzzle de cada motivo da 2.3 (os básicos primeiro). `troca_ruim` cai em `hangingPiece` (não há tema de "troca ruim" no Lichess).
+- **Puzzles (6.1):** o `puzzles.db` não precisa entrar no backup diário (é refeito pelo download); o progresso fica no `xadrez.db`.
 - **5.4:** os motivos dos erros do jogador estão em `analises_lances.motivos` (JSON com `versao` e a lista; `lance = "jogado"` = o que ele permitiu, `lance = "melhor"` = o que ele deixou passar). Ex.: "deixou peça pendurada" = `tipo == "pendurada"` e `lance == "jogado"`; "não viu um garfo" = `tipo == "garfo"` e `lance == "melhor"`. Ler pelo `analise.ler` (que preenche os que faltarem) ou chamar `analise.motivos_gravados`.
 - **5.1:** a IA recebe os motivos (JSON) e a frase da 2.3 como base; se a IA falhar, a frase da 2.3 é o fallback. "Analisar de novo" continua apagando `explicacao_ia` junto com as linhas: preservar (ou invalidar com cuidado) as explicações da IA nessa hora.
 - **5.3 (partidas importadas):** as frases usam "Você"/"o computador" pela cor do jogador da partida; nas partidas importadas o adversário é uma pessoa, e talvez "o adversário" seja melhor (parâmetro em `motivos.frase`).

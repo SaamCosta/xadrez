@@ -527,3 +527,30 @@ a.cartao:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0 0 0
 .painel-revisao .analise-corpo { gap: 4px; }
 .painel-revisao .analise-texto { font-size: 0.82rem; line-height: 1.3; }
 .painel-revisao .analise-tabela th, .painel-revisao .analise-tabela td { padding: 1px 4px; }
+
+/* Puzzles (3.1): importação do banco e resumo */
+.puzzles { max-width: 980px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.puzzles h2 { margin: 0; }
+.puzzles-corpo { display: flex; flex-direction: column; gap: 16px; }
+.puzzles .painel { width: auto; }
+.puzzles .painel h3 { margin: 0; font-size: 1.05rem; }
+.puzzles-explicacao p { margin: 0; line-height: 1.5; }
+.importacao-titulo { margin: 0; font-weight: 600; }
+.importacao-detalhe { margin: 0; color: var(--texto-suave); font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.importacao-erro { margin: 0; font-weight: 600; }
+.puzzles-total { margin: 0; font-size: 1.1rem; }
+.puzzles-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 800px) { .puzzles-colunas { grid-template-columns: 1fr; } }
+.faixas { display: flex; flex-direction: column; gap: 6px; }
+.faixa { display: grid; grid-template-columns: 180px 1fr 64px; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.faixa-nome small { color: var(--texto-suave); }
+.faixa-barra { height: 12px; border-radius: 999px; background: var(--destaque-claro); overflow: hidden; }
+.faixa-barra span { display: block; height: 100%; background: var(--destaque); }
+.faixa-numero { text-align: right; }
+.temas { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.temas-grupo h4 { margin: 0 0 4px; font-size: 0.85rem; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.04em; }
+.temas-grupo ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+.temas-grupo li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--borda); cursor: help; font-size: 0.92rem; }
+.tema-numero { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.puzzles-rodape { margin: 0; color: var(--texto-suave); font-size: 0.85rem; }
+.puzzles-rodape .botao-texto { padding: 0; font-size: inherit; }

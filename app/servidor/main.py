@@ -18,11 +18,13 @@ from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
 from .config import carregar_config
+from .importacao_puzzles import ImportadorPuzzles
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
 from .rotas_analise import criar_rotas_analise
 from .rotas_partidas import criar_rotas
+from .rotas_puzzles import criar_rotas_puzzles
 
 log = logging.getLogger(__name__)
 
@@ -62,8 +64,10 @@ class InfoStockfish:
         }
 
 
-def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True) -> FastAPI:
-    """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes)."""
+def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True,
+              importador: ImportadorPuzzles | None = None) -> FastAPI:
+    """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
+    `importador`: a importação de puzzles (os testes passam uma com um download falso)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -74,15 +78,16 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         return carregar_config(arquivos["config"])["analise"]
 
     analisador = Analisador(motor, partidas, config_analise)
+    importador = importador or ImportadorPuzzles(dados)
 
     def analisar_ao_terminar(partida_id: int) -> None:
         if config_analise().get("automatica", True):
             analisador.agendar(partida_id)
 
     # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
-    # em andamento, parar a análise, fechar o processo do Stockfish e fechar o banco
-    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, analisador.encerrar, motor.encerrar,
-                                             partidas.fechar]
+    # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco
+    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, analisador.encerrar, importador.encerrar,
+                                             motor.encerrar, partidas.fechar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -104,6 +109,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.motor = motor
     app.state.partidas = partidas
     app.state.analisador = analisador
+    app.state.importador = importador
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -150,5 +156,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas(motor, arquivos["config"], partidas, pensar=pensar,
                                    ao_terminar=analisar_ao_terminar))
     app.include_router(criar_rotas_analise(analisador))
+    app.include_router(criar_rotas_puzzles(arquivos["puzzles"], importador))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app
