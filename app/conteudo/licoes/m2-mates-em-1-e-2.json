@@ -1,0 +1,95 @@
+{
+  "id": "m2-mates-em-1-e-2",
+  "titulo": "Mates em 1 e em 2",
+  "resumo": "Desenhos de mate que se repetem sempre: apoiado, abafado, escada e o sacrifício.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Três \"não\" = mate",
+      "fen": "r4rk1/5ppp/8/8/6Q1/2B5/5PPP/6K1 w - - 0 1",
+      "texto": "Dar xeque-mate é dar um xeque do qual o adversário **não consegue sair**. Antes de jogar, confira as três saídas dele:\n\n- alguém **captura** a peça que dá o xeque?\n- alguém **bloqueia**?\n- o rei **foge**?\n\nTrês \"não\" = mate.\n\nNesta lição você treina alguns desenhos de mate que aparecem o tempo todo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Mate apoiado",
+      "fen": "r4rk1/5ppp/8/8/6Q1/2B5/5PPP/6K1 w - - 0 1",
+      "pergunta": "A dama entra colada no rei, protegida por outra peça. Dê o mate em 1.",
+      "respostas": ["Qxg7#"],
+      "dica": "O bispo de c3 aponta para a casa g7.",
+      "acerto": "O rei não pode capturar a dama, porque o bispo a protege. E a dama, colada nele, tira as casas de fuga."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Mate abafado",
+      "fen": "6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1",
+      "pergunta": "O rei preto está cercado pelas próprias peças. Dê o mate em 1.",
+      "respostas": ["Nf7#"],
+      "dica": "Qual peça dá xeque saltando por cima das outras?",
+      "acerto": "É o **mate abafado**: o rei não tem casa porque as próprias peças o prendem, e xeque de cavalo não se bloqueia."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A escada",
+      "fen": "7k/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+      "pergunta": "Uma torre fecha a 7ª fileira. O que a outra faz? Mate em 1.",
+      "respostas": ["Rb8#"],
+      "dica": "A outra torre dá xeque na fileira do rei.",
+      "acerto": "É a **escada**: uma torre prende o rei numa fileira e a outra dá o xeque na fileira seguinte."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Mate em 2: comece pelos xeques",
+      "fen": "8/6k1/R7/1R6/8/8/8/6K1 w - - 0 1",
+      "texto": "No mate em 2, o primeiro lance quase sempre é um **xeque** que deixa o adversário com poucas respostas. Depois vem o mate.\n\nPor isso, quando procurar um mate, comece olhando **todos os xeques**, até os que parecem entregar uma peça."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Escada em dois degraus",
+      "fen": "8/6k1/R7/1R6/8/8/8/6K1 w - - 0 1",
+      "pergunta": "Mate em 2 com as duas torres. Qual delas dá o primeiro xeque?",
+      "respostas": ["Rb7+"],
+      "erros_comuns": [
+        {"lance": "Ra7+", "retorno": "Depois desse xeque a 6ª fileira fica livre, e o rei foge para lá. Dê o xeque com a **outra** torre, para a de a6 continuar fechando a 6ª fileira."}
+      ],
+      "dica": "Uma torre fica parada, fechando a 6ª fileira. A outra dá o xeque.",
+      "continuacao": [
+        {
+          "adversario": "Kg8",
+          "pergunta": "O rei recuou para a última fileira. Mate!",
+          "respostas": ["Ra8#"],
+          "acerto": "Um degrau de cada vez: uma torre segura a fileira, a outra dá o xeque na seguinte."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O sacrifício",
+      "fen": "3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1",
+      "pergunta": "Mate em 2. O primeiro lance parece entregar a dama!",
+      "respostas": ["Qe8+"],
+      "dica": "É um mate do corredor: dois atacantes contra um defensor.",
+      "continuacao": [
+        {
+          "adversario": "Rxe8",
+          "pergunta": "A torre capturou a dama. E agora?",
+          "respostas": ["Rxe8#"],
+          "acerto": "Você entregou a dama e ganhou a partida. Isso é um **sacrifício**: o mate vale mais que qualquer peça."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Você desconfia que existe um mate na posição. Por onde começar a procurar?",
+      "opcoes": [
+        {"texto": "Pelos xeques", "certa": true, "retorno": "Isso: um xeque obriga o adversário a responder. Olhe todos, um por um, e confira as três saídas dele."},
+        {"texto": "Pelos lances de peão", "retorno": "Lances de peão raramente forçam alguma coisa. Comece pelos xeques, que obrigam o adversário a responder."},
+        {"texto": "Pelos lances do meu rei", "retorno": "O rei só entra em cena nos finais. Comece pelos xeques, que obrigam o adversário a responder."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Fim do módulo",
+      "texto": "Você concluiu os **xeque-mates essenciais**: corredor, dama e rei, torre e rei, mate pastor, apoiado, abafado e escada.\n\nPara treinar mais, volte ao menu e abra **Puzzles → Por tema**: lá há milhares de exercícios de **Mate em 1**, **Mate em 2** e **Mate do corredor**.\n\nOs próximos módulos (táticas, aberturas, finais e estratégia) ainda estão sendo preparados."
+    }
+  ]
+}

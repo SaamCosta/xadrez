@@ -1,0 +1,28 @@
+{
+  "modulos": [
+    {
+      "id": "fundamentos",
+      "titulo": "Fundamentos",
+      "descricao": "O valor das peças, ataque e defesa, trocas e xeque: a base de tudo o que vem depois.",
+      "licoes": [
+        "m1-valor-das-pecas",
+        "m1-ataque-e-defesa",
+        "m1-peca-pendurada",
+        "m1-trocas",
+        "m1-xeque"
+      ]
+    },
+    {
+      "id": "mates",
+      "titulo": "Xeque-mates essenciais",
+      "descricao": "Os mates que todo jogador precisa saber dar e saber evitar.",
+      "licoes": [
+        "m2-mate-do-corredor",
+        "m2-mate-dama-e-rei",
+        "m2-mate-torre-e-rei",
+        "m2-mate-pastor",
+        "m2-mates-em-1-e-2"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "m1-valor-das-pecas",
+  "titulo": "O valor das peças",
+  "resumo": "Quantos pontos vale cada peça e como usar isso para decidir uma captura.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Quanto vale cada peça",
+      "fen": "7k/8/8/8/PNBRQ3/8/8/4K3 w - - 0 1",
+      "destaques": ["a4", "b4", "c4", "d4", "e4"],
+      "texto": "Para decidir se uma captura vale a pena, os jogadores dão **pontos** a cada peça:\n\n**Peão = 1** · **Cavalo = 3** · **Bispo = 3** · **Torre = 5** · **Dama = 9**\n\nO **rei** não tem preço: se ele cair, a partida acaba.\n\nNo tabuleiro, da esquerda para a direita: peão, cavalo, bispo, torre e dama."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Para que servem os pontos",
+      "texto": "Os pontos respondem à pergunta mais comum do xadrez: **vale a pena capturar?**\n\nSe você entrega um cavalo (3) e leva uma torre (5), saiu ganhando 2 pontos. Se entrega a dama (9) e leva uma torre (5), saiu perdendo 4.\n\nQuem tem mais pontos no tabuleiro costuma ganhar a partida. É isso que se quer dizer com \"estar com uma peça a mais\"."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "1nb1k3/8/8/8/8/8/8/R3K3 w - - 0 1",
+      "pergunta": "O que vale mais: a torre branca ou o bispo e o cavalo pretos juntos?",
+      "opcoes": [
+        {"texto": "A torre", "retorno": "A torre vale 5. O bispo (3) e o cavalo (3) somam 6: juntos valem um pouco mais."},
+        {"texto": "O bispo e o cavalo juntos", "certa": true, "retorno": "Isso: 3 + 3 = 6, contra 5 da torre."},
+        {"texto": "Valem a mesma coisa", "retorno": "Quase! A torre vale 5 e as duas peças menores somam 6."}
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "fen": "3q2k1/5pp1/4b3/8/8/8/5PPP/RR4K1 w - - 0 1",
+      "pergunta": "Conte os pontos de cada lado, sem os reis. Quem tem mais material?",
+      "opcoes": [
+        {"texto": "As brancas", "retorno": "Brancas: duas torres (10) e três peões (3) = 13. Pretas: dama (9), bispo (3) e dois peões (2) = 14."},
+        {"texto": "As pretas", "certa": true, "retorno": "Isso. Pretas: 9 + 3 + 2 = 14. Brancas: 5 + 5 + 3 = 13."},
+        {"texto": "Está igual", "retorno": "Por pouco: as brancas têm 13 pontos (duas torres e três peões) e as pretas, 14 (dama, bispo e dois peões)."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "5rk1/r4ppp/p7/1p6/3Q3n/7P/PP3PP1/6K1 w - - 0 1",
+      "pergunta": "Sua dama pode capturar duas peças pretas que estão sem defesa. Capture a que vale mais.",
+      "respostas": ["Qxa7"],
+      "erros_comuns": [
+        {"lance": "Qxh4", "retorno": "O cavalo vale 3 pontos, mas a torre de a7 vale 5. Entre duas capturas seguras, fique com a mais valiosa."}
+      ],
+      "dica": "Compare: um cavalo vale 3 e uma torre vale 5.",
+      "acerto": "Isso! A torre (5) vale mais que o cavalo (3)."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "6k1/pp2qp1p/7r/5N2/8/8/P4PPP/3R2K1 w - - 0 1",
+      "pergunta": "Seu cavalo ataca duas peças ao mesmo tempo. Qual você captura?",
+      "respostas": ["Nxe7+"],
+      "erros_comuns": [
+        {"lance": "Nxh6+", "retorno": "A torre vale 5, mas a dama vale 9. Olhe de novo para onde o cavalo pode saltar."}
+      ],
+      "dica": "A peça mais valiosa do tabuleiro, depois do rei, é a dama.",
+      "acerto": "A dama (9) é a peça mais valiosa. Um cavalo atacando duas peças de uma vez se chama **garfo**: ele volta no módulo de táticas."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "r1n1k3/8/8/8/8/8/8/3QK3 w - - 0 1",
+      "pergunta": "O adversário oferece uma troca: você entrega a dama e recebe uma torre e um cavalo. Em pontos, quem sai ganhando?",
+      "opcoes": [
+        {"texto": "Eu: recebo duas peças por uma", "retorno": "São duas peças, mas some os pontos: torre (5) + cavalo (3) = 8, e a dama vale 9."},
+        {"texto": "O adversário: a dama vale 9 e eu recebo 8", "certa": true, "retorno": "Isso. A diferença é pequena, 1 ponto, mas é dele. Na dúvida, some os pontos."},
+        {"texto": "Ninguém: é uma troca igual", "retorno": "Quase: torre (5) + cavalo (3) = 8, e a dama vale 9. Você perderia 1 ponto."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Peão 1 · Cavalo 3 · Bispo 3 · Torre 5 · Dama 9.**\n\nAntes de capturar, some: **o que eu ganho** e **o que eu perco**?\n\nOs pontos são um guia, não uma lei: um xeque-mate vale mais que qualquer peça. Mas, para quem está voltando a jogar, seguir os pontos já evita a maioria dos erros."
+    }
+  ]
+}

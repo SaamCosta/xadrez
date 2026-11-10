@@ -1,0 +1,104 @@
+{
+  "id": "m1-ataque-e-defesa",
+  "titulo": "Ataque e defesa",
+  "resumo": "O que é atacar, o que é defender e como contar atacantes e defensores.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Atacar",
+      "fen": "rnbqkb1r/pppppppp/5n2/6B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2",
+      "setas": [["g5", "f6", "vermelho"]],
+      "texto": "Uma peça **ataca** outra quando pode capturá-la no próximo lance.\n\nAqui o bispo branco de g5 ataca o cavalo preto de f6 (seta vermelha)."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Defender",
+      "fen": "rnbqkb1r/pppppppp/5n2/6B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2",
+      "setas": [["g5", "f6", "vermelho"], ["e7", "f6"], ["g7", "f6"]],
+      "texto": "Uma peça está **defendida** quando, se for capturada, você pode capturar de volta (recapturar).\n\nO cavalo de f6 está defendido por dois peões (setas verdes). Se o bispo capturar o cavalo, um peão captura o bispo: bispo (3) por cavalo (3), uma troca igual.\n\nPor isso as pretas não precisam se preocupar com esse ataque."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "orientacao": "pretas",
+      "pergunta": "Você joga com as pretas. As brancas acabaram de levar o cavalo para f3. Qual peça sua ficou atacada?",
+      "opcoes": [
+        {"texto": "O peão de e5", "certa": true, "retorno": "Isso: o cavalo de f3 pode capturar em e5. E o peão ainda não tem nenhum defensor."},
+        {"texto": "O peão de d7", "retorno": "Nenhuma peça branca chega a d7. Olhe os saltos do cavalo de f3."},
+        {"texto": "Nenhuma", "retorno": "Olhe os saltos do cavalo de f3: um deles cai em e5."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "conceitual": true,
+      "pergunta": "Seu peão de e5 está atacado e sem defesa. Defenda-o.",
+      "respostas": ["Nc6", "d6"],
+      "erros_comuns": [
+        {"lance": "Nf6", "retorno": "Esse lance também se joga: em vez de defender, você contra-ataca o peão de e4. Mas o pedido aqui é defender o peão de e5."},
+        {"lances": ["Qe7", "Qf6"], "retorno": "Defende, mas a dama sai cedo demais e atrapalha as outras peças. Defenda com uma peça menor ou com um peão."},
+        {"lance": "Bd6", "retorno": "Defende, mas o bispo fica na frente do peão de d7 e trava o seu jogo. Há defesas melhores."},
+        {"lance": "f6", "retorno": "Defende, mas abre um caminho até o seu rei. É um erro conhecido: prefira o cavalo ou o peão da coluna d."}
+      ],
+      "retorno_errado": "Esse lance não defende o peão de e5: o cavalo branco pode capturá-lo de graça. Qual peça sua pode dar apoio à casa e5?",
+      "dica": "Um cavalo ou um peão pode dar apoio à casa e5.",
+      "acerto": "Defendido! Se o cavalo capturar em e5, você captura de volta. O mais jogado é Cc6, que ainda desenvolve uma peça; d6 também serve."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Quatro respostas a um ataque",
+      "fen": "r4rk1/pp3p1p/5bp1/8/3N4/5Q1P/PP3PP1/6K1 w - - 0 1",
+      "setas": [["f6", "d4", "vermelho"]],
+      "texto": "Quando uma peça sua é atacada, você tem quatro saídas:\n\n1. **Capturar** quem ataca.\n2. **Mover** a peça atacada para uma casa segura.\n3. **Defender** a peça, para poder recapturar.\n4. **Bloquear** o ataque, pondo outra peça no meio.\n\nOlhe sempre primeiro para a número 1: às vezes quem ataca é que está sem defesa."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r4rk1/pp3p1p/5bp1/8/3N4/5Q1P/PP3PP1/6K1 w - - 0 1",
+      "setas": [["f6", "d4", "vermelho"]],
+      "pergunta": "O bispo preto ataca o seu cavalo de d4, que está sem defesa. Qual é a melhor resposta?",
+      "respostas": ["Qxf6"],
+      "retorno_errado": "Há algo melhor. Olhe para o bispo que ataca: alguma peça preta o defende?",
+      "dica": "Antes de fugir, confira se dá para capturar o atacante.",
+      "acerto": "Capturar o atacante resolve tudo de uma vez: o bispo estava sem defesa e você ganhou 3 pontos."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Contar atacantes e defensores",
+      "fen": "r5k1/ppp2ppp/2n5/4p3/8/5N2/PPP2PPP/4R1K1 w - - 0 1",
+      "setas": [["f3", "e5", "vermelho"], ["e1", "e5", "vermelho"], ["c6", "e5"]],
+      "texto": "Muitas vezes a peça atacada está defendida. Então **conte**:\n\n- quantas peças suas **atacam** o alvo;\n- quantas peças dele o **defendem**.\n\nCom **mais atacantes que defensores**, o alvo cai.\n\nAqui o peão de e5 é atacado pelo cavalo e pela torre (2) e defendido só pelo cavalo de c6 (1)."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r5k1/ppp2ppp/2n5/4p3/8/5N2/PPP2PPP/4R1K1 w - - 0 1",
+      "pergunta": "Dois atacantes contra um defensor: ganhe o peão de e5. Com qual peça você captura primeiro?",
+      "respostas": ["Nxe5"],
+      "erros_comuns": [
+        {"lance": "Rxe5", "retorno": "A conta dá errado: depois de Cxe5 e Cxe5 você trocou uma torre (5) por um cavalo e um peão (4). Comece sempre pela peça de **menor valor**."}
+      ],
+      "dica": "Capture primeiro com a peça que vale menos.",
+      "continuacao": [
+        {
+          "adversario": "Nxe5",
+          "pergunta": "O cavalo preto recapturou. Complete a conta.",
+          "respostas": ["Rxe5"],
+          "acerto": "Pronto: os cavalos foram trocados e você ficou com um peão a mais. Dois atacantes venceram um defensor."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "fen": "r5k1/ppp2ppp/2np4/4p3/8/5N2/PPP2PPP/4R1K1 w - - 0 1",
+      "pergunta": "Agora o peão de e5 tem dois defensores (o cavalo e o peão de d6) contra os mesmos dois atacantes. Vale a pena capturar?",
+      "opcoes": [
+        {"texto": "Sim: continuam sendo dois atacantes", "retorno": "Com 2 contra 2, quem captura primeiro perde: Cxe5, Cxe5, Txe5, dxe5 e você entregou cavalo e torre (8 pontos) por cavalo e peão (4)."},
+        {"texto": "Não: com o mesmo número de atacantes e defensores, o alvo está seguro", "certa": true, "retorno": "Isso. Para ganhar o alvo é preciso ter **mais** atacantes do que ele tem defensores."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Atacar** é poder capturar no próximo lance. **Defender** é poder recapturar.\n\nPeça sua atacada? Quatro saídas: **capturar** quem ataca, **mover**, **defender** ou **bloquear**.\n\nAlvo defendido? **Conte**: só cai se houver mais atacantes que defensores. E capture primeiro com a peça de menor valor."
+    }
+  ]
+}

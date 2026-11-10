@@ -1,0 +1,94 @@
+{
+  "id": "m2-mate-dama-e-rei",
+  "titulo": "Mate com dama e rei",
+  "resumo": "O final mais importante: dar mate com a dama sem afogar o rei adversário.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O plano",
+      "fen": "8/8/4k3/8/8/8/1Q6/1K6 w - - 0 1",
+      "texto": "Rei e dama contra rei sozinho é o final mais importante de todos: toda vez que você promover um peão, vai precisar dele.\n\nA dama sozinha **não consegue** dar mate. Ela precisa da ajuda do próprio rei. O plano tem três partes:\n\n1. Com a dama, empurrar o rei adversário para a **borda** do tabuleiro.\n2. Trazer o **seu rei** para perto.\n3. Dar o mate.\n\nE um cuidado o tempo todo: não **afogar** o rei adversário."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Parte 1: empurrar para a borda",
+      "fen": "8/5k2/2Q5/8/8/8/8/K7 w - - 0 1",
+      "texto": "O truque é pôr a dama a **um salto de cavalo** do rei adversário e depois imitar cada movimento dele. Assim ela vai fechando a \"caixa\" sem precisar dar nenhum xeque.",
+      "lances": [
+        {"lance": "Qd6", "comentario": "A dama fica a um salto de cavalo do rei (de d6, um cavalo atacaria f7). Ele já não pode descer para a 6ª fileira."},
+        {"lance": "Kg7", "comentario": "O rei anda uma casa para a direita..."},
+        {"lance": "Qe6", "comentario": "...e a dama também. De novo a um salto de cavalo."},
+        {"lance": "Kh7", "comentario": "O rei continua fugindo."},
+        {"lance": "Qf6", "comentario": "A dama acompanha. A caixa encolheu."},
+        {"lance": "Kg8", "comentario": "Só restou a última fileira."},
+        {"lance": "Qe7", "comentario": "Agora o rei preto está preso na borda: só tem as casas g8 e h8."},
+        {"lance": "Kh8", "comentario": "**Pare aqui!** O rei preto só tem g8 e h8. Se a dama chegar mais perto (Df7), ele fica sem nenhum lance e sem estar em xeque: afogamento, empate. A dama já fez o trabalho dela.", "destaques": [["g8", "amarelo"], ["h8", "amarelo"]]}
+      ]
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Partes 2 e 3: trazer o rei e dar o mate",
+      "fen": "7k/4Q3/8/8/3K4/8/8/8 w - - 0 1",
+      "texto": "Com o rei adversário preso na borda, a dama fica parada e o **seu rei** se aproxima.",
+      "lances": [
+        {"lance": "Ke5", "comentario": "O rei branco caminha em direção ao canto."},
+        {"lance": "Kg8", "comentario": "O rei preto só pode ir e voltar entre g8 e h8."},
+        {"lance": "Kf6", "comentario": "O rei chegou. Agora ele protege a casa g7.", "destaques": ["g7"]},
+        {"lance": "Kh8", "comentario": "Único lance das pretas."},
+        {"lance": "Qg7#", "comentario": "Xeque-mate! A dama encosta no rei adversário, protegida pelo seu rei. Ele não pode capturá-la nem fugir.", "setas": [["f6", "g7"]]}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "6k1/8/6K1/8/8/8/8/Q7 w - - 0 1",
+      "pergunta": "O rei preto está na borda e o seu rei já chegou. Dê o xeque-mate.",
+      "respostas": ["Qg7#"],
+      "dica": "A dama pode encostar no rei preto, numa casa protegida pelo seu rei.",
+      "acerto": "Mate! Aqui havia dois: Dg7 (a dama colada no rei, protegida pelo seu rei) e Da8 (xeque de longe, com o seu rei tirando as casas de fuga)."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "O perigo: afogamento",
+      "fen": "7k/5Q2/8/8/8/8/8/K7 b - - 0 1",
+      "pergunta": "É a vez das pretas. O rei preto não está em xeque, mas olhe as casas em volta dele. O que aconteceu?",
+      "opcoes": [
+        {"texto": "Xeque-mate: as brancas venceram", "retorno": "Para ser mate, o rei precisa estar em xeque. Aqui ele não está: só não tem para onde ir."},
+        {"texto": "Afogamento: a partida empatou", "certa": true, "retorno": "Isso. As pretas não têm nenhum lance permitido e não estão em xeque: é empate, mesmo com uma dama a menos. É o erro mais triste deste final."},
+        {"texto": "Nada: as pretas jogam Rg8", "retorno": "A casa g8 está atacada pela dama de f7. O rei não tem nenhum lance."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "7k/4Q3/8/5K2/8/8/8/8 w - - 0 1",
+      "pergunta": "O rei preto só tem g8 e h8. Dê mate em 2 lances, sem afogar.",
+      "respostas": ["Kg6", "Kf6"],
+      "erros_comuns": [
+        {"lance": "Qf7", "retorno": "Afogou! O rei preto ficou sem lances e não está em xeque: empate. A dama já estava no lugar certo; quem precisa chegar é o rei."}
+      ],
+      "retorno_errado": "Esse lance não leva ao mate em 2. A dama já está no lugar certo: qual peça ainda precisa chegar perto?",
+      "dica": "A dama fica onde está. Qual peça ainda precisa chegar perto?",
+      "continuacao": [
+        {
+          "adversario": "Kg8",
+          "pergunta": "O rei preto foi para g8. Agora o mate.",
+          "respostas": ["Qg7#"],
+          "acerto": "O rei chegou e a dama deu o mate. Sem pressa e sem afogar."
+        }
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Agora você",
+      "fen": "8/5k2/3Q4/8/3K4/8/8/8 w - - 0 1",
+      "objetivo": {"tipo": "mate", "lances": 15},
+      "texto": "Sua vez de fazer tudo sozinho. O rei preto já está perto da borda. Dê xeque-mate em até **15 lances**. O computador vai se defender o melhor que puder.\n\nLembre: dama a um salto de cavalo, depois traga o rei, e cuidado com o afogamento.",
+      "dica": "Não dê xeques à toa: cada xeque deixa o rei escapar da borda. Prenda-o com a dama e aproxime o seu rei.",
+      "acerto": "Este mate você vai usar a vida inteira."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Dama e rei contra rei:**\n\n1. Dama a **um salto de cavalo** do rei adversário, imitando os movimentos dele, até a borda.\n2. Quando ele só tiver duas casas, **pare a dama** e traga o seu rei.\n3. Mate com a dama colada no rei, protegida pelo seu.\n\nAntes de cada lance: **o rei dele ainda tem uma casa?** Se não tiver e não for xeque, é afogamento."
+    }
+  ]
+}

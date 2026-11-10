@@ -1,0 +1,72 @@
+{
+  "id": "m1-trocas",
+  "titulo": "Trocas boas e ruins",
+  "resumo": "Quando trocar peças vale a pena, e com qual peça capturar primeiro.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O que é uma troca",
+      "texto": "Uma **troca** acontece quando você captura uma peça e o adversário captura de volta.\n\n- **Troca igual:** as peças valem o mesmo (cavalo por bispo, torre por torre).\n- **Troca boa:** você recebe mais do que entrega (um cavalo por uma torre).\n- **Troca ruim:** você entrega mais do que recebe (a dama por uma torre).\n\nAntes de trocar, faça a conta com os pontos: peão 1, cavalo 3, bispo 3, torre 5, dama 9."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Uma troca igual",
+      "fen": "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+      "setas": [["a6", "b5", "vermelho"]],
+      "texto": "Veja uma troca comum logo na abertura. O peão preto de a6 acabou de atacar o bispo.",
+      "lances": [
+        {"lance": "Bxc6", "comentario": "O bispo (3) captura o cavalo (3)."},
+        {"lance": "dxc6", "comentario": "O peão captura de volta. Cada lado perdeu 3 pontos: **troca igual**. Ninguém ganhou material."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r2q1rk1/p1p1bppp/1p1p1n2/8/3P4/2N3P1/PPP1PPBP/R2Q1RK1 w - - 0 1",
+      "pergunta": "Seu bispo de g2 enxerga longe. Encontre uma troca boa para as brancas.",
+      "respostas": ["Bxa8"],
+      "dica": "Siga a diagonal do bispo de g2 até o fim.",
+      "acerto": "Bispo (3) por torre (5): mesmo com a dama recapturando, você ganhou 2 pontos. Trocar uma peça menor por uma torre se chama **ganhar a qualidade**."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r5k1/pp3ppp/4p3/3b4/8/2N4P/PP3PP1/3R2K1 w - - 0 1",
+      "pergunta": "O bispo de d5 é atacado pelo seu cavalo e pela sua torre, e defendido só pelo peão de e6. Com qual peça você captura primeiro?",
+      "respostas": ["Nxd5"],
+      "erros_comuns": [
+        {"lance": "Rxd5", "retorno": "Depois de exd5 e Cxd5 você entregou uma torre (5) e recebeu um bispo e um peão (4): saiu perdendo. Quando duas peças podem capturar, comece pela de **menor valor**."}
+      ],
+      "dica": "Quando duas peças podem capturar, comece pela que vale menos.",
+      "acerto": "Isso. Se as pretas recapturarem com exd5, a torre captura o peão (Txd5): você entregou um cavalo (3) e recebeu um bispo e um peão (4). A ordem das capturas fez a diferença."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Na frente, simplifique",
+      "texto": "Quando você está **com material a mais**, trocar peças é bom para você: com menos peças no tabuleiro, o adversário tem menos chances de complicar, e a sua vantagem pesa mais.\n\nQuando está **com material a menos**, é o contrário: evite as trocas e procure complicar.\n\nRegra prática: **na frente, simplifique**."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "5rk1/ppp2ppp/4q3/8/8/8/PPP1QPPP/R3R1K1 w - - 0 1",
+      "conceitual": true,
+      "pergunta": "Você tem uma torre a mais. Simplifique: troque as damas.",
+      "respostas": ["Qxe6"],
+      "retorno_errado": "Esse lance mantém as damas no tabuleiro. Com uma torre a mais, trocar as damas deixa a vitória mais simples.",
+      "dica": "Sua dama pode capturar a dama preta.",
+      "acerto": "Sem as damas, sobram suas duas torres contra uma, e o adversário quase não tem como criar perigo."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "1r4k1/pp3ppp/8/8/8/1Q6/PP3PPP/6K1 w - - 0 1",
+      "setas": [["b3", "b7", "amarelo"]],
+      "pergunta": "Sua dama pode capturar o peão de b7. É uma boa ideia?",
+      "opcoes": [
+        {"texto": "Sim: é um peão de graça", "retorno": "O peão está defendido pela torre de b8: depois de Txb7 você teria dado a dama (9) por um peão (1)."},
+        {"texto": "Não: o peão está defendido pela torre", "certa": true, "retorno": "Isso. Dama por peão é a pior troca possível. Antes de capturar, confira sempre quem defende o alvo."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "Antes de trocar, **faça a conta**: o que eu entrego e o que eu recebo?\n\n- Quando duas peças podem capturar, comece pela de **menor valor**.\n- Peça menor por torre = **ganhar a qualidade**.\n- **Na frente, simplifique.** Atrás, evite trocas."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "m2-mate-torre-e-rei",
+  "titulo": "Mate com torre e rei",
+  "resumo": "O muro da torre, os reis de frente um para o outro e o lance de espera.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "A ideia",
+      "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+      "texto": "Com torre e rei também se dá mate, mas dá mais trabalho: a torre precisa **muito** da ajuda do rei.\n\n1. A torre faz um **muro**: o rei adversário não atravessa a fileira (ou a coluna) dela.\n2. O seu rei se põe **de frente** para o rei adversário.\n3. Nessa hora a torre dá xeque, e o rei adversário tem de recuar.\n\nRepetindo isso, ele chega à borda. E na borda, o xeque é mate."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "O desenho final",
+      "fen": "6k1/8/6K1/8/8/8/8/R7 w - - 0 1",
+      "texto": "Primeiro, aonde queremos chegar. O rei preto está na borda e os dois reis estão **de frente um para o outro**, com uma casa no meio.",
+      "lances": [
+        {
+          "lance": "Ra8#",
+          "comentario": "Xeque-mate! A torre ataca toda a última fileira e o rei branco tira as três casas de fuga: f7, g7 e h7.",
+          "destaques": [["f7", "vermelho"], ["g7", "vermelho"], ["h7", "vermelho"]]
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "1k6/8/1K6/8/8/8/8/7R w - - 0 1",
+      "pergunta": "Os reis estão de frente e o rei preto está na borda. Dê o mate.",
+      "respostas": ["Rh8#"],
+      "dica": "A torre dá xeque na fileira do rei preto.",
+      "acerto": "Reis de frente, rei adversário na borda, xeque de torre: mate."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "O lance de espera",
+      "fen": "1k6/7R/2K5/8/8/8/8/8 w - - 0 1",
+      "texto": "E quando os reis **não** estão de frente? Se o rei branco for para b6, o rei preto escapa para o outro lado (c8).\n\nA solução é um **lance de espera**: mexer a torre sem desmanchar o muro, só para passar a vez.",
+      "lances": [
+        {"lance": "Rg7", "comentario": "A torre anda uma casa e continua fechando a 7ª fileira. Agora são as pretas que têm de jogar."},
+        {"lance": "Ka8", "comentario": "Se o rei fosse para c8, ficaria de frente para o rei branco, e Tg8 seria mate. Então ele vai para o canto."},
+        {"lance": "Kb6", "comentario": "O rei branco se aproxima."},
+        {"lance": "Kb8", "comentario": "Único lance: o rei preto é obrigado a ficar de frente."},
+        {"lance": "Rg8#", "comentario": "Reis de frente, rei preto na borda: xeque-mate."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "6k1/R7/5K2/8/8/8/8/8 w - - 0 1",
+      "conceitual": true,
+      "pergunta": "A mesma ideia, do outro lado. Se o seu rei for para g6, o rei preto foge para f8. Faça um lance de espera com a torre, sem sair da 7ª fileira.",
+      "respostas": ["Rb7", "Rc7", "Rd7"],
+      "erros_comuns": [
+        {"lance": "Kg6", "retorno": "O rei preto escapa para f8 e você precisa recomeçar a perseguição. Passe a vez com a torre."},
+        {"lance": "Ra8+", "retorno": "Esse xeque tira o rei preto da borda: ele sobe para h7. Não dê xeque antes da hora; passe a vez com a torre."},
+        {"lances": ["Re7", "Rf7"], "retorno": "Perto demais do rei preto: o mate demora mais. Faça o lance de espera longe dele."},
+        {"lances": ["Ra1", "Ra2", "Ra3", "Ra4", "Ra5", "Ra6"], "retorno": "A torre saiu da 7ª fileira e desmanchou o muro: o rei preto pode subir para h7. Faça o lance de espera **sem sair da 7ª fileira**."}
+      ],
+      "retorno_errado": "Esse não é um lance de espera. Ande com a torre pela 7ª fileira, longe do rei preto.",
+      "dica": "Ande com a torre uma ou duas casas para o lado, na mesma fileira.",
+      "continuacao": [
+        {
+          "adversario": "Kh8",
+          "pergunta": "O rei preto foi para o canto. Aproxime o seu rei.",
+          "respostas": ["Kg6"],
+          "retorno_errado": "Leve o rei para g6: de lá ele tira as casas g7 e h7 do rei preto.",
+          "dica": "O seu rei vai para a casa g6."
+        },
+        {
+          "adversario": "Kg8",
+          "pergunta": "Os reis estão de frente. Mate!",
+          "respostas": ["Rb8#"],
+          "acerto": "O lance de espera obrigou o rei preto a ficar de frente para o seu. É a manobra mais importante deste final."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Aqui também existe afogamento",
+      "fen": "k7/8/K7/8/8/8/8/1R6 b - - 0 1",
+      "pergunta": "É a vez das pretas. É xeque-mate?",
+      "opcoes": [
+        {"texto": "Sim", "retorno": "O rei preto não está em xeque: a torre ataca a coluna b, não a casa a8."},
+        {"texto": "Não: é afogamento, empate", "certa": true, "retorno": "Isso. O rei preto não está em xeque e não tem lance: a7 e b7 estão atacadas pelo rei branco, e b8 pela torre. O certo era dar o xeque na última fileira, com a torre longe."},
+        {"texto": "Não: as pretas jogam Rb8", "retorno": "A casa b8 está atacada pela torre. O rei preto não tem nenhum lance."}
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Agora você",
+      "fen": "3k4/7R/4K3/8/8/8/8/8 w - - 0 1",
+      "objetivo": {"tipo": "mate", "lances": 12},
+      "texto": "O muro já está feito na 7ª fileira e o rei preto está na borda. Dê xeque-mate em até **12 lances**.\n\nLembre: reis de frente + xeque na borda = mate. Se os reis não estiverem de frente, persiga o rei preto com o seu ou passe a vez com a torre.",
+      "dica": "Não tire a torre da 7ª fileira (só no lance do mate). Leve o seu rei para ficar de frente para o rei preto.",
+      "acerto": "Este final exige paciência, e você teve."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Torre e rei contra rei:**\n\n1. A torre faz o **muro**.\n2. O seu rei busca ficar **de frente** para o rei adversário.\n3. Reis de frente e a vez é sua: **xeque** (na borda, é mate).\n4. O rei dele foge de ficar de frente? Faça um **lance de espera** com a torre.\n\nÉ mais demorado que com a dama, mas o caminho é sempre o mesmo."
+    }
+  ]
+}

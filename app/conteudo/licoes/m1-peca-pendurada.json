@@ -1,0 +1,84 @@
+{
+  "id": "m1-peca-pendurada",
+  "titulo": "Peça pendurada",
+  "resumo": "Peça sem defesa é peça perdida: como achar as do adversário e não deixar as suas.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O que é uma peça pendurada",
+      "fen": "3q1rk1/ppp2ppp/3p4/4p2n/4P3/3P4/PPP1BPPP/3Q1RK1 w - - 0 1",
+      "setas": [["e2", "h5", "vermelho"]],
+      "destaques": [["h5", "vermelho"]],
+      "texto": "Uma peça **pendurada** é uma peça que pode ser capturada **de graça**: está atacada e ninguém a defende.\n\nDeixar peça pendurada é o erro mais comum de quem está começando. E capturar as do adversário é a forma mais fácil de ganhar material.\n\nAqui o cavalo preto de h5 está pendurado: o bispo de e2 o ataca e nenhuma peça preta o defende."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "3q1rk1/ppp2ppp/3p4/4p2n/4P3/3P4/PPP1BPPP/3Q1RK1 w - - 0 1",
+      "pergunta": "Capture a peça pendurada.",
+      "respostas": ["Bxh5"],
+      "dica": "O cavalo de h5 não tem nenhum defensor.",
+      "acerto": "Um cavalo de graça: 3 pontos a mais sem dar nada em troca."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r5k1/ppp2ppp/3n4/8/8/b2Q3P/P1P2PP1/6K1 w - - 0 1",
+      "pergunta": "Sua dama pode capturar o cavalo de d6, o bispo de a3 ou o peão de h7. Só uma dessas capturas é de graça. Qual?",
+      "respostas": ["Qxa3"],
+      "erros_comuns": [
+        {"lance": "Qxd6", "retorno": "O cavalo está defendido pelo peão de c7: depois de cxd6 você teria dado a dama (9) por um cavalo (3)."},
+        {"lance": "Qxh7+", "retorno": "O peão está defendido pelo rei: depois de Rxh7 você teria dado a dama (9) por um peão (1)."}
+      ],
+      "dica": "Para cada alvo, pergunte: se eu capturar, alguma peça dele captura de volta?",
+      "acerto": "O bispo de a3 não tinha nenhum defensor. Os outros dois alvos estavam defendidos: capturá-los custaria a dama."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Duas perguntas antes de cada lance",
+      "texto": "Antes de mexer uma peça, faça sempre duas perguntas:\n\n1. **Alguma peça dele está pendurada?** Se estiver, capture.\n2. **Depois do meu lance, alguma peça minha fica pendurada?** Se ficar, escolha outro lance.\n\nParece simples, e é. Quem faz essas duas perguntas em todo lance já joga melhor que a maioria dos iniciantes."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "3r1rk1/pbp2ppp/1p3n2/8/8/2N3P1/PPP2PBP/R3R1K1 w - - 0 1",
+      "pergunta": "Primeira pergunta: qual peça preta está pendurada?",
+      "opcoes": [
+        {"texto": "A torre de d8", "retorno": "Nenhuma peça branca ataca a torre de d8, e a outra torre ainda a defende."},
+        {"texto": "O cavalo de f6", "retorno": "Nenhuma peça branca ataca o cavalo, e o peão de g7 ainda o defende."},
+        {"texto": "O bispo de b7", "certa": true, "retorno": "Isso: o bispo branco de g2 o ataca pela diagonal longa, e nenhuma peça preta o defende."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "3r1rk1/pbp2ppp/1p3n2/8/8/2N3P1/PPP2PBP/R3R1K1 w - - 0 1",
+      "pergunta": "Então capture!",
+      "respostas": ["Bxb7"],
+      "dica": "Siga a diagonal do bispo de g2.",
+      "acerto": "Mais 3 pontos. Um bispo de longe enxerga o tabuleiro inteiro: vale conferir as diagonais."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "3q1rk1/ppppbppp/1n6/4p3/4P2B/3P1N2/PPP2PPP/3Q1RK1 w - - 0 1",
+      "setas": [["f3", "e5", "amarelo"]],
+      "pergunta": "Segunda pergunta. O peão de e5 está sem defesa, e o seu cavalo pode capturá-lo (Cxe5). O que acontece se você fizer isso?",
+      "opcoes": [
+        {"texto": "Ganho um peão de graça", "retorno": "Olhe o que o cavalo de f3 estava fazendo: ele defendia o bispo de h4. Quando o cavalo sai, o bispo preto captura: Bxh4."},
+        {"texto": "Meu bispo de h4 fica pendurado e é capturado", "certa": true, "retorno": "Isso: o cavalo de f3 era o único defensor do bispo de h4. Você ganharia um peão (1) e perderia um bispo (3). É a segunda pergunta: o que fica pendurado depois do meu lance?"},
+        {"texto": "O cavalo é capturado em e5", "retorno": "Nenhuma peça preta ataca e5. O problema está em outro lugar: o que o cavalo deixou de defender quando saiu de f3?"}
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Na prática",
+      "fen": "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 6",
+      "objetivo": {"tipo": "nao_perder", "lances": 6},
+      "adversario": 4,
+      "texto": "Agora contra o computador. Jogue **6 lances** sem perder material. Ele vai capturar tudo o que você deixar pendurado.\n\nAntes de cada lance: alguma peça minha fica sem defesa?",
+      "dica": "Lances calmos funcionam bem: fazer o roque, avançar uma casa um peão da ponta, levar uma peça para uma casa defendida.",
+      "acerto": "É esse hábito que ganha partidas."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Peça pendurada** = atacada e sem defesa = perdida.\n\nEm todo lance:\n\n1. Alguma peça **dele** está pendurada?\n2. Depois do meu lance, alguma peça **minha** fica pendurada?\n\nCuidado com a peça que **defende** outra: quando ela sai do lugar, a outra pode ficar pendurada."
+    }
+  ]
+}

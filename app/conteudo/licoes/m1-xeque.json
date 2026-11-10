@@ -1,0 +1,94 @@
+{
+  "id": "m1-xeque",
+  "titulo": "Xeque e as três saídas",
+  "resumo": "Capturar, bloquear ou fugir: as únicas três formas de sair de um xeque.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O que é xeque",
+      "fen": "6k1/5ppp/8/8/8/6PP/5PB1/3Qr1K1 w - - 0 1",
+      "setas": [["e1", "g1", "vermelho"]],
+      "texto": "**Xeque** é um ataque ao rei. Quem está em xeque é obrigado a sair dele no mesmo lance: nenhum outro lance é permitido.\n\nAqui a torre preta acabou de dar xeque no rei branco."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "As três saídas",
+      "fen": "6k1/5ppp/8/8/8/6PP/5PB1/3Qr1K1 w - - 0 1",
+      "setas": [["d1", "e1"], ["g2", "f1", "azul"], ["g1", "h2", "amarelo"]],
+      "texto": "Só existem **três formas** de sair de um xeque:\n\n1. **Capturar** a peça que dá o xeque (seta verde).\n2. **Bloquear**: pôr uma peça entre o rei e quem ataca (seta azul).\n3. **Fugir** com o rei para uma casa que não esteja atacada (seta amarela).\n\nSe nenhuma das três for possível, é **xeque-mate**."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "6k1/5ppp/8/8/8/6PP/5PB1/3Qr1K1 w - - 0 1",
+      "pergunta": "Aqui as três saídas são possíveis. Qual é a melhor?",
+      "respostas": ["Qxe1"],
+      "erros_comuns": [
+        {"lance": "Bf1", "retorno": "Bloquear funciona, mas a torre estava sem defesa: capturá-la ganha 5 pontos."},
+        {"lance": "Kh2", "retorno": "Fugir funciona, mas a torre estava sem defesa: capturá-la ganha 5 pontos."}
+      ],
+      "dica": "A torre que dá o xeque está defendida por alguém?",
+      "acerto": "Quando dá para capturar de graça a peça que dá o xeque, essa quase sempre é a melhor saída."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Capturar",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/4p3/2B1P3/2P2N2/PP1P1bPP/RNBQK2R w KQkq - 0 5",
+      "setas": [["f2", "e1", "vermelho"]],
+      "pergunta": "O bispo preto capturou um peão em f2, dando xeque. Como você sai?",
+      "respostas": ["Kxf2"],
+      "erros_comuns": [
+        {"lances": ["Ke2", "Kf1"], "retorno": "Fugir sai do xeque, mas olhe o bispo: nenhuma peça preta o defende. O próprio rei pode capturá-lo!"}
+      ],
+      "dica": "O rei também captura.",
+      "acerto": "O rei também captura, desde que a peça não esteja defendida. As pretas entregaram um bispo (3) por um peão (1)."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Bloquear",
+      "fen": "rnbqk1nr/pppp1ppp/4p3/8/1bPP4/8/PP2PPPP/RNBQKBNR w KQkq - 1 3",
+      "setas": [["b4", "e1", "vermelho"]],
+      "pergunta": "O bispo dá xeque de longe. Você não consegue capturá-lo, e o rei não tem para onde fugir. Bloqueie o xeque.",
+      "respostas": ["Bd2", "Nc3", "Nd2"],
+      "erros_comuns": [
+        {"lance": "Qd2", "retorno": "A dama bloqueia, mas o bispo (3) a captura e você perde 9 pontos. Bloqueie com uma peça que valha menos."}
+      ],
+      "dica": "Ponha um bispo ou um cavalo na diagonal entre o bispo preto e o seu rei.",
+      "acerto": "Xeque bloqueado, e com uma peça menor, que ainda ficou defendida."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Fugir",
+      "fen": "r5k1/ppp2ppp/8/8/8/8/PPP1nPPP/R4RK1 w - - 0 1",
+      "setas": [["e2", "g1", "vermelho"]],
+      "pergunta": "Xeque de cavalo! O cavalo salta por cima das peças, então **não dá para bloquear**. E nenhuma peça sua captura o cavalo. O que resta?",
+      "respostas": ["Kh1"],
+      "dica": "Sobrou a terceira saída: o rei anda.",
+      "acerto": "Contra o xeque de cavalo só há duas saídas: capturar o cavalo ou fugir com o rei."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "De qual destas peças é impossível bloquear um xeque?",
+      "opcoes": [
+        {"texto": "Da torre", "retorno": "A torre ataca em linha reta: dá para pôr uma peça no caminho (a não ser que ela esteja colada no rei)."},
+        {"texto": "Do bispo", "retorno": "O bispo ataca pela diagonal: dá para pôr uma peça no caminho (a não ser que ele esteja colado no rei)."},
+        {"texto": "Do cavalo", "certa": true, "retorno": "Isso: o cavalo salta, não existe caminho para bloquear. Xeque de peão também não se bloqueia, porque o peão ataca colado no rei."}
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "fen": "3R2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "setas": [["d8", "g8", "vermelho"]],
+      "pergunta": "A torre branca dá xeque no rei preto. Qual das três saídas as pretas têm?",
+      "opcoes": [
+        {"texto": "Capturar a torre", "retorno": "Nenhuma peça preta alcança a torre de d8."},
+        {"texto": "Fugir com o rei", "retorno": "As casas f7, g7 e h7 estão ocupadas pelos próprios peões, e f8 e h8 continuam na linha da torre."},
+        {"texto": "Nenhuma: é xeque-mate", "certa": true, "retorno": "Isso. Sem capturar, sem bloquear e sem fugir, é xeque-mate. Este desenho é o **mate do corredor**, a primeira lição do próximo módulo."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "Em xeque, só três saídas: **capturar, bloquear ou fugir**.\n\n- Se a peça que dá o xeque está sem defesa, capture.\n- Xeque de cavalo não se bloqueia.\n- Sem nenhuma das três saídas, é **xeque-mate**.\n\nVocê concluiu os **Fundamentos**. No próximo módulo, os xeque-mates que todo jogador precisa conhecer."
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "m2-mate-pastor",
+  "titulo": "Mate pastor e a defesa",
+  "resumo": "O mate em quatro lances que pega todo iniciante, e como nunca mais cair nele.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O ponto fraco",
+      "destaques": [["f7", "vermelho"], ["f2", "amarelo"]],
+      "texto": "O **mate pastor** é o primeiro mate que todo mundo aprende, geralmente levando. Em quatro lances, dama e bispo atacam juntos a casa **f7**.\n\nPor que f7? No começo da partida, esse peão é defendido **só pelo rei**. É o ponto mais fraco das pretas (e f2 é o das brancas)."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "O mate pastor",
+      "texto": "Veja o mate completo.",
+      "lances": [
+        {"lance": "e4", "comentario": "As brancas abrem caminho para a dama e para o bispo."},
+        {"lance": "e5", "comentario": "As pretas respondem no centro."},
+        {"lance": "Bc4", "comentario": "O bispo mira f7.", "setas": [["c4", "f7", "vermelho"]]},
+        {"lance": "Nc6", "comentario": "Um lance normal: o cavalo se desenvolve e defende o peão de e5."},
+        {"lance": "Qh5", "comentario": "A dama também mira f7. Agora são dois atacantes contra um só defensor, o rei.", "setas": [["c4", "f7", "vermelho"], ["h5", "f7", "vermelho"]]},
+        {"lance": "Nf6", "comentario": "O erro! As pretas atacam a dama, mas não defendem f7.", "setas": [["c4", "f7", "vermelho"], ["h5", "f7", "vermelho"]]},
+        {"lance": "Qxf7#", "comentario": "Xeque-mate. O rei não pode capturar a dama, porque o bispo a protege, e não tem para onde fugir.", "setas": [["c4", "f7"]]}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+      "pergunta": "As pretas acabaram de jogar Cf6, ignorando a ameaça. Dê o mate.",
+      "respostas": ["Qxf7#"],
+      "dica": "Dama e bispo miram a mesma casa.",
+      "acerto": "Mate pastor. Agora vamos aprender a não levar."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "A defesa",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "orientacao": "pretas",
+      "setas": [["h5", "f7", "vermelho"], ["c4", "f7", "vermelho"]],
+      "texto": "Agora do lado das pretas. A dama branca saiu cedo e ameaça Dxf7, xeque-mate.\n\nA melhor defesa é **g6**: o peão fecha o caminho da dama até f7 e ainda a ataca, obrigando-a a recuar.\n\nSempre que a dama adversária sair cedo, pergunte: **o que ela está ameaçando?**"
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "setas": [["h5", "f7", "vermelho"], ["c4", "f7", "vermelho"]],
+      "pergunta": "Você joga com as pretas. Defenda-se do mate em f7.",
+      "respostas": ["g6", "Qe7", "Qf6", "Nh6"],
+      "erros_comuns": [
+        {"lance": "Nf6", "retorno": "É o erro da demonstração: Dxf7 é xeque-mate. Atacar a dama não adianta se ela dá mate antes."},
+        {"lance": "d6", "retorno": "O bispo de c8 ganhou caminho, mas f7 continua sem defesa: Dxf7 é xeque-mate."}
+      ],
+      "retorno_errado": "Esse lance não resolve a ameaça em f7. Defenda a casa f7 ou feche o caminho da dama.",
+      "dica": "Um peão pode fechar o caminho da dama e ainda atacá-la.",
+      "acerto": "Defendido! A defesa mais jogada é g6, que fecha o caminho da dama e ainda a ataca. De7, Df6 e Ch6 também protegem f7."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+      "conceitual": true,
+      "setas": [["f3", "f7", "vermelho"], ["c4", "f7", "vermelho"]],
+      "pergunta": "Depois de g6, a dama recuou para f3 e ameaça f7 de novo. Feche o caminho dela desenvolvendo um cavalo.",
+      "respostas": ["Nf6"],
+      "erros_comuns": [
+        {"lances": ["Qe7", "Qf6"], "retorno": "Também defende f7. Mas há um lance que defende e ainda desenvolve uma peça: o cavalo."}
+      ],
+      "retorno_errado": "Cuidado: a dama de f3 e o bispo de c4 miram f7. Ponha um cavalo no caminho da dama.",
+      "dica": "O cavalo de g8 pode ficar entre a dama e o peão de f7.",
+      "acerto": "O cavalo em f6 fecha a coluna e desenvolve uma peça. As pretas estão ótimas: a dama branca andou duas vezes e não conseguiu nada."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "orientacao": "pretas",
+      "pergunta": "Outra versão do mesmo truque: desta vez a dama foi direto para f3. O que as brancas ameaçam?",
+      "opcoes": [
+        {"texto": "Dxf7, xeque-mate", "certa": true, "retorno": "Isso: dama e bispo miram f7 de novo. Cf6 resolve, fechando o caminho da dama."},
+        {"texto": "Capturar o bispo de c5", "retorno": "Nenhuma peça branca ataca o bispo de c5. Olhe para onde a dama e o bispo brancos apontam."},
+        {"texto": "Nada: é só um lance de desenvolvimento", "retorno": "Dama e bispo miram a mesma casa, f7, defendida só pelo rei. Confira sempre para onde a dama adversária aponta."}
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Vale a pena tentar o mate pastor nas suas partidas?",
+      "opcoes": [
+        {"texto": "Sim: ganha rápido", "retorno": "Só contra quem não conhece a defesa. Depois de g6 e Cf6, a sua dama ficou exposta e você perdeu tempo, enquanto o adversário desenvolveu as peças."},
+        {"texto": "Não: contra quem sabe se defender, a dama sai cedo e vira alvo", "certa": true, "retorno": "Isso. Conhecer o mate pastor serve principalmente para **não levar**. Para atacar, desenvolva primeiro os cavalos e os bispos."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Mate pastor:** dama e bispo contra f7 (ou f2), a casa que só o rei defende.\n\n- A dama dele saiu cedo? Pergunte: **o que ela ameaça?**\n- Defesa: **g6** contra a dama em h5; **Cf6** contra a dama em f3.\n- Não vale a pena tentar: quem conhece a defesa sai ganhando tempo."
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "m2-mate-do-corredor",
+  "titulo": "Mate do corredor",
+  "resumo": "O rei preso atrás dos próprios peões: como dar esse mate e como não levá-lo.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O rei preso atrás dos peões",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "destaques": [["f7", "amarelo"], ["g7", "amarelo"], ["h7", "amarelo"]],
+      "texto": "Depois do roque, o rei costuma ficar atrás de três peões. Eles o protegem, mas também podem **prendê-lo**: o rei não tem para onde subir.\n\nSe uma torre ou a dama chegar à última fileira (o \"corredor\") dando xeque, e ninguém puder capturar nem bloquear, é mate.\n\nEsse é o **mate do corredor**, um dos mais comuns do xadrez."
+    },
+    {
+      "tipo": "demonstracao",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "texto": "Veja acontecer.",
+      "lances": [
+        {
+          "lance": "Rd8#",
+          "comentario": "Xeque-mate! O rei não pode fugir: f7, g7 e h7 estão ocupadas pelos próprios peões, e f8 e h8 continuam na linha da torre. Ninguém captura a torre e ninguém bloqueia.",
+          "destaques": [["f7", "vermelho"], ["g7", "vermelho"], ["h7", "vermelho"]]
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "6k1/1r3ppp/8/8/8/8/5PPP/4Q1K1 w - - 0 1",
+      "pergunta": "A torre preta saiu da última fileira. Dê o mate do corredor.",
+      "respostas": ["Qe8#"],
+      "dica": "A dama precisa chegar à última fileira das pretas.",
+      "acerto": "A dama faz o mesmo papel da torre: chegou ao corredor e o rei não tem saída."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "3r2k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1",
+      "pergunta": "Agora uma torre preta defende o corredor. Mas você tem **duas** torres na coluna e. Dê mate em 2 lances.",
+      "respostas": ["Re8+"],
+      "dica": "São dois atacantes contra um defensor. Lembra da conta?",
+      "continuacao": [
+        {
+          "adversario": "Rxe8",
+          "pergunta": "A torre preta capturou. Termine.",
+          "respostas": ["Rxe8#"],
+          "acerto": "Dois atacantes contra um defensor: a primeira torre é trocada e a segunda dá o mate."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "fen": "6k1/5ppp/5n2/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "setas": [["d1", "d8", "amarelo"]],
+      "pergunta": "As brancas pensam em jogar Td8+. É xeque-mate?",
+      "opcoes": [
+        {"texto": "Sim: é o mate do corredor", "retorno": "Confira as três saídas: capturar, **bloquear**, fugir. O cavalo de f6 pode saltar para e8 e ficar no meio."},
+        {"texto": "Não: o cavalo bloqueia em e8", "certa": true, "retorno": "Isso. Antes de comemorar o mate, confira as três saídas do adversário."},
+        {"texto": "Não: o rei foge para h8", "retorno": "A casa h8 continua na linha da torre. A saída das pretas é outra: bloquear."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Como não levar esse mate",
+      "fen": "6k1/5pp1/7p/8/8/8/5PPP/6K1 w - - 0 1",
+      "destaques": ["h7"],
+      "texto": "A defesa é simples: dar uma **casa de fuga** ao rei. Basta avançar uma casa um dos peões da frente dele (h3 para as brancas, h6 para as pretas). É a famosa \"janelinha\".\n\nAqui as pretas já jogaram h6: se uma torre der xeque na última fileira, o rei sobe para h7.\n\nNão precisa fazer isso logo na abertura. Mas quando as torres e as damas estiverem em colunas abertas, lembre da janelinha."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "3r2k1/R4pp1/7p/8/8/8/5PPP/6K1 w - - 0 1",
+      "conceitual": true,
+      "setas": [["d8", "d1", "vermelho"]],
+      "pergunta": "As pretas ameaçam Td1, que seria xeque-mate. Abra uma casa de fuga para o seu rei avançando um peão.",
+      "respostas": ["h3", "g3", "h4", "g4", "f3", "f4"],
+      "erros_comuns": [
+        {"lances": ["Ra1", "Kf1"], "retorno": "Isso evita o mate por enquanto, mas o pedido aqui é a janelinha: avance um peão da frente do rei e o problema acaba de vez."}
+      ],
+      "retorno_errado": "Esse lance não abre uma casa de fuga para o rei. Avance um dos peões da frente dele.",
+      "dica": "Qualquer um dos três peões da frente do rei serve.",
+      "acerto": "Agora, se a torre der xeque em d1, o rei tem para onde ir. A ameaça acabou."
+    },
+    {
+      "tipo": "exercicio",
+      "fen": "3r2k1/Q4pp1/7p/8/8/8/5PPP/6K1 b - - 0 1",
+      "pergunta": "Agora você joga com as pretas. A dama branca foi buscar um peão longe e deixou o rei sozinho. Aproveite.",
+      "respostas": ["Rd1#"],
+      "dica": "O rei branco está preso atrás dos três peões.",
+      "acerto": "Mate do corredor. As brancas tinham uma dama a mais e perderam mesmo assim: faltou a janelinha."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "**Mate do corredor:** o rei preso atrás dos próprios peões leva xeque de torre ou dama na última fileira.\n\n- Para dar: conte atacantes e defensores da última fileira, e confira se alguém pode bloquear.\n- Para não levar: abra a **janelinha** (h3 ou h6) ou deixe uma torre cuidando da última fileira."
+    }
+  ]
+}
