@@ -1,0 +1,19 @@
+{
+  "grupos": [
+    {
+      "titulo": "Mates básicos",
+      "descricao": "Com uma dama ou uma torre a mais, o mate é certo, desde que você conheça a técnica. Treine até sair sem pensar.",
+      "finais": ["dama-e-rei", "torre-e-rei", "duas-torres"]
+    },
+    {
+      "titulo": "Rei e peão",
+      "descricao": "O final mais comum de todos. Quase sempre decide onde está o rei e quem tem a oposição.",
+      "finais": ["rei-e-peao-vencer", "oposicao", "rei-e-peao-empatar"]
+    },
+    {
+      "titulo": "Torre e peão (introdução)",
+      "descricao": "As duas posições que todo jogador precisa conhecer nos finais de torre: a de Lucena, para vencer, e a de Philidor, para empatar.",
+      "finais": ["lucena", "philidor"]
+    }
+  ]
+}

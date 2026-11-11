@@ -1,0 +1,20 @@
+{
+  "id": "rei-e-peao-empatar",
+  "titulo": "Rei contra rei e peão: empatar",
+  "resumo": "Agora você só tem o rei: fique na frente do peão e use a oposição para segurar o empate.",
+  "objetivo": {"tipo": "empatar", "lances": 15},
+  "explicacao": "Agora você está do outro lado: só tem o rei, e o computador tem rei e peão. Muitas dessas posições são **empate**, se você defender direito.\n\n- **Fique na frente do peão.** O seu rei deve bloquear as casas à frente do peão, na coluna dele.\n- **Use a oposição para defender.** Quando o rei adversário chegar perto, ponha o seu de frente para ele, com uma casa entre os dois. Assim ele não consegue passar.\n- **Recue em linha reta.** Quando o peão avançar, recue o rei direto para trás (para a casa da frente do peão), não para o lado.\n\nSe o peão chegar à sétima fileira com o seu rei na casa da promoção, o computador só tem duas saídas: afogar o seu rei ou entregar o peão. Empate! O objetivo é segurar os lances indicados sem deixar a posição ficar perdida (ou capturar o peão).",
+  "dicas": [
+    "Fique na frente do peão: leve o seu rei para as casas à frente dele, na coluna do peão.",
+    "Quando o rei adversário chegar perto, ponha o seu rei de frente para o dele (oposição). Quando o peão avançar, recue em linha reta."
+  ],
+  "acerto": "Saber empatar também salva pontos: na frente do peão e com a oposição.",
+  "licoes": ["m5-oposicao", "m5-regra-do-quadrado"],
+  "posicoes": [
+    "8/8/3k4/8/8/3K4/3P4/8 b - - 0 1",
+    "8/8/8/5k2/8/8/3PK3/8 b - - 0 1",
+    "8/8/8/8/1k6/8/2KP4/8 b - - 0 1",
+    "8/8/8/8/4k3/8/3PK3/8 b - - 0 1",
+    "8/3p4/3k4/8/8/3K4/8/8 w - - 0 1"
+  ]
+}

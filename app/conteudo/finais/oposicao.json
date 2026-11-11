@@ -1,0 +1,19 @@
+{
+  "id": "oposicao",
+  "titulo": "Oposição: o lance que decide",
+  "resumo": "Nestas posições só um lance vence: o que põe o seu rei de frente para o dele.",
+  "objetivo": {"tipo": "promover", "lances": 30},
+  "explicacao": "**Oposição** é quando os dois reis ficam frente a frente na mesma coluna (ou fileira), com uma casa vazia entre eles. Quem tem de jogar é obrigado a ceder o caminho. Por isso, quem **não** tem a vez \"tem a oposição\" e ganha a disputa.\n\nNestas posições só um lance vence. Antes de mover, pergunte:\n\n- Se eu puser o meu rei de frente para o dele, com uma casa entre os dois, ele vai ter de ceder?\n- Para que lado ele cede, e por onde o meu rei passa?\n\nCom a oposição, o seu rei passa pelo lado do rei adversário e chega às casas-chave na frente do peão. Sem ela, o rei dele fica bloqueando e é empate.",
+  "dicas": [
+    "Ponha o seu rei de frente para o rei adversário, com uma casa entre eles, deixando a vez para ele: é a oposição.",
+    "Quando ele ceder para um lado, passe com o seu rei pelo outro lado e vá para a frente do peão."
+  ],
+  "acerto": "Tomar a oposição é o lance que mais decide finais de peão.",
+  "licoes": ["m5-oposicao"],
+  "posicoes": [
+    "8/8/8/3k4/8/8/3PK3/8 w - - 0 1",
+    "8/8/8/2k5/8/8/2KP4/8 w - - 0 1",
+    "8/8/8/5k2/8/8/3P1K2/8 w - - 0 1",
+    "8/3pk3/8/8/3K4/8/8/8 b - - 0 1"
+  ]
+}

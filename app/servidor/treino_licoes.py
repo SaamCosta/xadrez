@@ -88,6 +88,21 @@ TEXTOS_EMPATE = {
 }
 
 
+# "empatar" (4.4): o empate pelas regras é o objetivo cumprido
+TEXTOS_EMPATE_CUMPRIDO = {
+    "afogamento": "Afogamento! O rei adversário não está em xeque e não tem lance: é empate.",
+    "material": "Não sobrou material para dar xeque-mate: é empate.",
+    "repeticao": "A mesma posição se repetiu três vezes: é empate.",
+    "50 lances": "Empate pela regra dos 50 lances.",
+}
+# Com a avaliação do Stockfish (finais, 4.4; do ponto de vista do jogador, em centipeões). Medido com o
+# Stockfish 19 (0,3 a 0,5 s): rei e peão contra rei e torre e peão contra torre empatados ficam entre -50 e
+# +15; perdidos, de -375 para baixo; rei e torre contra rei, ganho, fica perto de +400.
+LIMIAR_PERDIDO = 200   # "empatar": daqui para baixo (contra o jogador) a posição está perdida
+LIMIAR_GANHO = 300     # "promover": a peça nova foi capturada, mas o jogador continua ganhando
+LIMIAR_ESCAPOU = 30    # "promover": até aqui (a favor do jogador) a vitória escapou (virou empate)
+
+
 def depois_do_jogador(passo: dict, board: chess.Board, lance: chess.Move, lances: int,
                       saldo_inicial: int) -> tuple[str, str] | None:
     """Confere o objetivo logo depois do lance do jogador (já feito em `board`).
@@ -97,6 +112,8 @@ def depois_do_jogador(passo: dict, board: chess.Board, lance: chess.Move, lances
     if board.is_checkmate():
         return "cumpriu", "Xeque-mate!"
     empate = _empate(board)
+    if tipo == "empatar":
+        return ("cumpriu", TEXTOS_EMPATE_CUMPRIDO[empate]) if empate else None
     if tipo == "nao_perder":
         if empate:
             return "cumpriu", "A partida terminou empatada e você não perdeu material."
@@ -117,13 +134,27 @@ def depois_do_jogador(passo: dict, board: chess.Board, lance: chess.Move, lances
 
 
 def depois_do_adversario(passo: dict, board: chess.Board, lances: int, saldo_inicial: int,
-                         promovida: int | None) -> tuple[str, str] | None:
-    """Confere o objetivo depois da resposta do adversário (já feita em `board`)."""
+                         promovida: int | None, avaliacao: int | None = None) -> tuple[str, str] | None:
+    """Confere o objetivo depois da resposta do adversário (já feita em `board`).
+    `avaliacao` (finais): a nota do Stockfish para a posição, do ponto de vista do jogador (centipeões,
+    mate = ±100000), ou None (lições: só as regras)."""
     tipo, limite = passo["objetivo"]["tipo"], passo["objetivo"]["lances"]
     cor = board.turn
     if board.is_checkmate():
         return "falhou", "Você levou xeque-mate."
     empate = _empate(board)
+    if tipo == "empatar":
+        if empate:
+            return "cumpriu", TEXTOS_EMPATE_CUMPRIDO[empate]
+        ultimo = board.peek() if board.move_stack else None
+        perdido = avaliacao <= -LIMIAR_PERDIDO if avaliacao is not None else bool(ultimo and ultimo.promotion)
+        if perdido:
+            if ultimo and ultimo.promotion:
+                return "falhou", "O peão do computador foi promovido e agora ele vence à força."
+            return "falhou", "Com esse lance a posição ficou perdida: agora o computador consegue vencer à força."
+        if lances >= limite:
+            return "cumpriu", f"Você segurou {_plural(limite)} sem deixar a posição ficar perdida: é empate!"
+        return None
     if tipo == "nao_perder":
         if empate:
             return "cumpriu", "A partida terminou empatada e você não perdeu material."
@@ -138,13 +169,43 @@ def depois_do_adversario(passo: dict, board: chess.Board, lances: int, saldo_ini
         peca = board.piece_at(promovida)
         if peca is not None and peca.color == cor:
             return "cumpriu", "Promoveu! O peão chegou ao outro lado e virou uma peça nova."
+        if avaliacao is not None and avaliacao >= LIMIAR_GANHO:
+            return "cumpriu", ("Promoveu! O computador deu uma peça pela peça nova, mas você continua com "
+                               "material de sobra para vencer.")
         return "falhou", "O peão foi promovido, mas a peça nova foi capturada logo em seguida."
     # Antes do empate: com o último peão capturado, o empate por material seria a mensagem errada
     if tipo == "promover" and not board.pieces(chess.PAWN, cor):
+        if avaliacao is not None and avaliacao >= LIMIAR_GANHO:
+            # Ex.: na Lucena, a torre adversária captura o peão e é capturada em seguida
+            return "cumpriu", ("O computador capturou o seu peão, mas teve de entregar material por ele: você fica "
+                               "com o suficiente para vencer, e isso também vale.")
         return "falhou", "Seu peão foi capturado."
+    if empate == "material" and board.move_stack:
+        capturada = _capturada_no_ultimo_lance(board)
+        if capturada is not None:
+            artigo = "a" if capturada in (chess.ROOK, chess.QUEEN) else "o"
+            return "falhou", (f"O computador capturou {artigo} {PECAS[capturada]}: sem material para dar xeque-mate, "
+                              "é empate.")
     if empate:
         return "falhou", TEXTOS_EMPATE[empate]
+    # Só no "promover": sem peões, o Stockfish encolhe a avaliação conforme a regra dos 50 lances se aproxima
+    # (medido: rei e torre contra rei "virava empate" perto do 46º lance); no "mate", valem as regras
+    if tipo == "promover" and avaliacao is not None and abs(avaliacao) < 100_000 and avaliacao <= LIMIAR_ESCAPOU:
+        return "falhou", ("A vitória escapou: depois desse lance o computador consegue se defender e a posição "
+                          "virou empate.")
     return None
+
+
+def _capturada_no_ultimo_lance(board: chess.Board) -> int | None:
+    """O tipo da peça capturada no último lance (ou None)."""
+    ultimo = board.pop()
+    try:
+        if board.is_en_passant(ultimo):
+            return chess.PAWN
+        peca = board.piece_at(ultimo.to_square)
+        return peca.piece_type if peca else None
+    finally:
+        board.push(ultimo)
 
 
 def _recupera_material(board: chess.Board, saldo_inicial: int) -> bool:

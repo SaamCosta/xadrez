@@ -1,7 +1,7 @@
 // Tela "Aprender" (4.1): a trilha de lições, módulo por módulo. A primeira lição está sempre liberada;
 // cada uma das seguintes abre quando a anterior é concluída. Cada lição mostra as estrelas (até 3).
 // A lição é feita na tela #/licao?id=…
-// 4.3: a tela tem duas abas, Lições e Aberturas (o treino de aberturas fica em telas/aberturas.js).
+// 4.3/4.4: a tela tem três abas, Lições, Aberturas e Finais (telas/aberturas.js e telas/finais.js).
 import { obter } from '../api.js';
 import { ABAS_APRENDER } from './aberturas.js';
 import { REGRA_ESTRELAS, acaoDaLicao, textoEstrelas } from '../licoes-comum.js';

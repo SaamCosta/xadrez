@@ -689,3 +689,21 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .lances-abertura { max-height: 18vh; min-height: 64px; flex: none; }
 .tela-abertura .acoes-licao .botao { flex: 1 1 45%; }
 .tela-abertura .status:empty { display: none; }
+
+/* Finais (4.4): a terceira aba do Aprender e a tela de treino */
+.selo-ok { position: static; margin-left: 6px; background: var(--ok); color: #fff; vertical-align: middle; }
+.final-objetivo { color: var(--destaque-escuro); font-size: 0.88rem; }
+.final-dominado { border-color: #b9d8ba; }
+.final-andamento { margin: 0; font-size: 0.88rem; color: var(--texto-suave); }
+.final-tecnica { padding: 8px 12px; border: 1px solid var(--borda); border-radius: 8px; background: #faf8f4; }
+.final-tecnica summary { cursor: pointer; font-weight: 600; color: var(--destaque-escuro); }
+.final-tecnica[open] summary { margin-bottom: 8px; }
+.final-licoes { margin: 8px 0 0; font-size: 0.88rem; color: var(--texto-suave); }
+.final-fim { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; }
+.final-fim h3 { margin: 0; font-size: 1.15rem; }
+.final-fim p { margin: 0; line-height: 1.4; }
+.final-fim .fim-estrelas { font-size: 2rem; }
+.lances-final { max-height: 16vh; min-height: 48px; flex: none; }
+.lances-final:empty { display: none; }
+.acoes-final .botao { flex: 1 1 45%; }
+.acoes-final [data-acao="dica"] { flex-basis: 100%; }

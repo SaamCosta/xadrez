@@ -19,3 +19,9 @@ def motor():
     m = Motor()
     yield m
     m.encerrar()
+
+
+def pytest_configure(config):
+    # Os testes de conteúdo com o Stockfish são os mais lentos da suíte: `pytest -m "not lento"` pula
+    # todos eles (útil no dia a dia); o `pytest` sem opções continua rodando tudo.
+    config.addinivalue_line("markers", "lento: teste demorado com o Stockfish (pule com -m \"not lento\")")

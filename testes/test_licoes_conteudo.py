@@ -132,6 +132,7 @@ def conferir_etapa(motor, onde: str, board: chess.Board, etapa: dict, conceitual
                 f"{onde}: {uci} ({cp}) é quase tão bom quanto as respostas ({pior_aceita}) e não está na lista"
 
 
+@pytest.mark.lento
 def test_respostas_dos_exercicios_conferidas_com_o_stockfish(trilha, motor):
     conferidas = 0
     for onde, passo in passos(trilha, "exercicio"):
@@ -146,6 +147,7 @@ def test_respostas_dos_exercicios_conferidas_com_o_stockfish(trilha, motor):
     assert conferidas >= 100
 
 
+@pytest.mark.lento
 def test_erros_comuns_sao_piores_que_as_respostas(trilha, motor):
     """Num exercício normal, o lance que recebe "retorno de erro" é mesmo pior que a resposta."""
     for onde, passo in passos(trilha, "exercicio"):
@@ -161,6 +163,7 @@ def test_erros_comuns_sao_piores_que_as_respostas(trilha, motor):
             assert aval[uci][0] < resposta, f"{onde}: o erro comum {uci} não é pior que a resposta"
 
 
+@pytest.mark.lento
 def test_jogar_ate_e_possivel(trilha, motor):
     vistos = set()
     for onde, passo in passos(trilha, "jogar_ate"):

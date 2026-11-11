@@ -16,6 +16,8 @@ const TELAS = {
   '/licao': () => import('./telas/licao.js'),
   '/aberturas': () => import('./telas/aberturas.js'),
   '/abertura': () => import('./telas/abertura.js'),
+  '/finais': () => import('./telas/finais.js'),
+  '/final': () => import('./telas/final.js'),
 };
 
 const raiz = document.getElementById('tela');

@@ -1,0 +1,21 @@
+{
+  "id": "dama-e-rei",
+  "titulo": "Rei e dama contra rei",
+  "resumo": "O mate mais fácil: a dama encurrala o rei na borda e o seu rei ajuda no fim.",
+  "objetivo": {"tipo": "mate", "lances": 30},
+  "explicacao": "Com dama e rei contra o rei sozinho, o mate sai sempre, em no máximo 10 lances. A técnica tem três partes:\n\n1. **Feche a caixa.** Ponha a dama a um pulo de cavalo do rei adversário. Ela prende o rei num retângulo e, a cada lance dele, você diminui o retângulo, sem dar xeque.\n2. **Empurre até a borda.** Quando o rei adversário estiver na última fileira (ou coluna), deixe a dama na fileira ao lado e não mexa mais nela.\n3. **Traga o seu rei.** Sozinha, a dama não dá mate. Aproxime o rei até ele proteger a casa do mate e então dê o xeque-mate.\n\n**Cuidado com o afogamento:** antes de cada lance da dama, confira se o rei adversário ainda tem uma casa para ir. Se ele não tiver nenhuma e não estiver em xeque, é empate.",
+  "dicas": [
+    "Empurre o rei para a borda: deixe a dama a um pulo de cavalo do rei dele e vá fechando a caixa, sem dar xeque.",
+    "Com o rei adversário na borda, não mexa mais na dama: traga o seu rei até ele proteger a casa do mate.",
+    "Antes de mover a dama, confira se o rei adversário ainda tem uma casa livre. Sem casa e sem xeque é afogamento (empate)."
+  ],
+  "acerto": "É esse o mate que você vai dar quase sempre que promover um peão no fim da partida.",
+  "licoes": ["m2-mate-dama-e-rei"],
+  "posicoes": [
+    "8/8/3k4/8/8/8/8/4K2Q w - - 0 1",
+    "8/5k2/8/8/8/2K5/8/7Q w - - 0 1",
+    "8/8/8/8/3k4/8/Q7/6K1 w - - 0 1",
+    "8/8/8/3k4/8/8/8/1Q2K3 w - - 0 1",
+    "q7/8/8/4K3/8/2k5/8/8 b - - 0 1"
+  ]
+}

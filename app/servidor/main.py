@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from . import VERSAO, aberturas, licoes, stockfish
+from . import VERSAO, aberturas, finais, licoes, stockfish
 from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
@@ -24,14 +24,17 @@ from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
 from .progresso_aberturas import ProgressoAberturas
+from .progresso_finais import ProgressoFinais
 from .progresso_licoes import ProgressoLicoes
 from .progresso_puzzles import ProgressoPuzzles
 from .rotas_aberturas import criar_rotas_aberturas
 from .rotas_analise import criar_rotas_analise
+from .rotas_finais import criar_rotas_finais
 from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
 from .rotas_puzzles import criar_rotas_puzzles
 from .treino_aberturas import TreinoAberturas
+from .treino_finais import TreinoFinais
 from .treino_licoes import TreinoLicoes
 from .treino_puzzles import TreinoPuzzles
 
@@ -76,12 +79,13 @@ class InfoStockfish:
 def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True,
               importador: ImportadorPuzzles | None = None,
               agora: Callable[[], datetime] = datetime.now, pasta_licoes: Path = licoes.PASTA,
-              pasta_aberturas: Path = aberturas.PASTA) -> FastAPI:
+              pasta_aberturas: Path = aberturas.PASTA, pasta_finais: Path = finais.PASTA) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
     `pasta_licoes`: onde estão as lições (os testes usam um conteúdo pequeno).
-    `pasta_aberturas`: onde está o repertório de aberturas (idem)."""
+    `pasta_aberturas`: onde está o repertório de aberturas (idem).
+    `pasta_finais`: onde estão os finais (idem)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -100,6 +104,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
                                  puzzles_vistos=progresso_puzzles.vistos)
     progresso_aberturas = ProgressoAberturas(arquivos["banco"], agora=agora)
     treino_aberturas = TreinoAberturas(progresso_aberturas, pasta_aberturas)
+    progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
+    treino_finais = TreinoFinais(progresso_finais, motor, pasta_finais, titulos_licoes=lambda: {
+        licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()})
 
     def analisar_ao_terminar(partida_id: int) -> None:
         if config_analise().get("automatica", True):
@@ -109,7 +116,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco
     ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, analisador.encerrar, importador.encerrar,
                                              motor.encerrar, partidas.fechar, progresso_puzzles.fechar,
-                                             progresso_licoes.fechar, progresso_aberturas.fechar]
+                                             progresso_licoes.fechar, progresso_aberturas.fechar,
+                                             progresso_finais.fechar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -135,6 +143,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.treino_puzzles = treino
     app.state.treino_licoes = treino_licoes
     app.state.treino_aberturas = treino_aberturas
+    app.state.treino_finais = treino_finais
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -184,5 +193,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_puzzles(arquivos["puzzles"], importador, treino))
     app.include_router(criar_rotas_licoes(treino_licoes))
     app.include_router(criar_rotas_aberturas(treino_aberturas))
+    app.include_router(criar_rotas_finais(treino_finais))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

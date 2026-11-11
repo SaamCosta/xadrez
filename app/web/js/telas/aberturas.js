@@ -10,6 +10,7 @@ export const ABAS_APRENDER = `
   <nav class="abas" aria-label="Partes do Aprender">
     <a class="aba" data-aba="licoes" href="#/aprender">Lições</a>
     <a class="aba" data-aba="aberturas" href="#/aberturas">Aberturas</a>
+    <a class="aba" data-aba="finais" href="#/finais">Finais</a>
   </nav>`;
 
 function htmlAbertura(a) {

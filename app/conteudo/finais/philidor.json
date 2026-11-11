@@ -1,0 +1,19 @@
+{
+  "id": "philidor",
+  "titulo": "Posição de Philidor: a terceira fileira",
+  "resumo": "A defesa dos finais de torre: a torre barra o rei adversário e, depois, dá xeques por trás.",
+  "objetivo": {"tipo": "empatar", "lances": 12},
+  "explicacao": "A **posição de Philidor** é a defesa mais importante dos finais de torre. Você tem rei e torre contra rei, torre e peão, com o seu rei na frente do peão. É empate, se você souber onde pôr a torre.\n\n1. **Torre na terceira fileira** (contando do seu lado: para as pretas, a **sexta** fileira). Ali ela impede o rei adversário de avançar. Fique movendo a torre nessa fileira e não saia dela.\n2. **Quando o peão avançar** para essa fileira, o rei adversário perde o abrigo. Aí leve a torre lá para trás (para a primeira fileira das brancas) e dê xeques por trás, sem parar: o rei dele não tem onde se esconder.\n\n**Cuidado:** não deixe a torre parada na sua última fileira enquanto o rei adversário avança; aí a posição fica perdida.\n\nO objetivo é segurar os lances indicados sem deixar a posição ficar perdida (o computador confere a cada lance).",
+  "dicas": [
+    "Deixe a torre na sua terceira fileira (a sexta, para as pretas) e fique movendo-a ali: o rei adversário não consegue avançar.",
+    "Quando o peão chegar a essa fileira, leve a torre para trás (para a primeira fileira das brancas) e dê xeques sem parar."
+  ],
+  "acerto": "Para não esquecer: Philidor é a terceira fileira, para empatar.",
+  "licoes": ["m5-torre-atras-do-peao"],
+  "posicoes": [
+    "4k3/R7/1r6/4PK2/8/8/8/8 b - - 0 1",
+    "3k4/7R/2r5/3PK3/8/8/8/8 b - - 0 1",
+    "5k2/R7/8/5PK1/8/8/8/2r5 b - - 0 1",
+    "4k3/R7/8/4PK2/8/8/8/1r6 b - - 0 1"
+  ]
+}

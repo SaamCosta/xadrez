@@ -104,6 +104,7 @@ def perda(avaliar, no: dict) -> float:
     return max(0.0, antes - depois)
 
 
+@pytest.mark.lento
 @pytest.mark.parametrize("abertura_id", ["italiana", "londres", "e5", "gdr"])
 def test_lances_conferidos_com_o_stockfish(repertorio, avaliar, abertura_id):
     abertura = repertorio.aberturas[abertura_id]

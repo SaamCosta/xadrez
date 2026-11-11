@@ -1,0 +1,20 @@
+{
+  "id": "torre-e-rei",
+  "titulo": "Rei e torre contra rei",
+  "resumo": "Mais demorado que o da dama: a torre corta o rei e os dois reis ficam frente a frente.",
+  "objetivo": {"tipo": "mate", "lances": 50},
+  "explicacao": "Com torre e rei, o mate leva mais tempo (até 16 lances), mas a ideia é a mesma: levar o rei adversário para a borda.\n\n1. **Corte o rei.** Ponha a torre numa coluna ou fileira que separe o rei adversário do resto do tabuleiro: ele fica preso num retângulo.\n2. **Aproxime o seu rei.** Quando os dois reis ficarem frente a frente (em **oposição**, com uma casa entre eles), dê xeque com a torre: o rei dele tem de recuar uma fileira.\n3. **Passe a vez.** Se os reis não estiverem frente a frente, faça um lance de espera com a torre, ao longo da linha dela e longe do rei adversário, para obrigar o rei dele a se mexer.\n4. **Mate na borda.** Com o rei dele na última fileira e o seu rei de frente para ele, o xeque da torre nessa fileira é mate.\n\n**Cuidado:** não deixe a torre perto do rei adversário sem proteção, e confira sempre o afogamento. Você tem 50 lances, o limite da regra dos 50 lances.",
+  "dicas": [
+    "Corte o rei: use a torre para prender o rei adversário num retângulo e vá diminuindo esse retângulo.",
+    "Ponha o seu rei de frente para o rei dele (oposição) e só então dê xeque com a torre: ele tem de recuar.",
+    "Se os reis não estão de frente, faça um lance de espera com a torre, ao longo da linha dela e longe do rei adversário."
+  ],
+  "acerto": "Com a torre é mais trabalhoso, mas o caminho é sempre o mesmo: cortar, oposição, xeque.",
+  "licoes": ["m2-mate-torre-e-rei"],
+  "posicoes": [
+    "8/8/8/3k4/8/8/8/R3K3 w - - 0 1",
+    "8/8/4k3/8/8/8/1R6/6K1 w - - 0 1",
+    "8/8/8/2k5/8/8/6R1/5K2 w - - 0 1",
+    "4r3/8/8/8/3K4/8/5k2/8 b - - 0 1"
+  ]
+}

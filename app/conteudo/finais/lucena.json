@@ -1,0 +1,20 @@
+{
+  "id": "lucena",
+  "titulo": "Posição de Lucena: a ponte",
+  "resumo": "Torre e peão contra torre: o seu rei sai da frente do peão e a sua torre bloqueia os xeques.",
+  "objetivo": {"tipo": "promover", "lances": 20},
+  "explicacao": "A **posição de Lucena** é a mais importante para vencer finais de torre: o seu peão está na sétima fileira, o seu rei está na frente dele e o rei adversário está cortado pela sua torre. O problema: quando o seu rei sai da frente do peão, a torre adversária começa a dar xeques.\n\nA solução é **construir a ponte**:\n\n1. Se o rei adversário estiver perto, dê antes um xeque com a torre para afastá-lo mais uma coluna.\n2. Leve a sua torre para a **quarta fileira**: é a ponte.\n3. Tire o rei da frente do peão e vá descendo na direção da sua torre. Quando o xeque vier na mesma coluna, bloqueie com a torre.\n4. Promova o peão.\n\nEste é um treino de introdução: o objetivo é promover o peão sem perder a dama nova (se o computador entregar a torre por ela, também vale).",
+  "dicas": [
+    "Construa a ponte: leve a sua torre para a quarta fileira antes de tirar o rei da frente do peão.",
+    "Saia com o rei na direção da sua torre e, quando a torre adversária der xeque na coluna, bloqueie com a sua torre.",
+    "Se o rei adversário estiver logo ao lado do peão, primeiro dê um xeque com a torre para afastá-lo mais uma coluna."
+  ],
+  "acerto": "Para não esquecer: Lucena é a ponte, para vencer.",
+  "licoes": ["m5-torre-atras-do-peao"],
+  "posicoes": [
+    "3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1",
+    "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+    "2K5/2P1k3/8/8/8/8/7r/3R4 w - - 0 1",
+    "6K1/6P1/8/4k3/8/8/r7/5R2 w - - 0 1"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "duas-torres",
+  "titulo": "Duas torres: a escada",
+  "resumo": "As duas torres se revezam, uma fileira de cada vez, e empurram o rei até a borda.",
+  "objetivo": {"tipo": "mate", "lances": 20},
+  "explicacao": "Duas torres dão mate sem a ajuda do rei, com a **escada**: uma torre prende o rei numa fileira e a outra dá xeque na fileira seguinte, revezando.\n\n1. Uma torre segura a fileira (ou coluna) que prende o rei adversário.\n2. A outra dá xeque na fileira seguinte: o rei recua.\n3. Agora a primeira torre vai para a fileira da frente, dando xeque. E assim por diante, degrau por degrau, até a borda.\n\n**Cuidado:** se o rei adversário encostar numa torre, leve essa torre para o outro lado do tabuleiro (bem longe dele) e continue a escada. O seu rei pode ficar parado o tempo todo.",
+  "dicas": [
+    "Faça a escada: uma torre prende o rei numa fileira e a outra dá xeque na fileira seguinte; depois troque os papéis.",
+    "Se o rei adversário chegar perto de uma torre, leve-a para o outro lado do tabuleiro, longe dele, antes de continuar."
+  ],
+  "acerto": "A escada também funciona com dama e torre, ou com duas damas.",
+  "licoes": ["m2-mates-em-1-e-2", "m6-converter-vantagem"],
+  "posicoes": [
+    "8/8/8/3k4/8/8/8/R3K2R w - - 0 1",
+    "8/8/4k3/8/8/8/6K1/1RR5 w - - 0 1",
+    "8/2k5/8/8/8/8/5K2/R6R w - - 0 1"
+  ]
+}

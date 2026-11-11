@@ -1,0 +1,20 @@
+{
+  "id": "rei-e-peao-vencer",
+  "titulo": "Rei e peão contra rei: vencer",
+  "resumo": "O rei vai na frente e abre o caminho; o peão só anda depois.",
+  "objetivo": {"tipo": "promover", "lances": 30},
+  "explicacao": "Com rei e peão contra rei, quem decide é o **rei**, não o peão. A regra de ouro: **o rei vai na frente do peão**.\n\n- Se o seu rei chegar a uma das **casas-chave** (as três casas duas fileiras à frente do peão), a vitória é garantida.\n- Leve o rei primeiro, abrindo caminho. O peão só avança quando o rei já está protegendo as casas da frente.\n- Quando os reis ficarem frente a frente, use a **oposição** (quem **não** tem a vez ganha a disputa) ou um lance de peão para passar a vez.\n\n**Cuidado:** empurrar o peão cedo demais deixa o rei adversário ficar na frente dele, e aí é empate. E, com o peão na sétima fileira, confira se o rei adversário não fica afogado.",
+  "dicas": [
+    "O rei vai na frente do peão: leve o rei até as casas duas fileiras à frente do peão antes de avançar o peão.",
+    "Se os reis ficarem frente a frente, faça o outro rei ceder: tome a oposição (deixe a vez para ele).",
+    "Na hora de promover, confira se o rei adversário ainda tem casa para ir (senão é afogamento)."
+  ],
+  "acerto": "Rei na frente, peão atrás: com isso você já ganha a maioria dos finais de peão.",
+  "licoes": ["m5-oposicao", "m5-rei-ativo", "m5-regra-do-quadrado"],
+  "posicoes": [
+    "8/8/3k4/8/3K4/8/3P4/8 w - - 0 1",
+    "8/4k3/8/8/4K3/8/4P3/8 w - - 0 1",
+    "8/8/4k3/8/2K5/3P4/8/8 w - - 0 1",
+    "8/4p3/8/4k3/8/8/8/4K3 b - - 0 1"
+  ]
+}
