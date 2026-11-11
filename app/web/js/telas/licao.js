@@ -1,7 +1,8 @@
 // Tela de uma lição (4.1): #/licao?id=m1-valor-das-pecas. Os passos vêm do servidor sem as respostas;
 // cada lance e cada escolha vai para o servidor conferir (lance errado: o retorno aparece e a peça volta).
 // Tipos de passo: texto, demonstracao (lances com comentários, ◀ ▶), exercicio (achar o lance, com dica
-// em degraus), jogar_ate (contra o computador até cumprir o objetivo) e quiz (múltipla escolha).
+// em degraus), jogar_ate (contra o computador até cumprir o objetivo), quiz (múltipla escolha) e
+// puzzle (4.2: alguns puzzles do banco, pelo tema da lição; sem o banco baixado, só um aviso).
 // No fim: as estrelas, a próxima lição e "Refazer".
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
@@ -20,7 +21,9 @@ const VOLTA_MS = 900;      // tempo que um lance errado fica no tabuleiro antes 
 const RESPOSTA_MS = 450;   // pausa antes de mostrar a resposta do adversário
 const TITULOS = {
   texto: '', demonstracao: 'Veja', exercicio: 'Sua vez', jogar_ate: 'Jogue contra o computador', quiz: 'Pergunta',
+  puzzle: 'Puzzles do banco',
 };
+const ADVERSARIO_MS = 600; // pausa antes de animar o lance do adversário que abre um puzzle
 
 const esperar = (ms) => new Promise((resolver) => { setTimeout(resolver, ms); });
 
@@ -98,7 +101,9 @@ export function montar(raiz, parametros) {
   });
 
   const passo = () => dados.licao.passos[estado.passo];
-  const minhaCor = () => COR_LETRA[passo().cor];
+  const minhaCor = () => COR_LETRA[passo().tipo === 'puzzle' ? estado.puzzle.cor : passo().cor];
+  // Passo de puzzles: há um puzzle resolvido e ainda falta outro (o botão vira "Próximo puzzle")
+  const entrePuzzles = () => passo().tipo === 'puzzle' && !estado.resolvido && !!estado.puzzle?.feito;
 
   // ---- Desenho -----------------------------------------------------------------------------------
 
@@ -136,7 +141,7 @@ export function montar(raiz, parametros) {
   function desenharJogo() {
     const historico = jogo.history({ verbose: true });
     const ultimo = historico.at(-1);
-    const podeMover = !estado.resolvido && !ocupado && !estado.jogo?.falhou && jogo.turn() === minhaCor() && !jogo.isGameOver();
+    const podeMover = !estado.resolvido && !ocupado && !estado.jogo?.falhou && !estado.puzzle?.feito && jogo.turn() === minhaCor() && !jogo.isGameOver();
     desenharTabuleiro(jogo.fen(), {
       ultimo: ultimo ? [ultimo.from, ultimo.to] : undefined,
       mover: podeMover,
@@ -147,16 +152,17 @@ export function montar(raiz, parametros) {
   function atualizarBotoes() {
     const p = passo();
     const tipo = p.tipo;
-    const interativo = tipo === 'exercicio' || tipo === 'jogar_ate';
+    const interativo = tipo === 'exercicio' || tipo === 'jogar_ate' || tipo === 'puzzle';
     const falhou = tipo === 'jogar_ate' && estado.jogo?.falhou;
-    botoes.dica.hidden = !interativo || estado.resolvido || falhou;
+    botoes.dica.hidden = !interativo || estado.resolvido || falhou || !!estado.puzzle?.feito;
     botoes.dica.disabled = ocupado;
     botoes.reiniciar.hidden = tipo !== 'jogar_ate' || estado.resolvido;
     botoes.reiniciar.disabled = ocupado;
     botoes.reiniciar.textContent = falhou ? 'Tentar de novo' : 'Recomeçar a posição';
     botoes.pular.hidden = !(tipo === 'jogar_ate' && estado.jogo?.pode_pular && !estado.resolvido);
-    botoes.continuar.disabled = !estado.resolvido || ocupado;
-    botoes.continuar.textContent = estado.passo + 1 === estado.total ? 'Concluir a lição' : 'Continuar';
+    botoes.continuar.disabled = !(estado.resolvido || entrePuzzles()) || ocupado;
+    botoes.continuar.textContent = entrePuzzles() ? 'Próximo puzzle'
+      : estado.passo + 1 === estado.total ? 'Concluir a lição' : 'Continuar';
     if (tipo === 'jogar_ate') el.objetivo.innerHTML = htmlObjetivo();
   }
 
@@ -184,7 +190,9 @@ export function montar(raiz, parametros) {
     el.objetivo.hidden = p.tipo !== 'jogar_ate';
     cg.set({ orientation: COR_CG[COR_LETRA[p.orientacao]] });
 
-    if (p.tipo === 'texto') {
+    if (p.tipo === 'puzzle') {
+      montarPuzzle();
+    } else if (p.tipo === 'texto') {
       desenharTabuleiro(p.fen, { base: marcasDoPasso() });
     } else if (p.tipo === 'demonstracao') {
       el.demo.hidden = false;
@@ -208,11 +216,48 @@ export function montar(raiz, parametros) {
       }
     }
     // Ao continuar uma lição aberta, o passo atual pode já estar resolvido
-    if (estado.resolvido && ['exercicio', 'jogar_ate', 'quiz'].includes(p.tipo)) {
+    const semBanco = p.tipo === 'puzzle' && !estado.puzzle.disponivel;
+    if (estado.resolvido && ['exercicio', 'jogar_ate', 'quiz', 'puzzle'].includes(p.tipo) && !semBanco) {
       retorno('Você já resolveu este passo. Aperte Continuar.', 'comentario-ok');
       for (const botao of el.opcoes.querySelectorAll('button')) botao.disabled = true;
     }
     atualizarBotoes();
+  }
+
+  // ---- Puzzles do banco ---------------------------------------------------------------------------------
+
+  // O puzzle da vez: mostra a posição de antes, anima o lance do adversário e libera o tabuleiro.
+  // Sem o banco de puzzles, só um aviso (o passo já vem resolvido do servidor).
+  function montarPuzzle() {
+    const pz = estado.puzzle;
+    if (!pz.disponivel) {
+      desenharTabuleiro(passo().fen);
+      retorno('Os puzzles do banco ainda não foram baixados, então este passo fica para depois. '
+        + 'Para praticar aqui, volte ao menu, abra <strong>Puzzles</strong> e baixe o banco. Aperte Continuar.', 'comentario-suave');
+      return;
+    }
+    cg.set({ orientation: COR_CG[COR_LETRA[pz.cor]] });
+    el.pergunta.hidden = false;
+    el.pergunta.textContent = estado.pergunta;
+    jogo = new Chess(estado.fen);
+    const adversario = [pz.lance_adversario.slice(0, 2), pz.lance_adversario.slice(2, 4)];
+    if (pz.lances_feitos > 0 || estado.resolvido || pz.feito) {
+      desenharJogo();
+      return;
+    }
+    // Começo do puzzle: o lance do adversário aparece animado
+    const esteSessao = estado.sessao;
+    const estePuzzle = pz.id;
+    ocupado = true;
+    desenharTabuleiro(pz.fen_antes);
+    retorno('Veja o lance do adversário…', 'comentario-suave');
+    esperar(ADVERSARIO_MS).then(() => {
+      if (desmontado || estado.sessao !== esteSessao || estado.puzzle?.id !== estePuzzle) return;
+      ocupado = false;
+      desenharTabuleiro(estado.fen, { ultimo: adversario, mover: true });
+      retorno(`O adversário jogou <strong>${sanParaPt(pz.lance_adversario_san)}</strong>. Sua vez.`, 'comentario-suave');
+      atualizarBotoes();
+    });
   }
 
   // ---- Demonstração ----------------------------------------------------------------------------------
@@ -281,8 +326,8 @@ export function montar(raiz, parametros) {
       return atualizarBotoes();
     }
     if (desmontado) return;
-    if (passo().tipo === 'exercicio') await respostaDoExercicio(r);
-    else await respostaDoJogo(r);
+    if (passo().tipo === 'jogar_ate') await respostaDoJogo(r);
+    else await respostaDoExercicio(r);
   }
 
   async function respostaDoExercicio(r) {
@@ -314,7 +359,7 @@ export function montar(raiz, parametros) {
     }
     desenharJogo();
     atualizarBotoes();
-    if (estado.resolvido) botoes.continuar.focus();
+    if (estado.resolvido || entrePuzzles()) botoes.continuar.focus();
   }
 
   async function respostaDoJogo(r) {
@@ -435,7 +480,7 @@ export function montar(raiz, parametros) {
   // ---- Avançar e fim -------------------------------------------------------------------------------------
 
   async function continuar() {
-    if (ocupado || !estado.resolvido) return;
+    if (ocupado || !(estado.resolvido || entrePuzzles())) return;
     ocupado = true;
     botoes.continuar.disabled = true;
     try {

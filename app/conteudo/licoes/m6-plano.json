@@ -1,0 +1,76 @@
+{
+  "id": "m6-plano",
+  "titulo": "Um plano para o meio-jogo",
+  "resumo": "Quatro perguntas para achar um bom lance quando nada está acontecendo no tabuleiro.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "E agora, o que eu jogo?",
+      "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+      "texto": "As peças estão desenvolvidas, os reis estão no roque, e não há nada para capturar. É o momento em que muita gente trava.\n\nUm **plano** não precisa ser complicado. É só uma ideia para **melhorar a sua posição** nos próximos dois ou três lances. Para achar um, faça quatro perguntas, nesta ordem:\n\n1. **Há alguma tática?** Xeques, capturas e ameaças, minhas e dele.\n2. **Qual é a minha pior peça?** Posso melhorá-la?\n3. **Onde o adversário é fraco?** Um peão fraco, uma casa fraca, o rei exposto.\n4. **Que troca de peões abre o jogo para mim?**\n\nA primeira resposta que servir já é o seu plano."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Qual das quatro perguntas vem sempre primeiro?",
+      "opcoes": [
+        {"texto": "Qual é a minha pior peça?", "retorno": "Essa é a segunda. Antes de qualquer plano, confira as táticas: de nada adianta melhorar uma peça e levar um garfo no lance seguinte."},
+        {"texto": "Há alguma tática (xeques, capturas, ameaças)?", "certa": true, "retorno": "Isso. A tática manda. Só quando não há golpe para nenhum dos dois lados é que você pensa em melhorar a posição."},
+        {"texto": "Que troca de peões abre o jogo?", "retorno": "Essa é a última. Antes de qualquer plano, confira as táticas: xeques, capturas e ameaças, suas e do adversário."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A peça que não joga",
+      "conceitual": true,
+      "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2N1BN2/PP2BPPP/R2Q1RK1 w - - 0 1",
+      "destaques": [["a1", "vermelho"]],
+      "texto": "Não há tática. Pergunta 2: qual é a sua pior peça? Os cavalos e os bispos estão bem. Mas a torre de a1 ainda está no canto, olhando para o próprio peão.",
+      "pergunta": "Traga a torre de a1 para a coluna aberta.",
+      "respostas": ["Rc1"],
+      "erros_comuns": [
+        {"lance": "Rb1", "retorno": "Em b1 a torre continua atrás de um peão. Qual coluna não tem nenhum peão?"}
+      ],
+      "dica": "A coluna c não tem nenhum peão.",
+      "acerto": "A última peça entrou no jogo. Um plano pode ser simples assim: uma peça por vez, cada uma no melhor lugar."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O ponto fraco dele",
+      "conceitual": true,
+      "fen": "3r2k1/pp2qppp/4b3/3p4/8/4PN2/PPQ2PPP/3R2K1 w - - 0 1",
+      "destaques": [["d5", "vermelho"]],
+      "texto": "Pergunta 3: onde o adversário é fraco? O peão de d5 é **isolado**: nenhum peão preto pode defendê-lo. Ele está atacado pela sua torre e defendido pelo bispo e pela torre das pretas.\n\nO plano: juntar mais peças contra ele, até as peças pretas ficarem presas na defesa.",
+      "pergunta": "Ataque o peão de d5 com mais uma peça: a dama.",
+      "respostas": ["Qb3", "Qd3", "Qd2"],
+      "dica": "A dama pode atacar d5 pela diagonal (de b3) ou pela coluna, junto com a torre.",
+      "acerto": "Mais um atacante sobre o peão fraco. As peças pretas vão ter de ficar paradas, defendendo, enquanto as suas escolhem onde jogar. Isso se chama ter a **iniciativa**."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Para que lado atacar?",
+      "fen": "r1bq1rk1/pp1nbppp/2n1p3/2ppP3/3P4/2PB1N2/PP3PPP/RNBQ1RK1 w - - 0 1",
+      "setas": [["d4", "e5", "azul"]],
+      "pergunta": "O centro está travado. O peão branco de e5 avançou até o campo das pretas. Em qual lado as brancas têm mais espaço para atacar?",
+      "opcoes": [
+        {"texto": "Na ala do rei (lado direito)", "certa": true, "retorno": "Isso. O peão de e5 tira do cavalo preto a casa f6, a melhor casa de defesa do roque, e dá espaço às peças brancas desse lado. Uma boa regra: ataque no lado para onde os seus peões do centro apontam."},
+        {"texto": "Na ala da dama (lado esquerdo)", "retorno": "Desse lado quem tem mais espaço são as pretas, com o peão em c5. Os peões brancos (d4 e e5) apontam para o outro lado: a ala do rei."},
+        {"texto": "Em nenhum: é preciso esperar", "retorno": "Esperar não é um plano. Os peões brancos (d4 e e5) apontam para a ala do rei, e é lá que as brancas têm mais espaço."}
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Pratique: jogue com um plano",
+      "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+      "texto": "Uma posição calma e equilibrada. Jogue alguns lances contra o computador fazendo as quatro perguntas a cada lance.\n\nO objetivo é modesto: **não perder material**. Quem confere as táticas antes de cada lance não entrega peças.",
+      "objetivo": {"tipo": "nao_perder", "lances": 8},
+      "adversario": 3,
+      "dica": "Comece desenvolvendo o bispo de c1. Depois de cada lance do computador, pergunte: o que ele está ameaçando?",
+      "acerto": "Oito lances sem entregar nada. É assim que se joga o meio-jogo: sem pressa, conferindo as táticas e melhorando uma peça de cada vez."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "Quando não souber o que jogar, faça as quatro perguntas:\n\n1. **Há tática?** Xeques, capturas e ameaças, dos dois lados.\n2. **Qual é a minha pior peça?** Melhore-a.\n3. **Onde ele é fraco?** Junte peças contra o ponto fraco.\n4. **Que troca de peões abre o jogo para mim?**\n\nUm plano simples, seguido com cuidado, vale mais que um plano genial com um erro no meio."
+    }
+  ]
+}

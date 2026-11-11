@@ -1,0 +1,95 @@
+{
+  "id": "m4-nao-perca-tempo",
+  "titulo": "Não perca tempo",
+  "resumo": "Dois erros clássicos da abertura: mover a mesma peça duas vezes e sair cedo com a dama.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Cada lance é uma peça nova",
+      "texto": "Na abertura, cada lance é uma chance de colocar uma peça **nova** em jogo. No xadrez isso se chama **tempo**.\n\nQuem gasta um lance sem desenvolver nada **perde um tempo**: é como dar um lance de presente ao adversário.\n\nDois jeitos comuns de perder tempo:\n\n- mover a **mesma peça duas vezes** sem necessidade;\n- sair cedo com a **dama**. Ela vale muito, então qualquer peça que a ataque obriga a dama a fugir, e o adversário se desenvolve de graça.\n\nVeja um exemplo."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "A dama que saiu cedo",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "texto": "Conte quantas peças cada lado desenvolve.",
+      "lances": [
+        {"lance": "e4", "comentario": "Um começo normal."},
+        {"lance": "d5", "comentario": "As pretas atacam o peão logo de cara."},
+        {"lance": "exd5", "comentario": "As brancas capturam."},
+        {"lance": "Qxd5", "comentario": "A dama recaptura e vai parar no meio do tabuleiro, no terceiro lance.", "destaques": [["d5", "amarelo"]]},
+        {"lance": "Nc3", "comentario": "As brancas desenvolvem o cavalo **atacando a dama**. É um lance de graça: a dama tem de se mexer de novo.", "setas": [["c3", "d5", "vermelho"]]},
+        {"lance": "Qd8", "comentario": "A dama voltou para casa. As pretas gastaram dois lances com ela e não têm nenhuma peça em jogo."},
+        {"lance": "d4", "comentario": "As brancas têm um peão no centro e um cavalo desenvolvido, e é como se tivessem jogado dois lances a mais."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Ganhe um tempo",
+      "conceitual": true,
+      "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+      "pergunta": "A dama preta saiu cedo. Desenvolva uma peça atacando a dama.",
+      "respostas": ["Nc3"],
+      "erros_comuns": [
+        {"lance": "c4", "retorno": "O peão ataca a dama, mas não é uma peça nova em jogo, e ainda deixa um buraco em d4. Use um lance de **desenvolvimento** que ataque a dama."},
+        {"lance": "Nf3", "retorno": "É um bom lance de desenvolvimento, mas não ataca a dama. Há outro cavalo que sai com ameaça."}
+      ],
+      "dica": "Um dos cavalos pode sair atacando d5.",
+      "acerto": "O cavalo entrou em jogo e a dama tem de andar de novo. Você ganhou um tempo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A dama dele saiu cedo",
+      "conceitual": true,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2",
+      "setas": [["h5", "e5", "vermelho"]],
+      "pergunta": "Você joga com as pretas. A dama branca saiu no segundo lance e ataca o peão de e5. Defenda o peão desenvolvendo uma peça.",
+      "respostas": ["Nc6"],
+      "erros_comuns": [
+        {"lance": "g6", "retorno": "Cuidado: a dama captura o peão de e5 **com xeque** e, no lance seguinte, leva a torre de h8. Primeiro defenda o peão."},
+        {"lance": "Nf6", "retorno": "O cavalo ataca a dama, mas o peão de e5 continua sem defesa: a dama o captura com xeque. Primeiro defenda o peão."},
+        {"lance": "d6", "retorno": "Defende o peão, mas não desenvolve nenhuma peça. Dá para fazer as duas coisas no mesmo lance."}
+      ],
+      "dica": "Um cavalo pode ir para uma casa de onde defende e5.",
+      "acerto": "O peão está defendido e você tem uma peça a mais em jogo. Não se assuste com a dama: responda com calma, desenvolvendo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Defenda e desenvolva",
+      "conceitual": true,
+      "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+      "setas": [["f3", "f7", "vermelho"], ["c4", "f7", "vermelho"]],
+      "pergunta": "A dama e o bispo ameaçam mate em f7 (o mate pastor). Defenda-se desenvolvendo uma peça.",
+      "respostas": ["Nf6"],
+      "erros_comuns": [
+        {"lance": "Nh6", "retorno": "Defende f7, mas o cavalo fica na borda. Há uma casa melhor para ele, que fecha o caminho da dama."}
+      ],
+      "dica": "Coloque um cavalo entre a dama e a casa f7.",
+      "acerto": "O cavalo fechou a coluna da dama. Compare: você tem dois cavalos em jogo e o roque quase pronto. As brancas gastaram três lances com a dama e ela não conseguiu nada."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Peça nova ou peça repetida?",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "pergunta": "As brancas jogam. Qual destes lances segue melhor os princípios da abertura?",
+      "opcoes": [
+        {"texto": "Cavalo de f3 para g5, atacando f7 pela segunda vez", "retorno": "É a mesma peça movida de novo, e pior: a dama preta de d8 captura o cavalo em g5 de graça."},
+        {"texto": "O roque", "certa": true, "retorno": "Isso: rei guardado e torre em jogo. Outros lances de peça nova (como o cavalo a c3 ou o peão a d3, que abre o bispo) também seriam bons."},
+        {"texto": "Bispo de c4 para d5", "retorno": "O bispo já estava bem colocado. Movê-lo de novo não traz nenhuma peça nova para o jogo."}
+      ]
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "A peça que passeou demais",
+      "texto": "Peça que anda muito sozinha (principalmente a dama) pode ficar **sem casa para voltar**. Dois puzzles do banco com o tema **peça presa**: ache o lance que deixa uma peça do adversário atacada e sem saída.",
+      "tema": "trappedPiece",
+      "rating": 800,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "- Na abertura, cada lance deve trazer uma **peça nova** para o jogo.\n- Não mova a **mesma peça duas vezes** sem um bom motivo (ganhar material ou salvar a peça são bons motivos).\n- Não saia cedo com a **dama**: ela vira alvo e o adversário se desenvolve atacando.\n- Se o adversário sair cedo com a dama, não entre em pânico: **defenda-se desenvolvendo**.\n\nNa próxima lição: as armadilhas mais comuns da abertura."
+    }
+  ]
+}

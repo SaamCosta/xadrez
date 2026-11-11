@@ -1,0 +1,92 @@
+{
+  "id": "m5-peao-passado",
+  "titulo": "Peão passado",
+  "resumo": "O peão que nenhum peão adversário consegue parar. No final, ele vale quase uma peça.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Caminho livre",
+      "fen": "6k1/5ppp/8/8/P7/8/5PPP/6K1 w - - 0 1",
+      "destaques": ["a4"],
+      "setas": [["a4", "a8"]],
+      "texto": "Um **peão passado** é um peão que não tem nenhum peão adversário pela frente: nem na **própria coluna**, nem nas **duas colunas vizinhas**.\n\nNenhum peão pode bloqueá-lo nem capturá-lo. Para pará-lo, o adversário precisa usar uma **peça** ou o **rei**, e essa peça fica presa nesse serviço.\n\nNo tabuleiro, o peão de a4 é passado: não há peões pretos nas colunas a e b."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "6k1/5p2/p7/8/1P2P2P/8/8/6K1 w - - 0 1",
+      "pergunta": "As brancas têm três peões. Qual deles é passado?",
+      "opcoes": [
+        {"texto": "O peão de b4", "retorno": "Na coluna vizinha há um peão preto, em a6: quando o peão branco chegar a b5, ele pode ser capturado. Não é passado."},
+        {"texto": "O peão de e4", "retorno": "Na coluna vizinha há um peão preto, em f7, que vigia a casa e6. Não é passado."},
+        {"texto": "O peão de h4", "certa": true, "retorno": "Isso. Não há peão preto na coluna h nem na coluna g. O caminho até h8 está livre de peões."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "O que fazer com ele",
+      "fen": "8/ppp5/8/PPP5/6k1/8/8/6K1 w - - 0 1",
+      "texto": "Três ideias sobre o peão passado:\n\n- **Empurre-o**, mas com apoio. Um peão passado que avança sozinho costuma ser capturado.\n- **Quanto mais perto da promoção, mais forte.** Na sétima fileira, ele vale quase uma peça.\n- Se você ainda não tem um, **crie um**. Quem tem mais peões de um lado consegue fazer um deles passar.\n\nÀs vezes dá para criar um peão passado à força, com um sacrifício. No tabuleiro são três peões contra três, frente a frente, e os reis estão longe. Parece tudo travado, mas não está. Tente no próximo passo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A ruptura",
+      "fen": "8/ppp5/8/PPP5/6k1/8/8/6K1 w - - 0 1",
+      "pergunta": "Crie um peão passado. Comece pelo peão do meio.",
+      "respostas": ["b6"],
+      "erros_comuns": [
+        {"lances": ["Kf2", "Kg2", "Kh2", "Kf1", "Kh1"], "retorno": "O rei preto está a um passo de alcançar os peões. Não há tempo a perder: avance um peão agora."}
+      ],
+      "dica": "Avance o peão de b5. As pretas terão de capturá-lo com um dos vizinhos.",
+      "continuacao": [
+        {
+          "adversario": "cxb6",
+          "pergunta": "O peão de c7 capturou. Agora sacrifique outro, do lado oposto ao da captura.",
+          "respostas": ["a6"],
+          "dica": "Avance o peão da coluna a."
+        },
+        {
+          "adversario": "bxa6",
+          "pergunta": "Olhe a coluna c: não sobrou nenhum peão preto por perto.",
+          "respostas": ["c6"],
+          "acerto": "Você entregou dois peões e ficou com um peão passado que ninguém alcança: o rei preto está fora do quadrado. Isso é uma **ruptura**."
+        }
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Dois peões unidos",
+      "fen": "8/8/2k5/8/1PP5/2K5/8/8 w - - 0 1",
+      "texto": "Dois peões passados lado a lado, com o rei por perto, são muito fortes: um protege o outro.\n\nLeve um deles até a promoção. Avance os peões **juntos** e mantenha o rei ao lado.",
+      "objetivo": {"tipo": "promover", "lances": 18},
+      "adversario": "forte",
+      "dica": "Não deixe um peão avançar sozinho. Quando um avança, o outro deve poder protegê-lo, e o rei vai junto.",
+      "acerto": "Peões unidos e rei por perto: o rei adversário, sozinho, não consegue segurar."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "E quando o peão passado é dele?",
+      "fen": "6k1/5ppp/8/8/p7/8/5PPP/1N4K1 w - - 0 1",
+      "pergunta": "O adversário tem um peão passado em a4. Qual é a melhor maneira de lidar com ele?",
+      "opcoes": [
+        {"texto": "Colocar uma peça na frente dele, na casa a3, para ele não andar", "certa": true, "retorno": "Isso se chama **bloquear**. O cavalo é o melhor bloqueador: parado na frente do peão, ele continua atacando várias casas."},
+        {"texto": "Ignorar: é só um peão", "retorno": "Um peão passado ignorado vira dama. Coloque uma peça na frente dele (aqui, o cavalo em a3) para ele não andar."},
+        {"texto": "Deixá-lo avançar e capturá-lo na última fileira", "retorno": "Quanto mais ele avança, mais perigoso fica e mais peças suas ficam presas a ele. Bloqueie cedo, colocando uma peça na frente."}
+      ]
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Peões que vão longe",
+      "texto": "Dois puzzles do banco com o tema **peão avançado**: um peão perto da promoção decide a partida.",
+      "tema": "advancedPawn",
+      "rating": 700,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "6k1/5ppp/8/8/P7/8/5PPP/6K1 w - - 0 1",
+      "destaques": ["a4"],
+      "texto": "- **Peão passado**: sem peões adversários na frente, na própria coluna e nas duas vizinhas.\n- **Empurre com apoio** do rei ou das peças.\n- Peões passados **unidos** são mais fortes ainda.\n- Não tem um? **Crie**, com a maioria de peões ou com uma ruptura.\n- Contra um peão passado: **bloqueie**, colocando uma peça na frente."
+    }
+  ]
+}

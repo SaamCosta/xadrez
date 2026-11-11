@@ -1,0 +1,174 @@
+{
+  "id": "m5-oposicao",
+  "titulo": "Oposição",
+  "resumo": "Rei contra rei, frente a frente: quem não tem a vez manda. É a chave dos finais de peão.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Bem-vindo aos finais",
+      "fen": "8/8/4k3/8/4K3/8/8/8 w - - 0 1",
+      "destaques": [
+        [
+          "e5",
+          "amarelo"
+        ]
+      ],
+      "texto": "O **final** é a última fase da partida: sobraram poucas peças, e o objetivo quase sempre é **promover um peão**.\n\nA ideia mais importante dos finais de rei e peão é a **oposição**: os dois reis ficam **frente a frente**, na mesma coluna, com **uma casa** entre eles.\n\nNessa situação os reis se bloqueiam: nenhum pode avançar. Quem **tem a vez** é obrigado a sair da frente e ceder a passagem. Por isso se diz que **tem a oposição quem NÃO tem a vez**."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "O rei abre o caminho",
+      "fen": "4k3/8/4K3/4P3/8/8/8/8 b - - 0 1",
+      "texto": "As brancas têm a oposição: os reis estão frente a frente e é a vez das **pretas**. Veja como o rei branco abre caminho para o peão.",
+      "lances": [
+        {
+          "lance": "Kd8",
+          "comentario": "O rei preto é obrigado a sair da frente."
+        },
+        {
+          "lance": "Kf7",
+          "comentario": "O rei branco avança pelo **outro lado**. Dali ele vigia e6, e7 e e8: todas as casas que o peão vai pisar.",
+          "destaques": [
+            "e6",
+            "e7",
+            "e8"
+          ]
+        },
+        {
+          "lance": "Kd7",
+          "comentario": "As pretas não têm nada melhor."
+        },
+        {
+          "lance": "e6+",
+          "comentario": "Só agora o peão anda, com o caminho garantido pelo rei."
+        },
+        {
+          "lance": "Kd8",
+          "comentario": "O rei preto recua."
+        },
+        {
+          "lance": "e7+",
+          "comentario": "Mais um passo, com xeque."
+        },
+        {
+          "lance": "Kd7",
+          "comentario": "O rei preto não consegue chegar a e8."
+        },
+        {
+          "lance": "e8=Q+",
+          "comentario": "Dama nova. O segredo foi o **rei ir na frente do peão**, e não o contrário."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Tome a oposição",
+      "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 0 1",
+      "pergunta": "Coloque o seu rei frente a frente com o rei preto, com uma casa entre eles.",
+      "respostas": [
+        "Ke5"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "e5",
+          "retorno": "Não empurre o peão ainda! Com o peão na frente do rei, as pretas tomam a oposição e empatam. Primeiro o rei, depois o peão."
+        },
+        {
+          "lance": "Kc6",
+          "retorno": "O rei avançou, mas abandonou o peão: o rei preto vai a e6, depois a e5, e captura o peão. Fique frente a frente com o rei preto."
+        }
+      ],
+      "dica": "O rei preto está em e7. Qual casa fica na mesma coluna, com uma casa de distância?",
+      "acerto": "Agora é a vez das pretas, e o rei delas tem de sair da frente. Para qualquer lado que ele vá, o seu rei avança pelo outro."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1",
+      "pergunta": "Os reis estão frente a frente e é a vez das brancas. Quem tem a oposição?",
+      "opcoes": [
+        {
+          "texto": "As brancas, porque jogam primeiro",
+          "retorno": "É o contrário: quem tem a vez precisa sair da frente. A oposição é de quem **não** tem a vez."
+        },
+        {
+          "texto": "As pretas, porque não têm a vez",
+          "certa": true,
+          "retorno": "Isso. As brancas têm de mover o rei e ceder a passagem (o peão não pode andar: o rei está na frente dele). Aqui as pretas conseguem empatar."
+        },
+        {
+          "texto": "Ninguém: a oposição só existe sem peões",
+          "retorno": "A oposição existe sempre que os reis estão frente a frente, e ela é de quem **não** tem a vez. Aqui, das pretas."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A oposição que salva",
+      "fen": "8/8/4k3/8/3K4/4P3/8/8 b - - 0 1",
+      "texto": "A oposição também serve para **defender**. Quem tem só o rei usa a oposição para não deixar o rei adversário passar.",
+      "pergunta": "Você joga com as pretas e está com um peão a menos. Só um lance empata: tome a oposição.",
+      "respostas": [
+        "Kd6"
+      ],
+      "erros_comuns": [
+        {
+          "lances": [
+            "Ke7",
+            "Kd7",
+            "Kf7"
+          ],
+          "retorno": "Recuar entrega espaço: o rei branco avança e toma a oposição ele mesmo. Fique frente a frente com ele."
+        },
+        {
+          "lances": [
+            "Kf5",
+            "Kf6"
+          ],
+          "retorno": "O rei saiu da frente, e o rei branco avança pelo outro lado. Fique frente a frente com ele."
+        }
+      ],
+      "dica": "O rei branco está em d4. Fique na mesma coluna que ele, com uma casa entre vocês.",
+      "acerto": "Os reis estão frente a frente e a vez é das brancas: elas não conseguem avançar. Enquanto você mantiver a oposição, o peão não passa."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A mesma posição, com as brancas",
+      "fen": "8/8/4k3/8/3K4/4P3/8/8 w - - 0 1",
+      "pergunta": "É a mesma posição, mas agora a vez é sua, com as brancas. Tome a oposição e ganhe.",
+      "respostas": [
+        "Ke4"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "e4",
+          "retorno": "Com o peão na frente do rei, as pretas tomam a oposição e empatam. O rei vai primeiro."
+        },
+        {
+          "lance": "Kc5",
+          "retorno": "O rei se afastou do peão: o rei preto avança e vai atacá-lo. Fique frente a frente com o rei preto."
+        }
+      ],
+      "dica": "O rei preto está em e6. Fique na frente dele, com uma casa entre vocês.",
+      "acerto": "Viu a diferença? A mesma posição é empate ou vitória, dependendo de quem toma a oposição primeiro."
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Promova o peão",
+      "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 0 1",
+      "texto": "Agora jogue o final até o fim contra o computador. Lembre-se:\n\n- o **rei vai na frente** do peão;\n- quando os reis ficarem frente a frente, quem deve ter a vez é o adversário;\n- só empurre o peão quando o seu rei já vigiar as casas da frente dele.",
+      "objetivo": {
+        "tipo": "promover",
+        "lances": 20
+      },
+      "adversario": "forte",
+      "dica": "Comece tomando a oposição com o rei em e5. Quando o rei preto sair para um lado, avance o seu rei pelo outro.",
+      "acerto": "É assim que se ganha com rei e peão contra rei."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "8/8/4k3/8/4K3/8/8/8 w - - 0 1",
+      "texto": "- **Oposição**: reis frente a frente, com uma casa entre eles. Tem a oposição quem **não** tem a vez.\n- Para **ganhar** com rei e peão: o rei vai **na frente** do peão e toma a oposição.\n- Para **empatar** só com o rei: fique na frente do peão e tome a oposição sempre que puder.\n- Cuidado com o **afogamento**: se o rei adversário ficar sem lances e não estiver em xeque, é empate."
+    }
+  ]
+}

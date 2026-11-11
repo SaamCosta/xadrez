@@ -63,7 +63,7 @@ export function montar(raiz) {
         ${destaque}
       </div>
       ${trilha.modulos.map(htmlModulo).join('')}
-      <p class="aprender-rodape">Em breve: táticas, princípios de abertura, finais básicos e estratégia. Estrelas: ${REGRA_ESTRELAS}</p>`;
+      <p class="aprender-rodape">Depois das lições, continue praticando em Puzzles (por tema) e jogando contra o computador. Estrelas: ${REGRA_ESTRELAS}</p>`;
   }).catch((erro) => {
     if (ativo) corpo.innerHTML = `<p class="erro">${escaparHtml(erro.message)}</p>`;
   });

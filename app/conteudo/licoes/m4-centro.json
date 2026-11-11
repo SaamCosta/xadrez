@@ -1,0 +1,96 @@
+{
+  "id": "m4-centro",
+  "titulo": "Controle o centro",
+  "resumo": "As quatro casas do meio valem mais que as outras. Comece a partida brigando por elas.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Três ideias para começar bem",
+      "destaques": ["d4", "e4", "d5", "e5"],
+      "texto": "Você não precisa decorar aberturas. Nos primeiros lances, três ideias resolvem quase tudo:\n\n1. **Controlar o centro.**\n2. **Desenvolver as peças.**\n3. **Proteger o rei com o roque.**\n\nEsta lição é sobre a primeira. O **centro** são as quatro casas destacadas: d4, e4, d5 e e5."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Por que o centro?",
+      "fen": "4k3/8/8/8/3N4/8/8/N3K3 w - - 0 1",
+      "destaques": ["d4", ["a1", "vermelho"]],
+      "texto": "Uma peça no centro alcança o tabuleiro inteiro. Compare os dois cavalos:\n\n- o de **d4** pode ir a **8** casas;\n- o de **a1** só pode ir a **2**.\n\nÉ a mesma peça, com quatro vezes mais opções. Com as outras peças acontece algo parecido: do centro elas chegam rápido a qualquer lado.\n\nPor isso os dois jogadores disputam o centro desde o primeiro lance."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O primeiro lance",
+      "conceitual": true,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "pergunta": "Comece a partida colocando um peão no centro.",
+      "respostas": ["e4", "d4"],
+      "erros_comuns": [
+        {"lances": ["a4", "h4", "a3", "h3"], "retorno": "Um peão da borda não disputa o centro e não ajuda nenhuma peça a sair. Avance um dos dois peões do meio."},
+        {"lances": ["e3", "d3"], "retorno": "É um lance possível, mas tímido. O peão pode andar **duas** casas e ocupar o centro de uma vez."}
+      ],
+      "dica": "Os peões do rei e da dama podem andar duas casas e chegar a e4 ou d4.",
+      "acerto": "O peão ocupa uma casa central e ainda abre caminho para o bispo e para a dama. Dois serviços num lance só."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A resposta das pretas",
+      "conceitual": true,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "pergunta": "Você joga com as pretas. As brancas ocuparam o centro. Coloque também um peão seu no centro.",
+      "respostas": ["e5", "d5"],
+      "erros_comuns": [
+        {"lances": ["a5", "h5", "a6", "h6"], "retorno": "Assim as brancas ficam com o centro só para elas e, no lance seguinte, colocam mais um peão lá. Dispute o centro com um peão do meio."}
+      ],
+      "dica": "Faça como as brancas: um peão do meio, duas casas.",
+      "acerto": "Agora cada lado tem um pé no centro. Se as pretas não fizessem nada, as brancas jogariam d4 e ficariam com dois peões lado a lado no centro."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "As peças também controlam",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "setas": [["f3", "e5", "vermelho"], ["f3", "d4"]],
+      "texto": "Controlar o centro não é só colocar peões lá. Uma peça controla as casas que ela **ataca**.\n\nO cavalo de f3 não está no centro, mas ataca **e5** e vigia **d4**. Ele pressiona o peão preto e apoia um futuro avanço do peão branco a d4.\n\nPor isso os cavalos gostam de f3 e c3 (ou f6 e c6, para as pretas): são as casas de onde eles olham para o centro."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Cavalo de olho no centro",
+      "conceitual": true,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "pergunta": "Desenvolva um cavalo para uma casa de onde ele controle o centro.",
+      "respostas": ["Nf3", "Nc3"],
+      "erros_comuns": [
+        {"lances": ["Nh3", "Na3"], "retorno": "Na borda o cavalo controla poucas casas, e nenhuma delas no centro. Leve-o em direção ao meio."},
+        {"lance": "Ne2", "retorno": "Dali o cavalo até olha para d4, mas fica na frente do bispo e da dama. Há casas melhores."}
+      ],
+      "dica": "Os cavalos gostam de f3 e de c3.",
+      "acerto": "O cavalo saiu da casa inicial e já vigia duas casas centrais."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Preparando o centro",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+      "setas": [["c3", "d4"], ["d2", "d4", "azul"]],
+      "pergunta": "As brancas acabaram de jogar o peão para c3. Para que serve esse lance?",
+      "opcoes": [
+        {"texto": "Prepara o avanço d4: se as pretas capturarem, o peão de c3 recaptura e o centro continua branco", "certa": true, "retorno": "Isso. O peão de c3 apoia o peão que vai a d4. É um jeito clássico de construir um centro forte."},
+        {"texto": "Abre caminho para a torre de a1", "retorno": "A torre continua presa atrás do peão de a2. O peão de c3 está lá para apoiar o avanço d4."},
+        {"texto": "Não serve para nada, é um lance de espera", "retorno": "Serve, sim: ele prepara o avanço d4, apoiando esse peão para as brancas ficarem com dois peões no centro."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O centro que anda",
+      "fen": "rnbqk2r/pppp1ppp/3bpn2/8/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+      "texto": "Quem domina o centro com peões pode usá-los como arma: um peão central que avança expulsa as peças do adversário.",
+      "pergunta": "As pretas deixaram o centro para as brancas e puseram duas peças lado a lado. Castigue com um peão.",
+      "respostas": ["e5"],
+      "dica": "É um garfo de peão: qual avanço ataca o bispo de d6 e o cavalo de f6?",
+      "acerto": "O peão ataca o bispo e o cavalo ao mesmo tempo, e as pretas vão perder uma peça. Sem peões no centro, as peças delas não tinham casas seguras."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "destaques": ["d4", "e4", "d5", "e5"],
+      "texto": "- O **centro** (d4, e4, d5, e5) é a região mais valiosa do tabuleiro.\n- Comece com um **peão central** andando duas casas.\n- Leve os **cavalos para f3 e c3** (ou f6 e c6): dali eles vigiam o centro.\n- Um centro de peões forte tira as casas das peças adversárias.\n\nNa próxima lição: como tirar as peças de casa na ordem certa."
+    }
+  ]
+}

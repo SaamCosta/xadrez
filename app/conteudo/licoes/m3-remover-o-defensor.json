@@ -1,0 +1,177 @@
+{
+  "id": "m3-remover-o-defensor",
+  "titulo": "Remover o defensor",
+  "resumo": "Se uma peça segura a posição do adversário, capture-a ou expulse-a. O resto cai sozinho.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Quem está defendendo?",
+      "fen": "r1b2rk1/ppp1qppp/5n2/6B1/8/3Q4/PPB2PPP/R4RK1 w - - 0 1",
+      "setas": [
+        [
+          "d3",
+          "h7",
+          "vermelho"
+        ],
+        [
+          "f6",
+          "h7",
+          "azul"
+        ]
+      ],
+      "texto": "Você quer capturar uma peça ou dar um mate, mas existe **um defensor** no caminho. A ideia mais direta é: **elimine o defensor**.\n\nNo tabuleiro, a dama e o bispo de c2 apontam juntos para h7. Se a dama chegasse lá, seria mate. Só uma peça preta defende h7: o cavalo de f6.\n\nSem o cavalo, o mate acontece. Então..."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Capture o defensor",
+      "fen": "r1b2rk1/ppp1qppp/5n2/6B1/8/3Q4/PPB2PPP/R4RK1 w - - 0 1",
+      "pergunta": "O cavalo de f6 é o único defensor de h7. Elimine-o.",
+      "respostas": [
+        "Bxf6"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Qxh7+",
+          "retorno": "Ainda não: o cavalo de f6 captura a dama. Primeiro tire o defensor, depois entre em h7."
+        }
+      ],
+      "dica": "Qual peça sua pode capturar o cavalo de f6?",
+      "continuacao": [
+        {
+          "adversario": "Qxf6",
+          "pergunta": "A dama recapturou, mas ela não defende h7. Mate!",
+          "respostas": [
+            "Qxh7#"
+          ],
+          "acerto": "O defensor saiu do tabuleiro e a casa h7 ficou sem dono. Se as pretas não recapturassem e tapassem a diagonal com o peão (g6), você capturaria a dama de e7 com o bispo."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Troque o defensor",
+      "fen": "8/p4pk1/1p4p1/4p3/3qn3/5BP1/PQ3PK1/8 w - - 0 1",
+      "setas": [
+        [
+          "f3",
+          "e4",
+          "vermelho"
+        ],
+        [
+          "d4",
+          "e4",
+          "azul"
+        ]
+      ],
+      "pergunta": "O bispo ataca o cavalo de e4, que só é defendido pela dama preta. Como tirar essa defensora?",
+      "respostas": [
+        "Qxd4"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Bxe4",
+          "retorno": "A dama preta recaptura em e4 (com xeque!) e foi só uma troca de bispo por cavalo. Antes, tire a dama que defende o cavalo."
+        }
+      ],
+      "dica": "Você pode trocar as damas.",
+      "continuacao": [
+        {
+          "adversario": "exd4",
+          "pergunta": "As damas saíram. Quem defende o cavalo agora?",
+          "respostas": [
+            "Bxe4"
+          ],
+          "acerto": "Trocar o defensor também é removê-lo. Depois da troca de damas, o cavalo ficou sozinho e você ganhou uma peça."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O defensor com dois trabalhos",
+      "fen": "8/5pk1/4p3/3n1qp1/6Q1/3R2PK/8/8 w - - 0 1",
+      "setas": [
+        [
+          "e6",
+          "d5",
+          "azul"
+        ],
+        [
+          "e6",
+          "f5",
+          "azul"
+        ]
+      ],
+      "pergunta": "O peão de e6 defende a dama e o cavalo ao mesmo tempo. Aproveite.",
+      "respostas": [
+        "Qxf5"
+      ],
+      "dica": "Obrigue o peão a recapturar de um lado. O que acontece do outro?",
+      "continuacao": [
+        {
+          "adversario": "exf5",
+          "pergunta": "O peão saiu de e6. E o cavalo?",
+          "respostas": [
+            "Rxd5"
+          ],
+          "acerto": "O peão recapturou a dama e, com isso, deixou de defender o cavalo. Uma peça com dois trabalhos não consegue fazer os dois."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Você ataca uma peça, mas ela está defendida uma vez. O que vale a pena procurar?",
+      "opcoes": [
+        {
+          "texto": "Um jeito de capturar, trocar ou expulsar a peça que a defende",
+          "certa": true,
+          "retorno": "Isso. Sem o defensor, a peça atacada fica sem defesa. É a pergunta que resolve muitas posições: quem está defendendo isso?"
+        },
+        {
+          "texto": "Nada: peça defendida não se captura",
+          "retorno": "Ela está defendida só enquanto o defensor estiver lá. Procure um jeito de capturar, trocar ou expulsar o defensor."
+        },
+        {
+          "texto": "Capturar assim mesmo e ver o que acontece",
+          "retorno": "Assim você só troca (ou perde) material. Primeiro cuide do defensor: capture, troque ou expulse."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Expulse o defensor",
+      "fen": "r1b2rk1/ppp1qppp/1b3n2/8/4P3/3Q1N2/PPB2PPP/R1B2RK1 w - - 0 1",
+      "setas": [
+        [
+          "d3",
+          "h7",
+          "vermelho"
+        ],
+        [
+          "f6",
+          "h7",
+          "azul"
+        ]
+      ],
+      "texto": "Nem sempre dá para capturar o defensor. Mas dá para **expulsá-lo**, e nada expulsa melhor do que um peão.",
+      "pergunta": "De novo o cavalo de f6 defende h7. Desta vez, ataque-o com um peão.",
+      "respostas": [
+        "e5"
+      ],
+      "dica": "Qual peão seu pode avançar e atacar a casa f6?",
+      "acerto": "O cavalo está atacado por um peão. Se ele sair para o lado, a dama dá mate em h7. Se ele tentar tapar a diagonal em e4, é capturado. E se as pretas avançarem o peão para g6, o peão captura o cavalo. De qualquer jeito, as brancas ganham material."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "De partidas reais",
+      "texto": "Dois puzzles do banco com o tema **capturar o defensor**. Em cada um, ache a peça que segura a posição do adversário e tire-a do caminho.",
+      "tema": "capturingDefender",
+      "rating": 850,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Fim do módulo",
+      "texto": "Você concluiu o módulo de **táticas**: garfo, cravada, espeto, ataque descoberto, xeque duplo, desvio, atração e remover o defensor.\n\nAntes de cada lance, vale uma checagem rápida, para você e para o adversário:\n\n1. Há **xeques**?\n2. Há **capturas**?\n3. Há **peças sem defesa** ou na mesma linha?\n\nTática se aprende repetindo. No menu, abra **Puzzles → Por tema** e pratique cada uma destas ideias quando quiser.\n\nNo próximo módulo: como começar bem uma partida."
+    }
+  ]
+}

@@ -14,6 +14,11 @@ lance e cada escolha para conferir. Cada lição aberta vira uma `Sessao` na mem
   limite de lances, perder material...) conta um erro e a posição recomeça. Depois de duas falhas dá
   para pular o passo, para ninguém ficar preso na trilha.
 - quiz: opção errada conta um erro e mostra o porquê; o jogador escolhe de novo.
+- puzzle (4.2): alguns puzzles do banco, sorteados pelo tema perto de um rating baixo quando o
+  jogador chega ao passo. Lance certo = o da solução ou qualquer xeque-mate; lance errado conta um
+  erro; a dica mostra a peça e depois o lance. Estes puzzles NÃO mexem no rating de puzzles nem
+  entram na revisão dos erros (o jogador já sabe o tema, e o rating é baixo de propósito): contam só
+  para as estrelas da lição. Sem o puzzles.db baixado, o passo vira um aviso e já vem resolvido.
 """
 
 import itertools
@@ -21,13 +26,14 @@ import logging
 import random
 import threading
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import chess
 import chess.engine
 
-from . import adversario, licoes
+from . import adversario, licoes, puzzles
 from .ajudas import material
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida
@@ -40,6 +46,9 @@ FALHAS_PARA_PULAR = 2          # falhas num "jogar até" antes de aparecer "Pula
 LIMITE_2_ESTRELAS = 3          # até este número de falhas a lição vale 2 estrelas
 LIMITE_ADVERSARIO = chess.engine.Limit(time=0.3)
 LIMITE_DICA = chess.engine.Limit(depth=14, time=1.0)
+TENTATIVAS_PUZZLE_CURTO = 6    # sorteios para achar um puzzle curto (até LANCES_PUZZLE lances do jogador)
+LANCES_PUZZLE = 3
+RETORNO_PUZZLE = "Não é esse. Olhe de novo para a posição e tente outro lance."
 COR = {"brancas": chess.WHITE, "pretas": chess.BLACK}
 PECAS = {chess.PAWN: "peão", chess.KNIGHT: "cavalo", chess.BISHOP: "bispo", chess.ROOK: "torre",
          chess.QUEEN: "dama", chess.KING: "rei"}
@@ -130,10 +139,11 @@ def depois_do_adversario(passo: dict, board: chess.Board, lances: int, saldo_ini
         if peca is not None and peca.color == cor:
             return "cumpriu", "Promoveu! O peão chegou ao outro lado e virou uma peça nova."
         return "falhou", "O peão foi promovido, mas a peça nova foi capturada logo em seguida."
-    if empate:
-        return "falhou", TEXTOS_EMPATE[empate]
+    # Antes do empate: com o último peão capturado, o empate por material seria a mensagem errada
     if tipo == "promover" and not board.pieces(chess.PAWN, cor):
         return "falhou", "Seu peão foi capturado."
+    if empate:
+        return "falhou", TEXTOS_EMPATE[empate]
     return None
 
 
@@ -170,6 +180,10 @@ class Sessao:
     falhou: bool = False
     saldo_inicial: int = 0
     promovida: int | None = None
+    # Passo "puzzle": os puzzles sorteados, qual está no tabuleiro e se ele já foi resolvido
+    puzzles: list[dict] = field(default_factory=list)
+    puzzle_indice: int = 0
+    puzzle_feito: bool = False
     trava: threading.Lock = field(default_factory=threading.Lock)
 
     @property
@@ -181,6 +195,9 @@ class Sessao:
         self.resolvido = passo["tipo"] not in licoes.INTERATIVOS
         self.etapa = 0
         self.falhas_passo = 0
+        self.puzzles = []
+        self.puzzle_indice = 0
+        self.puzzle_feito = False
         self.recomecar_posicao()
 
     def recomecar_posicao(self) -> None:
@@ -196,11 +213,15 @@ class Sessao:
 
 class TreinoLicoes:
     def __init__(self, progresso: ProgressoLicoes, motor: Motor | None, pasta: Path = licoes.PASTA,
-                 sorteio: random.Random | None = None):
+                 sorteio: random.Random | None = None, arquivo_puzzles: Path | None = None,
+                 puzzles_vistos: Callable[[], set[str]] | None = None):
         self.progresso = progresso
         self.motor = motor
         self.pasta = pasta
         self.sorteio = sorteio or random.Random()
+        self.arquivo_puzzles = arquivo_puzzles        # dados/puzzles.db (pode não existir)
+        self.puzzles_vistos = puzzles_vistos          # os puzzles que o jogador já viu na tela de Puzzles
+        self._puzzles_usados: set[str] = set()        # os que já apareceram em lições nesta abertura do app
         self._trilha: licoes.Trilha | None = None
         self._sessoes: OrderedDict[int, Sessao] = OrderedDict()
         self._ids = itertools.count(1)
@@ -283,7 +304,7 @@ class TreinoLicoes:
                 for antiga in [s for s in self._sessoes.values() if s.licao["id"] == licao_id]:
                     del self._sessoes[antiga.id]
                 sessao = Sessao(next(self._ids), licao)
-                sessao.entrar_no_passo()
+                self._entrar(sessao)
                 self._sessoes[sessao.id] = sessao
                 while len(self._sessoes) > MAXIMO_SESSOES:
                     self._sessoes.popitem(last=False)
@@ -322,6 +343,9 @@ class TreinoLicoes:
             estado["etapa"] = s.etapa
             estado["pergunta"] = passo["etapas"][s.etapa]["pergunta"]
             estado["proxima_dica"] = None if s.resolvido else self._degraus(s)[min(s.nivel_dica, 2)]
+        if tipo == "puzzle":
+            estado["puzzle"] = self._estado_do_puzzle(s)
+            estado["pergunta"] = self._pergunta_do_puzzle(s)
         if tipo == "jogar_ate":
             estado["jogo"] = {
                 "lances": s.lances_jogador, "limite": passo["objetivo"]["lances"], "falhou": s.falhou,
@@ -335,11 +359,16 @@ class TreinoLicoes:
         with s.trava:
             if s.terminou:
                 return {"estado": self._estado(s), "fim": s.fim}
+            if not s.resolvido and s.atual["tipo"] == "puzzle" and s.puzzle_feito:
+                # Dentro do passo de puzzles: o próximo puzzle
+                s.puzzle_indice += 1
+                self._por_puzzle(s)
+                return {"estado": self._estado(s), "fim": None}
             if not s.resolvido:
                 raise ErroPartida("Resolva este passo antes de continuar.", 409)
             if s.passo + 1 < len(s.licao["passos"]):
                 s.passo += 1
-                s.entrar_no_passo()
+                self._entrar(s)
                 return {"estado": self._estado(s), "fim": None}
             s.terminou = True
             s.fim = self._concluir(s)
@@ -377,11 +406,13 @@ class TreinoLicoes:
         s = self.sessao(sessao_id)
         with s.trava:
             tipo = s.atual["tipo"]
-            if s.terminou or s.resolvido or tipo not in ("exercicio", "jogar_ate"):
+            if s.terminou or s.resolvido or s.puzzle_feito or tipo not in ("exercicio", "jogar_ate", "puzzle"):
                 raise ErroPartida("Este passo não está esperando um lance.", 409)
             lance = self._lance_legal(s, uci)
             if tipo == "exercicio":
                 return self._lance_do_exercicio(s, lance)
+            if tipo == "puzzle":
+                return self._lance_do_puzzle(s, lance)
             return self._lance_do_jogo(s, lance)
 
     def _lance_do_exercicio(self, s: Sessao, lance: chess.Move, mostrado: bool = False) -> dict:
@@ -407,6 +438,116 @@ class TreinoLicoes:
             s.resolvido = True
         return {"certo": True, "uci": uci, "san": san, "retorno": etapa["acerto"], "resposta": resposta,
                 "mostrado": mostrado, "estado": self._estado(s)}
+
+    # ---- Puzzles do banco (4.2) ------------------------------------------------------------------------
+
+    def _entrar(self, s: Sessao) -> None:
+        s.entrar_no_passo()
+        if s.atual["tipo"] == "puzzle":
+            self._sortear_puzzles(s)
+
+    def _sortear_puzzles(self, s: Sessao) -> None:
+        """Sorteia os puzzles do passo (tema e rating do conteúdo), sem repetir os que o jogador já viu.
+        Sem o banco (ou sem puzzles do tema), o passo já vem resolvido: a tela mostra um aviso."""
+        passo = s.atual
+        escolhidos: list[dict] = []
+        if self.arquivo_puzzles is not None and passo["tema"] and puzzles.banco_valido(self.arquivo_puzzles):
+            vistos = set(self.puzzles_vistos()) if self.puzzles_vistos else set()
+            vistos |= self._puzzles_usados
+            for _ in range(passo["quantidade"]):
+                puzzle = self._sortear_um(passo, vistos)
+                if puzzle is None:
+                    break
+                escolhidos.append(puzzle)
+                vistos.add(puzzle["id"])
+        s.puzzles = escolhidos
+        if not escolhidos:
+            s.resolvido = True
+            return
+        self._puzzles_usados.update(puzzle["id"] for puzzle in escolhidos)
+        self._por_puzzle(s)
+
+    def _sortear_um(self, passo: dict, vistos: set[str]) -> dict | None:
+        """Um puzzle novo do tema, de preferência curto (os longos cansam no meio de uma lição)."""
+        reserva = None
+        for _ in range(TENTATIVAS_PUZZLE_CURTO):
+            puzzle_id = puzzles.escolher(self.arquivo_puzzles, passo["rating"], vistos, passo["tema"]["tema"],
+                                         self.sorteio)
+            puzzle = puzzles.ler_puzzle(self.arquivo_puzzles, puzzle_id) if puzzle_id else None
+            if puzzle is None or puzzle["id"] in vistos:
+                break  # não há puzzle novo deste tema
+            if puzzle["lances_jogador"] <= LANCES_PUZZLE:
+                return puzzle
+            reserva = reserva or puzzle
+        return reserva
+
+    @staticmethod
+    def _por_puzzle(s: Sessao) -> None:
+        """Põe no tabuleiro o puzzle da vez (já depois do lance do adversário)."""
+        s.puzzle_feito = False
+        s.nivel_dica = 0
+        s.board = chess.Board(s.puzzles[s.puzzle_indice]["fen"])
+
+    @staticmethod
+    def _estado_do_puzzle(s: Sessao) -> dict:
+        if not s.puzzles:
+            return {"disponivel": False, "total": 0}
+        p = s.puzzles[s.puzzle_indice]
+        antes = chess.Board(p["fen_antes"])
+        return {
+            "disponivel": True, "indice": s.puzzle_indice, "total": len(s.puzzles), "feito": s.puzzle_feito,
+            "id": p["id"], "rating": p["rating"], "cor": p["cor"], "fen": p["fen"], "fen_antes": p["fen_antes"],
+            "lance_adversario": p["lance_adversario"],
+            "lance_adversario_san": antes.san(chess.Move.from_uci(p["lance_adversario"])),
+            "lances_feitos": len(s.board.move_stack),
+        }
+
+    @staticmethod
+    def _pergunta_do_puzzle(s: Sessao) -> str:
+        if not s.puzzles:
+            return ""
+        p = s.puzzles[s.puzzle_indice]
+        return f"Puzzle {s.puzzle_indice + 1} de {len(s.puzzles)}: ache o melhor lance para as {p['cor']}."
+
+    def _lance_do_puzzle(self, s: Sessao, lance: chess.Move, mostrado: bool = False) -> dict:
+        solucao = s.puzzles[s.puzzle_indice]["solucao"]
+        feitos = len(s.board.move_stack)
+        uci = lance.uci()
+        san = s.board.san(lance)
+        depois = s.board.copy(stack=False)
+        depois.push(lance)
+        if not (depois.is_checkmate() or uci == solucao[feitos]):
+            s.erros += 1
+            return {"certo": False, "uci": uci, "san": san, "retorno": RETORNO_PUZZLE, "resposta": None,
+                    "estado": self._estado(s)}
+        s.board.push(lance)
+        s.nivel_dica = 0
+        resposta = None
+        retorno = ""
+        if not s.board.is_checkmate() and feitos + 1 < len(solucao):
+            lance_adversario = chess.Move.from_uci(solucao[feitos + 1])
+            resposta = {"uci": lance_adversario.uci(), "san": s.board.san(lance_adversario)}
+            s.board.push(lance_adversario)
+        else:
+            s.puzzle_feito = True
+            falta = len(s.puzzles) - s.puzzle_indice - 1
+            if falta == 0:
+                s.resolvido = True
+            retorno = "Puzzle resolvido!" if falta == 0 else "Puzzle resolvido! Aperte “Próximo puzzle”."
+        return {"certo": True, "uci": uci, "san": san, "retorno": retorno, "resposta": resposta,
+                "mostrado": mostrado, "estado": self._estado(s)}
+
+    def _dica_do_puzzle(self, s: Sessao) -> dict:
+        """Dois degraus: a peça a mover e, depois, o lance (feito pelo servidor)."""
+        solucao = s.puzzles[s.puzzle_indice]["solucao"]
+        lance = chess.Move.from_uci(solucao[len(s.board.move_stack)])
+        s.dicas += 1
+        if s.nivel_dica >= 1:
+            return {"tipo": "resposta", **self._lance_do_puzzle(s, lance, mostrado=True)}
+        s.nivel_dica += 1
+        peca = s.board.piece_at(lance.from_square)
+        return {"tipo": "casa", "casa": chess.square_name(lance.from_square), "peca": PECAS[peca.piece_type],
+                "estado": self._estado(s)}
 
     def _lance_do_jogo(self, s: Sessao, lance: chess.Move) -> dict:
         if s.falhou:
@@ -503,10 +644,13 @@ class TreinoLicoes:
         s = self.sessao(sessao_id)
         with s.trava:
             tipo = s.atual["tipo"]
-            if s.terminou or s.resolvido or s.falhou or tipo not in ("exercicio", "jogar_ate"):
+            if s.terminou or s.resolvido or s.falhou or s.puzzle_feito \
+                    or tipo not in ("exercicio", "jogar_ate", "puzzle"):
                 raise ErroPartida("Não há dica para este passo agora.", 409)
             if tipo == "exercicio":
                 return self._dica_do_exercicio(s)
+            if tipo == "puzzle":
+                return self._dica_do_puzzle(s)
             return self._dica_do_jogo(s)
 
     @staticmethod

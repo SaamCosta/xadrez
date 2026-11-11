@@ -23,6 +23,55 @@
         "m2-mate-pastor",
         "m2-mates-em-1-e-2"
       ]
+    },
+    {
+      "id": "taticas",
+      "titulo": "Táticas",
+      "descricao": "Os golpes que ganham material: garfo, cravada, espeto, ataque descoberto, desvio e mais.",
+      "licoes": [
+        "m3-garfo",
+        "m3-cravada",
+        "m3-espeto",
+        "m3-ataque-descoberto",
+        "m3-desvio-e-atracao",
+        "m3-remover-o-defensor"
+      ]
+    },
+    {
+      "id": "aberturas",
+      "titulo": "Princípios de abertura",
+      "descricao": "Como começar bem qualquer partida, sem decorar lances: centro, desenvolvimento e roque.",
+      "licoes": [
+        "m4-centro",
+        "m4-desenvolvimento",
+        "m4-roque",
+        "m4-nao-perca-tempo",
+        "m4-armadilhas"
+      ]
+    },
+    {
+      "id": "finais",
+      "titulo": "Finais básicos",
+      "descricao": "Poucas peças, muita técnica: oposição, regra do quadrado, rei ativo e peão passado.",
+      "licoes": [
+        "m5-oposicao",
+        "m5-regra-do-quadrado",
+        "m5-rei-ativo",
+        "m5-peao-passado",
+        "m5-torre-atras-do-peao"
+      ]
+    },
+    {
+      "id": "estrategia",
+      "titulo": "Estratégia simples",
+      "descricao": "O que jogar quando não há tática: peças boas e ruins, colunas abertas, casas fracas e plano.",
+      "licoes": [
+        "m6-pecas-boas-e-ruins",
+        "m6-colunas-abertas",
+        "m6-casas-fracas",
+        "m6-plano",
+        "m6-converter-vantagem"
+      ]
     }
   ]
 }

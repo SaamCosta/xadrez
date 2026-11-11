@@ -91,7 +91,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     progresso_puzzles = ProgressoPuzzles(arquivos["banco"], agora=agora)
     treino = TreinoPuzzles(arquivos["puzzles"], progresso_puzzles, motor)
     progresso_licoes = ProgressoLicoes(arquivos["banco"], agora=agora)
-    treino_licoes = TreinoLicoes(progresso_licoes, motor, pasta_licoes)
+    treino_licoes = TreinoLicoes(progresso_licoes, motor, pasta_licoes, arquivo_puzzles=arquivos["puzzles"],
+                                 puzzles_vistos=progresso_puzzles.vistos)
 
     def analisar_ao_terminar(partida_id: int) -> None:
         if config_analise().get("automatica", True):

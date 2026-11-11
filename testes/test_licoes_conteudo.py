@@ -6,6 +6,8 @@ cada resposta dos exercícios é conferida (nada de lance inventado).
 - Exercício `conceitual` (a pergunta pede um tipo de lance: "defenda", "bloqueie", "passe a vez"):
   as respostas só não podem ser lances ruins.
 - "Jogar até" com mate: o mate tem de caber, com folga, no limite de lances.
+- "Jogar até" de promover: a posição tem de estar ganha para quem joga (a folga no limite de lances foi
+  medida ao escrever, jogando contra o Stockfish).
 """
 
 import chess
@@ -36,10 +38,11 @@ def passos(trilha, tipo):
 # ---- Sem motor ---------------------------------------------------------------------------------------
 
 def test_o_conteudo_carrega_sem_problemas(trilha):
-    assert [m["id"] for m in trilha.modulos] == ["fundamentos", "mates"]
-    assert len(trilha.ordem) == 10 and len(set(trilha.ordem)) == 10
+    assert [m["id"] for m in trilha.modulos] == ["fundamentos", "mates", "taticas", "aberturas", "finais",
+                                                 "estrategia"]
+    assert len(trilha.ordem) == 31 and len(set(trilha.ordem)) == 31
     for modulo in trilha.modulos:
-        assert len(modulo["licoes"]) == 5 and modulo["titulo"] and modulo["descricao"]
+        assert len(modulo["licoes"]) in (5, 6) and modulo["titulo"] and modulo["descricao"]
 
 
 def test_cada_licao_tem_explicacao_e_pratica(trilha):
@@ -80,7 +83,7 @@ def test_exercicios_de_mate_terminam_em_mate(trilha):
                 board.push_uci(etapa["adversario"]["uci"])
         assert board.is_checkmate() and ultima["aceita_mate"], onde
         conferidos += 1
-    assert conferidos >= 10
+    assert conferidos >= 15
 
 
 # ---- Com o Stockfish -------------------------------------------------------------------------------------
@@ -140,7 +143,7 @@ def test_respostas_dos_exercicios_conferidas_com_o_stockfish(trilha, motor):
             board.push_uci(etapa["respostas"][0])
             if etapa["adversario"]:
                 board.push_uci(etapa["adversario"]["uci"])
-    assert conferidas >= 35
+    assert conferidas >= 100
 
 
 def test_erros_comuns_sao_piores_que_as_respostas(trilha, motor):
@@ -169,6 +172,17 @@ def test_jogar_ate_e_possivel(trilha, motor):
         if objetivo["tipo"] == "mate":
             # O mate mais rápido cabe com folga: o limite dá pelo menos o dobro dos lances
             assert nota.is_mate() and 0 < nota.mate() <= objetivo["lances"] // 2, onde
+        elif objetivo["tipo"] == "promover":
+            assert nota.score(mate_score=MATE_CP) >= 400, f"{onde}: a promoção não está ganha ({nota})"
         else:
             assert abs(nota.score(mate_score=MATE_CP)) <= 150, f"{onde}: a posição inicial não está equilibrada"
-    assert {"mate", "nao_perder"} <= vistos
+    assert vistos == {"mate", "nao_perder", "promover"}
+
+
+def test_passos_de_puzzle_do_banco(trilha):
+    """Os módulos 3 a 6 usam puzzles do banco (tema e rating baixo); os módulos 1 e 2, não."""
+    vistos = []
+    for onde, passo in passos(trilha, "puzzle"):
+        assert passo["tema"] and passo["rating"] <= 900 and 1 <= passo["quantidade"] <= 3, onde
+        vistos.append(onde.split(",")[0][:2])
+    assert {"m3", "m4", "m5"} <= set(vistos) and not {"m1", "m2"} & set(vistos)

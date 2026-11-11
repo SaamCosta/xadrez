@@ -1,0 +1,97 @@
+{
+  "id": "m6-casas-fracas",
+  "titulo": "Casas fracas",
+  "resumo": "Peão não anda para trás. Cada avanço deixa casas que nunca mais terão um peão para defendê-las.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O buraco",
+      "fen": "r4rk1/pp2bppp/3p4/2p1p3/4P3/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "destaques": [["d5", "amarelo"]],
+      "texto": "Uma **casa fraca** é uma casa que você **não consegue mais defender com peões**. Como peão não anda para trás, toda casa por onde os peões vizinhos já passaram fica assim.\n\nNo tabuleiro, olhe a casa d5. Os peões pretos das colunas c e e já avançaram e passaram por ela. Nenhum peão preto vai conseguir atacar d5, nunca mais.\n\nUma casa fraca no campo do adversário é a casa perfeita para uma peça sua, principalmente o cavalo. Isso se chama **posto avançado**."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Ocupe o posto avançado",
+      "conceitual": true,
+      "fen": "r4rk1/pp2bppp/3p4/2p1p3/4P3/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "pergunta": "Leve o cavalo para a casa fraca das pretas.",
+      "respostas": ["Nd5"],
+      "erros_comuns": [
+        {"lance": "Nb5", "retorno": "Dali o cavalo ataca o peão de d6, mas um peão preto pode expulsá-lo (com o peão a7 indo a a6). Há uma casa de onde nenhum peão o tira."}
+      ],
+      "dica": "É a casa destacada na explicação: d5.",
+      "acerto": "O cavalo está protegido pelo peão de e4, e nenhum peão preto pode expulsá-lo. Compare com o bispo preto, preso atrás dos próprios peões: cavalo bom contra bispo ruim."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Peões fracos",
+      "fen": "6k1/p4ppp/2p5/2p5/8/8/PPP2PPP/6K1 w - - 0 1",
+      "destaques": [["a7", "vermelho"], ["c6", "vermelho"], ["c5", "vermelho"]],
+      "texto": "Os peões se defendem uns aos outros quando estão lado a lado. Um peão que não pode ser defendido por outro peão é um **peão fraco**: as peças é que terão de cuidar dele.\n\nOs tipos mais comuns:\n\n- **isolado**: não tem peão do mesmo lado nas colunas vizinhas (no tabuleiro, o de a7);\n- **dobrados**: dois peões na mesma coluna, um atrás do outro (os de c6 e c5);\n- **atrasado**: ficou para trás dos vizinhos e não consegue avançar com segurança.\n\nPeão fraco é alvo. E a casa **logo à frente** de um peão isolado é uma casa fraca."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "6k1/pp4pp/8/3p4/8/8/PP2PPPP/6K1 w - - 0 1",
+      "pergunta": "Qual peão preto é isolado?",
+      "opcoes": [
+        {"texto": "O peão de a7", "retorno": "Ele tem um vizinho, o peão de b7, que pode defendê-lo. Procure o peão sem nenhum colega nas colunas ao lado."},
+        {"texto": "O peão de d5", "certa": true, "retorno": "Isso. Não há peões pretos nas colunas c e e. Nenhum peão pode defender o de d5: só as peças."},
+        {"texto": "O peão de g7", "retorno": "Ele tem um vizinho, o peão de h7. Procure o peão sem nenhum colega nas colunas ao lado."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Bloqueie o isolado",
+      "conceitual": true,
+      "fen": "6k1/pp4pp/4b3/3p4/8/4PN2/PP3PPP/6K1 w - - 0 1",
+      "destaques": [["d5", "vermelho"], ["d4", "amarelo"]],
+      "pergunta": "A casa à frente do peão isolado é um posto avançado. Coloque o cavalo lá.",
+      "respostas": ["Nd4"],
+      "dica": "O peão isolado está em d5. A casa à frente dele é d4.",
+      "acerto": "O cavalo trava o peão, que agora não avança mais, e nenhum peão preto pode expulsá-lo. E repare no bispo preto: com o peão travado em d5, numa casa da cor dele, virou um bispo ruim."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Buracos perto do rei",
+      "fen": "r4rk1/pp3p1p/2p2Bp1/8/8/8/PPPQ1PPP/R5K1 w - - 0 1",
+      "destaques": [["f6", "amarelo"], ["h6", "amarelo"], ["g7", "amarelo"]],
+      "texto": "As casas fracas mais perigosas são as que ficam **perto do rei**.\n\nNo tabuleiro, as pretas avançaram o peão de g7 para g6. As casas f6, g7 e h6 ficaram sem peão para defendê-las. Quem cuidava delas era o bispo de casas escuras, que já foi trocado.\n\nResultado: um bispo branco se instalou em f6, colado no rei, e ninguém consegue tirá-lo de lá. Só falta chegar mais uma peça."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Entre pelo buraco",
+      "fen": "r4rk1/pp3p1p/2p2Bp1/8/8/8/PPPQ1PPP/R5K1 w - - 0 1",
+      "pergunta": "Use as casas fracas em volta do rei preto. Mate em 2.",
+      "respostas": ["Qh6"],
+      "erros_comuns": [
+        {"lance": "Qd4", "retorno": "A dama se juntou ao bispo na diagonal, mas dali ela não chega a g7 nem a h8 a tempo. Há outra casa fraca, mais perto do rei."}
+      ],
+      "dica": "A dama quer chegar a g7, com o apoio do bispo. De qual casa fraca ela ameaça isso?",
+      "continuacao": [
+        {
+          "adversario": "Rfe8",
+          "pergunta": "As pretas não têm defesa. Mate!",
+          "respostas": ["Qg7#"],
+          "acerto": "A dama entrou por h6 e deu mate em g7, apoiada pelo bispo de f6. Nenhum peão preto defendia essas casas."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Por que vale pensar duas vezes antes de avançar um peão?",
+      "opcoes": [
+        {"texto": "Porque peão não volta, e as casas que ele deixa de defender ficam fracas para sempre", "certa": true, "retorno": "Isso. Uma peça mal colocada pode voltar no lance seguinte. O peão, não. Cada avanço deixa buracos atrás e ao lado."},
+        {"texto": "Porque peão avançado vale menos pontos", "retorno": "O peão vale o mesmo. O problema é que ele não volta: as casas que ele deixa de defender ficam fracas para sempre."},
+        {"texto": "Não vale: avançar peão é sempre bom", "retorno": "Nem sempre. O peão não volta, e as casas que ele deixa de defender ficam fracas para sempre. Avance com um objetivo."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "r4rk1/pp2bppp/3p4/2p1p3/4P3/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "destaques": [["d5", "amarelo"]],
+      "texto": "- **Casa fraca**: nenhum peão consegue mais defendê-la.\n- Casa fraca no campo do adversário = **posto avançado** para o seu cavalo.\n- **Peões fracos** (isolados, dobrados, atrasados) são alvos.\n- A casa à frente do peão isolado é ótima para **bloquear**.\n- Perto do rei, casa fraca é porta de entrada para o ataque.\n- **Peão não volta**: pense antes de avançar."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "m5-rei-ativo",
+  "titulo": "Rei ativo no final",
+  "resumo": "No começo o rei se esconde. No final, ele vira uma das peças mais fortes do tabuleiro.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "O rei muda de emprego",
+      "fen": "6k1/pp3ppp/8/8/8/8/PP3PPP/6K1 w - - 0 1",
+      "texto": "Na abertura e no meio-jogo, o rei fica escondido atrás dos peões: há damas e torres por toda parte, prontas para dar mate.\n\nNo **final**, quase todas as peças já foram trocadas. O perigo de mate some, e o rei pode sair de casa. E ele é forte: ataca **todas** as casas em volta, coisa que nem a torre faz. No final, um rei ativo vale mais ou menos o mesmo que um cavalo ou um bispo.\n\nA regra é simples: **quando as damas saírem do tabuleiro, leve o rei para o centro**."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "A corrida para o centro",
+      "fen": "6k1/pp3ppp/8/8/8/8/PP3PPP/6K1 w - - 0 1",
+      "texto": "Um final de peões com tudo igual. Veja o que os dois reis fazem.",
+      "lances": [
+        {"lance": "Kf1", "comentario": "O rei branco sai do canto imediatamente."},
+        {"lance": "Kf8", "comentario": "O rei preto faz o mesmo."},
+        {"lance": "Ke2", "comentario": "Cada lance é um passo em direção ao centro."},
+        {"lance": "Ke7", "comentario": "Nenhum dos dois perde tempo com peões."},
+        {"lance": "Kd3", "comentario": "Do centro, o rei pode ir para qualquer um dos lados."},
+        {"lance": "Kd6", "comentario": "Os dois reis chegaram ao centro ao mesmo tempo, e o final continua equilibrado. Se um deles tivesse ficado no canto, o outro entraria no campo dele para capturar peões."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Primeiro passo",
+      "conceitual": true,
+      "fen": "6k1/pp3ppp/8/8/8/8/PP3PPP/6K1 w - - 0 1",
+      "pergunta": "As damas e as torres já saíram. Comece a levar o rei para o centro.",
+      "respostas": ["Kf1"],
+      "erros_comuns": [
+        {"lance": "Kh1", "retorno": "Para o canto, não! O rei tem de ir em direção ao centro."},
+        {"lances": ["a4", "b4", "h4", "g4", "a3", "b3", "h3", "g3"], "retorno": "Os peões podem esperar. No final, a prioridade é o rei: leve-o em direção ao centro."}
+      ],
+      "dica": "O rei só tem uma casa em direção ao centro.",
+      "acerto": "Daqui o rei segue para e2 e d3. No final, cada passo do rei em direção ao centro vale ouro."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Por que o rei pode sair de casa no final, e no meio-jogo não?",
+      "opcoes": [
+        {"texto": "Porque no final há poucas peças para dar mate nele", "certa": true, "retorno": "Isso. Sem damas e com poucas peças no tabuleiro, o rei corre pouco risco e pode trabalhar: atacar peões, defender os seus e apoiar a promoção."},
+        {"texto": "Porque no final o rei pode andar duas casas", "retorno": "O rei anda sempre uma casa. Ele pode sair porque, com poucas peças no tabuleiro, quase não há perigo de mate."},
+        {"texto": "Não pode: o rei deve ficar no roque até o fim", "retorno": "No final, rei parado no canto é uma peça a menos. Com poucas peças no tabuleiro, quase não há perigo de mate, e o rei deve ir para o centro."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O rei caça peões",
+      "conceitual": true,
+      "fen": "8/8/1p6/1P1K4/8/4k3/8/8 w - - 0 1",
+      "setas": [["d5", "c6"], ["c6", "b6", "vermelho"]],
+      "pergunta": "O peão preto de b6 só tem o rei para defendê-lo, e o rei está longe. Ataque o peão com o seu rei.",
+      "respostas": ["Kc6"],
+      "erros_comuns": [
+        {"lance": "Kc4", "retorno": "O rei andou para trás. O peão de b6 está logo ali: vá na direção dele."}
+      ],
+      "dica": "De qual casa o rei ataca b6?",
+      "acerto": "O peão de b6 vai cair, e depois o seu peão corre para virar dama com o rei ao lado. Um rei ativo ganha peões."
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Ganhe com o rei",
+      "fen": "6k1/6pp/8/1p6/1P1K4/8/6PP/8 w - - 0 1",
+      "texto": "O material é igual: três peões para cada lado. Mas o seu rei está no centro e o rei preto ainda está no canto.\n\nUse o rei: capture o peão de b5 e depois leve o seu peão até a promoção.",
+      "objetivo": {"tipo": "promover", "lances": 20},
+      "adversario": "forte",
+      "dica": "Vá com o rei a c5 e capture o peão de b5. Depois coloque o rei na frente do seu peão e empurre.",
+      "acerto": "O material era igual. Quem decidiu foi o rei mais ativo."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Finais de peões de partidas reais",
+      "texto": "Dois puzzles do banco, só com reis e peões. Lembre-se das três ideias deste módulo: oposição, quadrado e rei ativo.",
+      "tema": "pawnEndgame",
+      "rating": 800,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "8/pp3ppp/3k4/8/8/3K4/PP3PPP/8 w - - 0 1",
+      "texto": "- No final, o **rei é uma peça de ataque**.\n- Saíram as damas? **Rei para o centro**, sem perder tempo.\n- Um rei ativo **captura peões** e **apoia** os seus até a promoção.\n- Enquanto houver damas no tabuleiro, cuidado: aí o rei ainda precisa de proteção."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "m3-desvio-e-atracao",
+  "titulo": "Desvio e atração",
+  "resumo": "Dois sacrifícios que mexem as peças do adversário: tirar o defensor do posto e puxar o rei para a casa errada.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Desvio: tirar o defensor do posto",
+      "fen": "8/8/pp1r4/8/3B1p2/3K1k2/PP2R3/8 b - - 0 1",
+      "setas": [["d3", "d4", "azul"], ["d3", "e2", "azul"]],
+      "texto": "Às vezes uma peça do adversário tem um **trabalho** importante: defender outra peça ou uma casa. No **desvio**, você obriga essa peça a **sair do posto**, e o que ela defendia fica sem dono.\n\nNo tabuleiro, as pretas jogam. O rei branco defende sozinho duas peças: o bispo de d4 e a torre de e2. Ele não consegue cuidar das duas. Veja no próximo passo."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Veja o desvio",
+      "fen": "8/8/pp1r4/8/3B1p2/3K1k2/PP2R3/8 b - - 0 1",
+      "texto": "O rei branco defende o bispo e a torre ao mesmo tempo.",
+      "lances": [
+        {"lance": "Rxd4+", "comentario": "As pretas capturam o bispo com xeque. Parece uma troca ruim (torre por bispo), mas o objetivo é outro: tirar o rei de perto da torre."},
+        {"lance": "Kxd4", "comentario": "O rei recaptura e, com isso, larga a defesa de e2.", "destaques": [["e2", "vermelho"]]},
+        {"lance": "Kxe2", "comentario": "A torre ficou sem defesa e o rei preto a captura. As pretas deram uma torre e levaram um bispo e uma torre."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Desvie o rei",
+      "fen": "2n5/1KPk4/8/4P2p/7P/8/8/8 w - - 0 1",
+      "setas": [["d7", "c8", "azul"]],
+      "pergunta": "O rei preto é o único defensor do cavalo de c8. Tire-o dali.",
+      "respostas": ["e6+"],
+      "dica": "Você tem um peão que pode dar xeque.",
+      "continuacao": [
+        {
+          "adversario": "Kxe6",
+          "pergunta": "O rei foi buscar o peão. E o cavalo?",
+          "respostas": ["Kxc8"],
+          "acerto": "Um peão desviou o rei, o cavalo caiu, e agora o peão de c7 vai virar dama."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Agora de pretas",
+      "fen": "8/3r4/8/2p1kp2/1pP2R2/1P1PK3/1P6/8 b - - 0 1",
+      "setas": [["e3", "f4", "azul"]],
+      "pergunta": "Você joga com as pretas. O rei branco defende a torre de f4. Desvie o rei com um sacrifício.",
+      "respostas": ["Rxd3+"],
+      "dica": "Capture um peão dando xeque. Para onde o rei branco tem de ir para recapturar?",
+      "continuacao": [
+        {
+          "adversario": "Kxd3",
+          "pergunta": "O rei saiu de perto da torre.",
+          "respostas": ["Kxf4"],
+          "acerto": "Você deu a torre e ganhou um peão e a torre adversária. O rei branco não podia defender d3 e f4 ao mesmo tempo."
+        }
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Atração: puxar para a casa errada",
+      "fen": "3Q1qk1/5ppp/2r2P2/p7/8/6PP/5P2/3R2K1 w - - 0 1",
+      "destaques": [["f8", "vermelho"]],
+      "texto": "A **atração** é o contrário do desvio: em vez de tirar uma peça de um lugar bom, você a **obriga a ir para um lugar ruim**. Quase sempre a vítima é o rei, e a isca é um sacrifício.\n\nNo tabuleiro, as brancas querem dar mate com a torre em d8, mas a dama preta defende a última fileira. E se o rei fosse obrigado a ir para f8?"
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Atraia o rei",
+      "fen": "3Q1qk1/5ppp/2r2P2/p7/8/6PP/5P2/3R2K1 w - - 0 1",
+      "pergunta": "Mate em 2. O primeiro lance entrega a dama!",
+      "respostas": ["Qxf8+"],
+      "dica": "Capture a dama preta. O rei é obrigado a recapturar.",
+      "continuacao": [
+        {
+          "adversario": "Kxf8",
+          "pergunta": "O rei foi atraído para f8. Mate!",
+          "respostas": ["Rd8#"],
+          "acerto": "Em f8 o rei ficou preso entre os próprios peões e o peão branco de f6, que tira a casa e7. A dama foi a isca."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Atração de pretas",
+      "fen": "7k/pp4pp/8/1R6/8/8/P2p1PPP/3r1RK1 b - - 0 1",
+      "pergunta": "Você joga com as pretas. Seu peão está a uma casa de virar dama. Mate em 2.",
+      "respostas": ["Rxf1+"],
+      "dica": "Capture a torre com xeque. Em qual casa o rei branco vai parar?",
+      "continuacao": [
+        {
+          "adversario": "Kxf1",
+          "pergunta": "O rei foi atraído para f1. Promova com mate!",
+          "respostas": ["d1=Q#"],
+          "acerto": "Com o rei em f1, o peão promove **dando xeque**, e os peões brancos de f2 e g2 prendem o próprio rei."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Qual frase descreve o desvio?",
+      "opcoes": [
+        {"texto": "Obrigar uma peça a largar o que ela estava defendendo", "certa": true, "retorno": "Isso. No desvio, o defensor é tirado do posto. Na atração, uma peça (quase sempre o rei) é puxada para uma casa ruim."},
+        {"texto": "Puxar o rei para uma casa onde ele leva mate", "retorno": "Essa é a atração. No desvio, você obriga um defensor a sair do posto."},
+        {"texto": "Atacar duas peças ao mesmo tempo", "retorno": "Esse é o garfo. No desvio, você obriga um defensor a sair do posto."}
+      ]
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Desvios de partidas reais",
+      "texto": "Dois puzzles do banco com o tema **desvio**. Pergunte: qual peça do adversário está segurando a posição? Dá para tirá-la de lá?",
+      "tema": "deflection",
+      "rating": 700,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "8/8/pp1r4/8/3B1p2/3K1k2/PP2R3/8 b - - 0 1",
+      "texto": "- **Desvio**: obrigar um defensor a sair do posto. O que ele defendia cai.\n- **Atração**: obrigar uma peça a ir para uma casa ruim, com uma isca.\n- As duas costumam começar com um **sacrifício com xeque**: o adversário não tem escolha.\n\nUma peça com **dois trabalhos** (defender duas coisas ao mesmo tempo) é o alvo perfeito para um desvio."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "m3-ataque-descoberto",
+  "titulo": "Ataque descoberto e xeque duplo",
+  "resumo": "Uma peça sai da frente e a que estava atrás ataca. Com duas ameaças, uma sempre passa.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "A peça que sai da frente",
+      "fen": "3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1 w - - 0 1",
+      "setas": [["d1", "d8", "amarelo"]],
+      "destaques": [["d3", "azul"]],
+      "texto": "No **ataque descoberto**, você move uma peça e quem ataca é **outra**, que estava atrás dela.\n\nNo tabuleiro, a torre de d1 aponta para a dama preta, mas o bispo de d3 está no caminho. Quando o bispo sair, a torre passa a atacar a dama.\n\nO truque é o bispo sair **fazendo uma ameaça também**. Aí são duas ameaças num lance só, e o adversário só responde a uma."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Saia dando xeque",
+      "fen": "3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1 w - - 0 1",
+      "pergunta": "Tire o bispo da frente da torre com a ameaça mais forte que existe.",
+      "respostas": ["Bxh7+"],
+      "erros_comuns": [
+        {"lances": ["Bc4", "Be4", "Bb5", "Bf5"], "retorno": "O bispo saiu e a torre ataca a dama, mas a dama simplesmente captura a torre ou foge. O bispo precisa sair com uma ameaça que as pretas **não possam ignorar**."}
+      ],
+      "dica": "Qual lance do bispo dá xeque?",
+      "continuacao": [
+        {
+          "adversario": "Kxh7",
+          "pergunta": "O rei capturou o bispo. E a dama?",
+          "respostas": ["Rxd8"],
+          "acerto": "Você entregou o bispo (3) e ganhou a dama (9). O rei tinha de responder ao xeque e não sobrou tempo para salvar a dama."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O cavalo abre a coluna",
+      "fen": "3r4/8/1p3k2/p1p2p2/P1P2P2/1Pb5/3NK3/3R4 w - - 0 1",
+      "setas": [["d1", "d8", "amarelo"]],
+      "pergunta": "O cavalo de d2 está no caminho da torre. Tire-o dali com xeque.",
+      "respostas": ["Ne4+"],
+      "dica": "De qual casa o cavalo dá xeque no rei de f6?",
+      "continuacao": [
+        {
+          "adversario": "fxe4",
+          "pergunta": "As pretas capturaram o cavalo. Agora a coluna está aberta.",
+          "respostas": ["Rxd8"],
+          "acerto": "O cavalo saiu com xeque e a torre de trás capturou a torre preta. Cavalo (3) por torre (5)."
+        }
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Xeque duplo",
+      "fen": "4k3/8/8/8/4N3/8/8/4R1K1 w - - 0 1",
+      "setas": [["e4", "f6"], ["f6", "e8", "vermelho"], ["e1", "e8", "vermelho"]],
+      "texto": "Quando a peça que sai dá xeque e a peça de trás **também** dá xeque, temos o **xeque duplo**.\n\nNo tabuleiro, o cavalo vai a f6 e dá xeque. Ao sair, ele abre a coluna, e a torre de e1 também dá xeque.\n\nContra um xeque duplo não adianta capturar nem bloquear: isso só resolveria um dos dois xeques. A única saída é **mover o rei**. Por isso o xeque duplo é o xeque mais forte que existe."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "4k3/8/8/8/4N3/8/8/4R1K1 w - - 0 1",
+      "pergunta": "Seu adversário levou um xeque duplo. O que ele pode fazer?",
+      "opcoes": [
+        {"texto": "Capturar uma das duas peças que dão xeque", "retorno": "Capturar uma não resolve: a outra continua dando xeque. Só mover o rei serve."},
+        {"texto": "Colocar uma peça no meio", "retorno": "Bloquear um xeque não resolve o outro. Só mover o rei serve."},
+        {"texto": "Só mover o rei", "certa": true, "retorno": "Isso. Se o rei não tiver para onde ir, é xeque-mate, mesmo com as duas peças atacantes podendo ser capturadas."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Xeque duplo e mate",
+      "fen": "r4k2/5pp1/3R4/2B5/1p2r3/p6P/5PP1/5bK1 w - - 0 1",
+      "setas": [["c5", "f8", "amarelo"]],
+      "pergunta": "O bispo aponta para o rei, com a torre no caminho. Mate em 1.",
+      "respostas": ["Rd8#"],
+      "dica": "A torre sai da diagonal do bispo e vai para a fileira do rei.",
+      "acerto": "A torre e o bispo dão xeque ao mesmo tempo. As pretas até poderiam capturar a torre com a torre de a8, mas isso não resolve o xeque do bispo. O rei não tem casa: mate."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Agora de pretas",
+      "fen": "8/6pk/7p/5p2/3QbP2/P4r1P/8/6RK b - - 0 1",
+      "setas": [["e4", "h1", "amarelo"]],
+      "pergunta": "Você joga com as pretas. Seu bispo aponta para o rei branco, com a torre no caminho. Mate em 1.",
+      "respostas": ["Rxh3#"],
+      "dica": "A torre sai da diagonal capturando um peão, e dali também dá xeque.",
+      "acerto": "Xeque da torre pela coluna e xeque do bispo pela diagonal. O rei branco não tem casa, e nenhum lance resolve dois xeques de uma vez."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Descobertos de partidas reais",
+      "texto": "Dois puzzles do banco com o tema **ataque descoberto**. Procure uma peça sua que esteja na frente de outra, tapando a linha dela.",
+      "tema": "discoveredAttack",
+      "rating": 700,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1 w - - 0 1",
+      "texto": "- **Ataque descoberto**: uma peça sai da frente e a de trás ataca.\n- A peça que sai deve fazer **outra ameaça**, de preferência um xeque.\n- **Xeque duplo**: as duas peças dão xeque. Só o rei pode responder.\n\nDica para as suas partidas: sempre que uma torre, um bispo ou a dama estiver atrás de outra peça sua, na mesma linha, existe um ataque descoberto esperando para acontecer. Vale para o adversário também!"
+    }
+  ]
+}

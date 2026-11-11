@@ -8,7 +8,9 @@
                   comuns e, se quiser, uma continuação (resposta do adversário + outro lance);
     jogar_ate     jogar contra o computador a partir da posição até cumprir um objetivo
                   (`mate`, `promover` ou `nao_perder`);
-    quiz          múltipla escolha sobre a posição.
+    quiz          múltipla escolha sobre a posição;
+    puzzle        (4.2) alguns puzzles do banco (dados/puzzles.db) de um `tema`, perto de um `rating`
+                  baixo; sem o banco baixado, o passo vira um aviso e a lição segue.
 
 Os lances são escritos em SAN padrão (inglês: K, Q, R, B, N), como no PGN; os textos, em português.
 Tudo é conferido aqui (FEN válida, lances legais, respostas que existem): um erro de digitação no
@@ -26,12 +28,16 @@ from pathlib import Path
 import chess
 
 from .caminhos import CONTEUDO
+from .temas import TEMAS, e_descritivo
 
 log = logging.getLogger(__name__)
 
 PASTA = CONTEUDO / "licoes"
-TIPOS = ("texto", "demonstracao", "exercicio", "jogar_ate", "quiz")
-INTERATIVOS = ("exercicio", "jogar_ate", "quiz")
+TIPOS = ("texto", "demonstracao", "exercicio", "jogar_ate", "quiz", "puzzle")
+INTERATIVOS = ("exercicio", "jogar_ate", "quiz", "puzzle")
+# Passo "puzzle": limites do rating-alvo ("rating baixo") e de quantos puzzles cabem num passo
+RATING_PUZZLE = (400, 1600)
+MAXIMO_PUZZLES = 5
 # Cores das setas e dos destaques (nomes dos pincéis do chessground)
 CORES_MARCA = {"verde": "green", "vermelho": "red", "azul": "blue", "amarelo": "yellow"}
 OBJETIVOS = ("mate", "promover", "nao_perder")
@@ -398,12 +404,33 @@ def _passo_jogar_ate(dados: dict, problema: _Problemas) -> dict:
     return passo
 
 
+def _passo_puzzle(dados: dict, problema: _Problemas) -> dict:
+    """Puzzles do banco: `tema` (um tema do Lichess, de temas.py), `rating` (o alvo) e `quantidade`."""
+    tema, rating, quantidade = dados.get("tema"), dados.get("rating"), dados.get("quantidade", 1)
+    if tema not in TEMAS or e_descritivo(tema):
+        problema(f"tema de puzzle desconhecido: {tema!r}")
+        tema = None
+    if not isinstance(rating, int) or isinstance(rating, bool) or not RATING_PUZZLE[0] <= rating <= RATING_PUZZLE[1]:
+        problema(f'o passo de puzzle precisa de "rating" (de {RATING_PUZZLE[0]} a {RATING_PUZZLE[1]})')
+        rating = RATING_PUZZLE[0]
+    if not isinstance(quantidade, int) or isinstance(quantidade, bool) or not 1 <= quantidade <= MAXIMO_PUZZLES:
+        problema(f'"quantidade" tem de ser de 1 a {MAXIMO_PUZZLES}')
+        quantidade = 1
+    return {
+        "texto": _texto(dados, "texto", problema),
+        "fen": FEN_INICIAL, "orientacao": "brancas", "setas": [], "destaques": [],
+        "tema": {"tema": tema, "nome": TEMAS[tema]["nome"]} if tema else None,
+        "rating": rating, "quantidade": quantidade,
+    }
+
+
 _PASSOS = {
     "texto": _passo_texto,
     "demonstracao": _passo_demonstracao,
     "exercicio": _passo_exercicio,
     "quiz": _passo_quiz,
     "jogar_ate": _passo_jogar_ate,
+    "puzzle": _passo_puzzle,
 }
 
 
@@ -509,4 +536,7 @@ def publico(passo: dict) -> dict:
     elif tipo == "jogar_ate":
         comum["cor"] = passo["cor"]
         comum["objetivo"] = passo["objetivo"]
+    elif tipo == "puzzle":
+        comum["tema"] = passo["tema"]
+        comum["quantidade"] = passo["quantidade"]
     return comum

@@ -1,0 +1,196 @@
+{
+  "id": "m3-cravada",
+  "titulo": "Cravada",
+  "resumo": "A peça que não pode sair do lugar, porque atrás dela está algo mais valioso.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Cravada absoluta",
+      "fen": "4k3/8/2n5/1B6/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "b5",
+          "c6",
+          "vermelho"
+        ],
+        [
+          "c6",
+          "e8",
+          "amarelo"
+        ]
+      ],
+      "texto": "Uma peça está **cravada** quando não pode sair do lugar sem expor outra peça, mais valiosa, que está atrás dela na mesma linha.\n\nSó as peças de linha cravam: **bispo, torre e dama**.\n\nNo tabuleiro, o bispo ataca o cavalo, e atrás do cavalo está o **rei**. O cavalo está proibido de se mover, porque deixaria o próprio rei em xeque. Essa é a **cravada absoluta**."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Cravada relativa",
+      "fen": "3qk3/8/5n2/6B1/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "g5",
+          "f6",
+          "vermelho"
+        ],
+        [
+          "f6",
+          "d8",
+          "amarelo"
+        ]
+      ],
+      "texto": "Aqui atrás do cavalo está a **dama**, e não o rei. O cavalo até **pode** se mover, pelas regras, mas aí o bispo captura a dama.\n\nEssa é a **cravada relativa**: mover a peça é permitido, só que custa caro."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "3qk3/8/5n2/6B1/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "g5",
+          "f6",
+          "vermelho"
+        ]
+      ],
+      "pergunta": "O cavalo de f6 está cravado contra a dama. Ele pode se mover?",
+      "opcoes": [
+        {
+          "texto": "Não, as regras proíbem",
+          "retorno": "As regras só proíbem quando atrás está o rei (cravada absoluta). Aqui atrás está a dama: o cavalo pode sair, mas a dama fica à mercê do bispo."
+        },
+        {
+          "texto": "Pode, mas a dama fica à mercê do bispo",
+          "certa": true,
+          "retorno": "Isso. Na cravada relativa o lance é legal, e às vezes até vale a pena (por exemplo, se o cavalo sair dando xeque-mate). Quase sempre, porém, sai caro."
+        },
+        {
+          "texto": "Pode, e não acontece nada",
+          "retorno": "Acontece: o bispo passa a atacar a dama, que estava escondida atrás do cavalo."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Crave e ganhe",
+      "fen": "5bk1/1p5p/p5p1/4p3/P1p1P3/2R5/6PP/4K3 b - - 0 1",
+      "pergunta": "Você joga com as pretas. Crave a torre branca contra o rei.",
+      "respostas": [
+        "Bb4"
+      ],
+      "dica": "A torre de c3 e o rei de e1 estão na mesma diagonal. Qual peça sua anda em diagonal?",
+      "acerto": "A torre está cravada contra o rei: não pode fugir, e no lance seguinte o bispo (3) captura a torre (5)."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Ataque a peça cravada",
+      "fen": "r3k3/ppp2ppp/3p4/4n3/8/8/PPP2PPP/2B1R1K1 w - - 0 1",
+      "setas": [
+        [
+          "e1",
+          "e5",
+          "vermelho"
+        ],
+        [
+          "e5",
+          "e8",
+          "amarelo"
+        ]
+      ],
+      "texto": "Uma peça cravada não pode fugir. Então o plano é simples: **ataque-a de novo**, de preferência com um peão.",
+      "pergunta": "O cavalo de e5 está cravado pela torre. Ataque-o com um peão.",
+      "respostas": [
+        "f4"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Rxe5+",
+          "retorno": "O cavalo está defendido pelo peão de d6: você trocaria a torre (5) pelo cavalo (3). Não precisa ter pressa, porque o cavalo não pode sair dali. Ataque-o com algo que valha menos."
+        },
+        {
+          "lance": "Bf4",
+          "retorno": "O bispo ataca o cavalo, mas ele já está defendido por um peão: capturar seria só uma troca. Com um **peão** atacando, você ganha o cavalo inteiro."
+        }
+      ],
+      "dica": "Qual peão seu consegue atacar a casa e5?",
+      "acerto": "O cavalo não pode fugir (deixaria o rei em xeque) e vai ser capturado por um peão. Peça cravada + peão atacando = peça ganha."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Peça cravada não defende",
+      "fen": "4k3/ppp1nppp/8/3b4/8/2N5/PPP2PPP/4R1K1 w - - 0 1",
+      "setas": [
+        [
+          "e1",
+          "e7",
+          "vermelho"
+        ],
+        [
+          "e7",
+          "d5",
+          "amarelo"
+        ]
+      ],
+      "pergunta": "O cavalo de e7 parece defender o bispo de d5. Será? Ache o melhor lance.",
+      "respostas": [
+        "Nxd5"
+      ],
+      "dica": "O cavalo de e7 está cravado pela torre. Ele consegue mesmo recapturar em d5?",
+      "acerto": "O cavalo de e7 está cravado contra o rei e não pode recapturar. Uma peça cravada é um defensor de mentira: conte as defesas sem ela."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A cravada que dá mate",
+      "fen": "6k1/5rpp/p7/1p2q3/8/P5P1/BP5P/2R3K1 w - - 0 1",
+      "setas": [
+        [
+          "a2",
+          "f7",
+          "vermelho"
+        ],
+        [
+          "f7",
+          "g8",
+          "amarelo"
+        ]
+      ],
+      "pergunta": "O bispo de a2 crava a torre de f7 contra o rei. Aproveite: mate em 2.",
+      "respostas": [
+        "Rc8+"
+      ],
+      "dica": "Dê xeque na última fileira. A torre de f7 consegue bloquear?",
+      "continuacao": [
+        {
+          "adversario": "Qe8",
+          "pergunta": "Só a dama pôde bloquear. Termine.",
+          "respostas": [
+            "Rxe8#"
+          ],
+          "acerto": "A torre de f7 não pôde descer para f8 porque estava cravada. Sobrou só a dama para bloquear, e não bastou."
+        }
+      ]
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Cravadas de partidas reais",
+      "texto": "Dois puzzles do banco com o tema **cravada**. Às vezes você crava uma peça; às vezes aproveita uma que já está cravada.",
+      "tema": "pin",
+      "rating": 700,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "4k3/8/2n5/1B6/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "b5",
+          "c6",
+          "vermelho"
+        ],
+        [
+          "c6",
+          "e8",
+          "amarelo"
+        ]
+      ],
+      "texto": "- **Cravada**: a peça não pode sair, porque atrás dela há outra mais valiosa.\n- **Absoluta**: atrás está o rei, e mover é proibido. **Relativa**: mover é permitido, mas custa caro.\n- Peça cravada: **ataque-a de novo**, de preferência com um peão.\n- Peça cravada **não defende** nada.\n\nE se a cravada for contra você? Tire a peça de trás da linha, coloque outra no meio ou expulse a peça que crava."
+    }
+  ]
+}

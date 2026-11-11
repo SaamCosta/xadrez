@@ -1,0 +1,106 @@
+{
+  "id": "m3-espeto",
+  "titulo": "Espeto",
+  "resumo": "A cravada ao contrário: a peça valiosa está na frente e, quando sai, a de trás cai.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "A peça valiosa na frente",
+      "fen": "8/8/8/3k3q/8/8/8/R5K1 w - - 0 1",
+      "setas": [["a1", "a5"], ["a5", "d5", "vermelho"], ["d5", "h5", "amarelo"]],
+      "texto": "O **espeto** é parente da cravada. A diferença é a ordem das peças na linha:\n\n- na **cravada**, a peça menos valiosa está na frente e não pode sair;\n- no **espeto**, a **mais valiosa** está na frente. Ela é obrigada a sair, e a peça de trás é capturada.\n\nNo tabuleiro, o rei e a dama das pretas estão na mesma fileira. Veja no próximo passo o que a torre faz."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Veja o espeto",
+      "fen": "8/8/8/3k3q/8/8/8/R5K1 w - - 0 1",
+      "texto": "Rei e dama na mesma fileira, e uma torre branca pronta para entrar nela.",
+      "lances": [
+        {"lance": "Ra5+", "comentario": "Xeque! A torre atravessa a fileira: primeiro vem o rei e, atrás dele, a dama.", "setas": [["a5", "d5", "vermelho"], ["d5", "h5", "amarelo"]]},
+        {"lance": "Ke6", "comentario": "O rei é obrigado a sair do xeque, e a fileira fica aberta."},
+        {"lance": "Rxh5", "comentario": "A torre captura a dama. Esse é o espeto: a peça da frente saiu e a de trás caiu."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Espeto de torre",
+      "fen": "8/8/8/8/8/8/kr6/2K2R2 b - - 0 1",
+      "pergunta": "Você joga com as pretas. O rei branco e a torre estão na mesma fileira. Dê o espeto.",
+      "respostas": ["Rb1+"],
+      "dica": "Dê xeque na fileira do rei. Seu próprio rei protege a torre.",
+      "continuacao": [
+        {
+          "adversario": "Kd2",
+          "pergunta": "O rei saiu da frente. Capture.",
+          "respostas": ["Rxf1"],
+          "acerto": "O rei branco não podia capturar a sua torre, porque o seu rei a protegia. Ele saiu da fileira e a torre de trás caiu."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Na sexta fileira",
+      "fen": "8/8/2r2k2/5ppR/8/7P/8/7K w - - 0 1",
+      "pergunta": "O rei e a torre das pretas estão na mesma fileira. Como aproveitar?",
+      "respostas": ["Rh6+"],
+      "dica": "Sua torre consegue chegar à sexta fileira dando xeque.",
+      "continuacao": [
+        {
+          "adversario": "Ke5",
+          "pergunta": "E agora?",
+          "respostas": ["Rxc6"],
+          "acerto": "Sempre que o rei adversário estiver na mesma linha de outra peça dele, confira se você tem um xeque nessa linha."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Qual é a diferença entre a cravada e o espeto?",
+      "fen": "8/8/8/3k3q/8/8/8/R5K1 w - - 0 1",
+      "opcoes": [
+        {"texto": "No espeto a peça mais valiosa está na frente e tem de sair", "certa": true, "retorno": "Isso. Na cravada a peça da frente fica presa; no espeto ela é obrigada a sair e entrega a de trás."},
+        {"texto": "O espeto só pode ser dado com a torre", "retorno": "Bispo e dama também dão espeto, nas diagonais. A diferença é outra: qual peça está na frente."},
+        {"texto": "Não há diferença, são dois nomes para a mesma coisa", "retorno": "São parecidos, mas não iguais: na cravada a peça da frente vale menos e fica presa; no espeto ela vale mais e tem de sair."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Espeto de bispo",
+      "fen": "6k1/8/5PB1/2p5/p1p1K3/P1P2p2/4bP2/8 b - - 0 1",
+      "pergunta": "Você joga com as pretas. O rei e o bispo das brancas estão na mesma diagonal. Dê o espeto.",
+      "respostas": ["Bd3+"],
+      "dica": "O espeto também acontece na diagonal. De qual casa o seu bispo dá xeque, protegido por um peão?",
+      "continuacao": [
+        {
+          "adversario": "Ke5",
+          "pergunta": "A diagonal abriu. Capture o bispo.",
+          "respostas": ["Bxg6"],
+          "acerto": "O rei não podia capturar o seu bispo, que estava protegido pelo peão de c4. Ele saiu da diagonal e o bispo de g6 caiu."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Capturando com xeque",
+      "fen": "8/5p2/2r2k1p/7R/5P2/5K2/5P2/8 w - - 0 1",
+      "pergunta": "Ache o lance que ganha um peão agora e a torre no lance seguinte.",
+      "respostas": ["Rxh6+"],
+      "dica": "Há um peão sem defesa na mesma fileira do rei e da torre das pretas.",
+      "acerto": "A torre captura o peão dando xeque. O rei tem de sair da sexta fileira e, no lance seguinte, a torre de c6 é capturada."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Espetos de partidas reais",
+      "texto": "Dois puzzles do banco com o tema **espeto**. Procure duas peças do adversário na mesma linha, com a mais valiosa na frente.",
+      "tema": "skewer",
+      "rating": 700,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "8/8/8/3k3q/8/8/8/R5K1 w - - 0 1",
+      "texto": "- **Espeto**: duas peças na mesma linha, com a mais valiosa na frente. Ela sai e a de trás é capturada.\n- O espeto mais comum é **com xeque**: o rei na frente, outra peça atrás.\n- Aparece muito nos **finais**, com o tabuleiro vazio e as linhas abertas.\n\nPara não cair: evite deixar o rei na mesma fileira, coluna ou diagonal de outra peça sua quando o adversário tem torre, bispo ou dama por perto."
+    }
+  ]
+}

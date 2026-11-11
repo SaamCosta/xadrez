@@ -1,0 +1,87 @@
+{
+  "id": "m4-roque",
+  "titulo": "Faça o roque cedo",
+  "resumo": "Um lance que guarda o rei e põe uma torre no jogo. Rei no centro é convite para o ataque.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Dois serviços num lance",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "setas": [["e1", "g1"], ["h1", "f1", "azul"]],
+      "texto": "No começo da partida os peões centrais avançam e as colunas do meio se abrem. O rei, que mora justamente ali, fica exposto.\n\nO **roque** resolve isso num lance só:\n\n- o **rei** vai para o canto, atrás de três peões;\n- a **torre** sai do canto e vem para o meio.\n\nPara rocar, mova o **rei duas casas** em direção à torre: a torre pula por cima dele sozinha."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Veja o roque",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "texto": "As brancas já tiraram o cavalo e o bispo do caminho entre o rei e a torre.",
+      "lances": [
+        {"lance": "O-O", "comentario": "O **roque pequeno** (do lado do rei). O rei foi para g1 e a torre para f1. Na notação, escreve-se O-O."},
+        {"lance": "Nf6", "comentario": "As pretas desenvolvem o cavalo e também liberam o caminho para o roque."},
+        {"lance": "d3", "comentario": "As brancas seguem se desenvolvendo com o rei tranquilo."},
+        {"lance": "O-O", "comentario": "As pretas também rocam. Os dois reis estão guardados, e a luta de verdade pode começar."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Guarde o rei",
+      "conceitual": true,
+      "fen": "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5",
+      "pergunta": "O cavalo e o bispo já saíram. Coloque o rei em segurança.",
+      "respostas": ["O-O"],
+      "dica": "Mova o rei duas casas para a direita (de e1 para g1). A torre pula sozinha.",
+      "acerto": "Rei guardado e torre pronta para ir à coluna do meio. Repare que você fez isso antes do lance 6."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Quando o roque é proibido",
+      "fen": "4k3/8/b7/8/8/8/8/R3K2R w KQ - 0 1",
+      "setas": [["a6", "f1", "vermelho"]],
+      "texto": "O roque tem regras. Não pode rocar quem **já moveu o rei** ou **aquela torre**. E o rei não pode rocar **estando em xeque**, nem **passar por** uma casa atacada, nem **parar** numa.",
+      "pergunta": "O bispo preto ataca a casa f1. As brancas podem fazer o roque pequeno agora?",
+      "opcoes": [
+        {"texto": "Sim, porque o rei não está em xeque", "retorno": "Não estar em xeque não basta: para chegar a g1, o rei passa por f1, que está atacada pelo bispo."},
+        {"texto": "Não: o rei passaria por uma casa atacada", "certa": true, "retorno": "Isso. O rei passaria por f1, que o bispo ataca. Já o roque grande (para o outro lado) continua permitido, porque d1 e c1 não estão atacadas."},
+        {"texto": "Não, porque a torre de h1 está atacada", "retorno": "A torre de h1 não está atacada, e mesmo que estivesse o roque seria permitido. O problema é o rei passar por f1."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O rei que ficou no centro",
+      "fen": "r1b1kb1r/pppp1ppp/2n5/8/4q3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 1",
+      "texto": "As brancas já rocaram. As pretas preferiram passear com a dama e deixaram o rei em e8, numa coluna sem peões.",
+      "pergunta": "Mostre por que isso é perigoso: ganhe a dama preta.",
+      "respostas": ["Re1"],
+      "erros_comuns": [
+        {"lance": "Nc3", "retorno": "O cavalo ataca a dama, mas ela simplesmente foge. Há um lance contra o qual ela **não pode fugir**: lembre-se da cravada."}
+      ],
+      "dica": "A dama e o rei das pretas estão na mesma coluna aberta. Qual peça sua gosta de colunas abertas?",
+      "acerto": "A dama está cravada contra o rei: não pode sair da coluna. O máximo que as pretas conseguem é trocar a dama pela torre. Foi o roque que deixou essa torre pronta para entrar."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "De pretas também",
+      "conceitual": true,
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5",
+      "pergunta": "Você joga com as pretas. O cavalo e o bispo do lado do rei já saíram. Qual é o lance mais natural?",
+      "respostas": ["O-O"],
+      "dica": "Mova o rei duas casas em direção à torre de h8.",
+      "acerto": "Com o rei guardado, você pode pensar no centro sem medo de xeques."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Você já fez o roque. O que fazer com os três peões na frente do rei?",
+      "opcoes": [
+        {"texto": "Avançar os três para ganhar espaço", "retorno": "Cada peão que avança deixa um buraco perto do rei, e peão não volta. Sem um bom motivo, deixe-os onde estão."},
+        {"texto": "Deixá-los quietos, a não ser que haja um bom motivo", "certa": true, "retorno": "Isso. Eles são o muro do rei. Um avanço pequeno às vezes é útil (por exemplo, abrir uma casa de fuga contra o mate do corredor), mas avançar sem motivo enfraquece o rei."},
+        {"texto": "Trocá-los assim que der", "retorno": "Sem esses peões o rei fica exposto. Eles são o muro do rei: deixe-os quietos, a não ser que haja um bom motivo."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 1 6",
+      "texto": "- O **roque** guarda o rei e coloca a torre em jogo, tudo num lance.\n- Faça cedo: em geral **antes do lance 10**, e antes de o centro se abrir.\n- Para rocar: mova o **rei duas casas** em direção à torre.\n- Não pode: se o rei ou aquela torre já se moveram, se o rei está em xeque, ou se ele passa ou para numa casa atacada.\n- Depois do roque, não avance os peões da frente do rei sem motivo."
+    }
+  ]
+}

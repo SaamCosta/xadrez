@@ -1,0 +1,147 @@
+{
+  "id": "m3-garfo",
+  "titulo": "Garfo",
+  "resumo": "Uma peça ataca duas ao mesmo tempo: o adversário só consegue salvar uma.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Dois ataques num lance só",
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "d5",
+          "c7"
+        ],
+        [
+          "c7",
+          "e8",
+          "vermelho"
+        ],
+        [
+          "c7",
+          "a8",
+          "vermelho"
+        ]
+      ],
+      "texto": "**Tática** é um golpe curto que ganha material ou dá mate. Neste módulo você aprende as táticas que mais decidem partidas.\n\nA primeira é o **garfo**: uma peça ataca **duas** peças adversárias ao mesmo tempo. O adversário tem um lance só, então salva uma e perde a outra.\n\nNo tabuleiro, o cavalo vai a c7 e dá xeque. Dali ele também ataca a torre de a8. O rei precisa sair do xeque, e o cavalo captura a torre."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Quem dá garfo?",
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
+      "texto": "Qualquer peça pode dar um garfo, até o peão e o rei. Mas duas são especialistas:\n\n- o **cavalo**, porque ataca peças que não conseguem atacá-lo de volta;\n- a **dama**, porque enxerga em oito direções.\n\nOs melhores garfos incluem o **rei**: com xeque, o adversário não tem escolha. E um garfo só funciona se a peça que o dá **não puder ser capturada** de graça."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Garfo de cavalo",
+      "fen": "5k2/2q5/6pp/8/3N4/7P/5P2/5BK1 w - - 0 1",
+      "pergunta": "Ache o lance de cavalo que ataca o rei e a dama ao mesmo tempo.",
+      "respostas": [
+        "Ne6+"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Nb5",
+          "retorno": "O cavalo ataca a dama, mas só ela: a dama simplesmente foge. Procure um lance que ataque **também o rei**."
+        }
+      ],
+      "dica": "Procure uma casa de onde o cavalo dê xeque e, ao mesmo tempo, olhe para c7.",
+      "continuacao": [
+        {
+          "adversario": "Ke7",
+          "pergunta": "O rei saiu do xeque. Recolha o prêmio.",
+          "respostas": [
+            "Nxc7"
+          ],
+          "acerto": "Um cavalo (3 pontos) ganhou uma dama (9). O rei e a dama não podiam fugir os dois no mesmo lance."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Agora de pretas",
+      "fen": "8/5pk1/7p/p2R4/1p4n1/1P6/P1K5/8 b - - 0 1",
+      "pergunta": "Você joga com as pretas. Dê um garfo no rei e na torre.",
+      "respostas": [
+        "Ne3+"
+      ],
+      "dica": "De qual casa o cavalo dá xeque no rei de c2 e ataca a torre de d5?",
+      "acerto": "Xeque no rei e ataque à torre. O rei tem de sair e, no lance seguinte, o cavalo captura a torre em d5."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Garfo de peão",
+      "fen": "r1bqk1nr/pppp1ppp/8/2b1n3/4P3/2N5/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
+      "texto": "O peão é a peça que menos vale, e por isso o garfo dele é o mais chato: ninguém quer trocar uma peça por um peão.\n\nAqui as brancas estão com um cavalo a menos, mas isso foi de propósito.",
+      "pergunta": "Recupere a peça: ataque o bispo e o cavalo com um peão.",
+      "respostas": [
+        "d4"
+      ],
+      "dica": "Um peão ataca as duas casas na diagonal à frente dele. Qual avanço ataca c5 e e5?",
+      "acerto": "O peão ataca o bispo de c5 e o cavalo de e5, e está protegido pela dama. Uma das duas peças vai cair, e as brancas ficam com o centro."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Olhe antes de pular",
+      "fen": "r2qk3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+      "setas": [
+        [
+          "b5",
+          "c7"
+        ],
+        [
+          "d8",
+          "c7",
+          "vermelho"
+        ]
+      ],
+      "pergunta": "O cavalo pode ir a c7, dando xeque e atacando a torre. É um bom lance?",
+      "opcoes": [
+        {
+          "texto": "Sim: o rei sai e o cavalo captura a torre",
+          "retorno": "Olhe a dama de d8: ela captura o cavalo em c7 e o garfo acaba antes de começar."
+        },
+        {
+          "texto": "Não: a dama captura o cavalo em c7",
+          "certa": true,
+          "retorno": "Isso. Antes de dar um garfo, confira se a casa de chegada está defendida. Aqui o cavalo seria capturado de graça."
+        },
+        {
+          "texto": "Sim: todo xeque é bom",
+          "retorno": "Xeque que entrega uma peça não é bom. A dama de d8 captura o cavalo em c7."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Garfo de dama",
+      "fen": "6k1/5pp1/r6p/3n4/8/5N2/5PPP/2Q3K1 w - - 0 1",
+      "pergunta": "A torre preta de a6 não tem defesa. Ache o xeque de dama que também ataca a torre.",
+      "respostas": [
+        "Qc8+"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Qc4",
+          "retorno": "A dama ataca a torre e o cavalo, mas sem xeque as pretas têm tempo: a torre vai a d6 e defende o cavalo. Procure um garfo **com xeque**."
+        }
+      ],
+      "dica": "A dama anda em diagonal também: de qual casa da última fileira ela enxerga a6?",
+      "acerto": "Xeque no rei e ataque à torre sem defesa. O rei tem de sair e, no lance seguinte, a dama captura a torre em a6. Peça sem defesa + xeque disponível = procure o garfo de dama."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Garfos de partidas reais",
+      "texto": "Agora dois puzzles do banco, tirados de partidas de verdade. O tema é **garfo**: procure o lance que ataca duas peças de uma vez.",
+      "tema": "fork",
+      "rating": 600,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
+      "texto": "- **Garfo**: uma peça ataca duas ao mesmo tempo.\n- Os melhores garfos vêm **com xeque**.\n- Procure garfos quando o adversário tem **peças sem defesa** ou o **rei exposto**.\n- Antes de jogar, confira se a casa do garfo **não está defendida**.\n\nNas suas partidas, pergunte também o contrário: depois do meu lance, o adversário tem algum garfo?"
+    }
+  ]
+}

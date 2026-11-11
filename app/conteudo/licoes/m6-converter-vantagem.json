@@ -1,0 +1,74 @@
+{
+  "id": "m6-converter-vantagem",
+  "titulo": "Como ganhar uma partida ganha",
+  "resumo": "Peça a mais não é vitória ainda. Três regras para transformar a vantagem em ponto.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "A parte mais difícil",
+      "texto": "Você ganhou uma peça com uma bela tática. A partida acabou? Ainda não. Muita gente relaxa nessa hora e deixa a vitória escapar.\n\nTransformar a vantagem em vitória tem técnica, e ela cabe em três regras:\n\n1. **Troque peças.** Quanto menos peças no tabuleiro, mais a sua peça a mais pesa.\n2. **Segurança primeiro.** Não dê chances: confira as ameaças do adversário em todos os lances.\n3. **Vá para o final.** Lá, a peça a mais captura peões e ajuda um peão seu a virar dama.\n\nVamos ver uma de cada vez."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Troque as damas",
+      "conceitual": true,
+      "fen": "6k1/5pp1/4p2p/3q4/8/8/Q4PPP/R5K1 w - - 0 1",
+      "texto": "Você tem uma torre a mais. Enquanto a dama preta estiver no tabuleiro, ela pode incomodar com xeques e ameaças.",
+      "pergunta": "Tire as chances das pretas: troque as damas.",
+      "respostas": ["Qxd5"],
+      "erros_comuns": [
+        {"lances": ["Qa8+", "Qb1", "Qe2", "Qa4"], "retorno": "A dama preta continua no tabuleiro, e com ela as pretas ainda podem criar problemas. Com uma torre a mais, a troca das damas é o caminho mais seguro."}
+      ],
+      "dica": "A sua dama pode capturar a dama preta.",
+      "acerto": "Depois que o peão recapturar, sobra a sua torre contra nada. Sem a dama, as pretas não têm mais como complicar."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Você está com uma peça a mais. O que convém trocar?",
+      "opcoes": [
+        {"texto": "Peças (damas, torres, bispos, cavalos), mas não os peões", "certa": true, "retorno": "Isso. Trocando peças, a sua vantagem pesa cada vez mais. Os peões você guarda: no final, é um deles que vai virar dama."},
+        {"texto": "Os peões, para limpar o tabuleiro", "retorno": "Cuidado: sem peões não há quem promover, e alguns finais com uma peça a mais e nenhum peão são empate. Troque **peças** e guarde os peões."},
+        {"texto": "Nada: quem está ganhando deve evitar trocas", "retorno": "É o contrário. Quem está **perdendo** evita trocas, para manter chances de complicar. Quem está ganhando troca peças e guarda os peões."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Segurança primeiro",
+      "conceitual": true,
+      "fen": "3r2k1/R4ppp/8/8/8/8/1B3PPP/6K1 w - - 0 1",
+      "setas": [["d8", "d1", "vermelho"]],
+      "texto": "Você tem um bispo a mais. Mas olhe a ameaça: a torre preta quer descer para d1 e dar **mate do corredor**. Uma distração agora e a partida ganha vira derrota.",
+      "pergunta": "Acabe com a ameaça de uma vez: abra uma casa de fuga para o rei com um peão.",
+      "respostas": ["h3", "g3", "h4", "g4"],
+      "erros_comuns": [
+        {"lances": ["Rxf7", "Ra8", "Rd7", "Bc3", "Be5"], "retorno": "E o mate do corredor? A torre preta desce a d1 com xeque. Primeiro a segurança: abra uma casa de fuga para o rei."}
+      ],
+      "dica": "Avance um dos peões da frente do rei, para ele ter por onde escapar de um xeque na primeira fileira.",
+      "acerto": "Agora um xeque na primeira fileira não é mais mate, e você pode usar a peça a mais com calma. Com vantagem, um lance de segurança nunca é perda de tempo."
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Termine o serviço",
+      "fen": "8/8/4k3/8/8/8/8/RR4K1 w - - 0 1",
+      "texto": "No fim, a vantagem tem de virar xeque-mate. Você tem duas torres contra o rei sozinho: use a **escada**, que você viu no módulo dos mates.\n\nUma torre fecha uma fileira; a outra dá xeque na fileira seguinte. O rei preto recua, degrau por degrau, até a borda.",
+      "objetivo": {"tipo": "mate", "lances": 14},
+      "adversario": "forte",
+      "dica": "Feche uma fileira com uma torre, para o rei não avançar, e dê xeque com a outra. Se o rei chegar perto de uma torre, leve-a para o outro lado do tabuleiro.",
+      "acerto": "Vantagem convertida. Repare que o seu rei nem precisou ajudar."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Você está com muita vantagem e o rei adversário está quase sem casas. Qual é o maior perigo?",
+      "opcoes": [
+        {"texto": "O afogamento: deixar o rei dele sem lances e sem estar em xeque", "certa": true, "retorno": "Isso. Afogamento é empate, por maior que seja a sua vantagem. Antes de cada lance, confira: ele ainda tem algum lance? Se não tiver, o seu lance tem de ser xeque."},
+        {"texto": "Ele promover um peão", "retorno": "Pode acontecer, mas o perigo clássico de quem está ganhando fácil é outro: o afogamento, que é empate. Confira sempre se ele ainda tem algum lance."},
+        {"texto": "Nenhum: a partida já está ganha", "retorno": "É exatamente esse pensamento que faz perder meio ponto. O perigo clássico é o afogamento, que é empate. Confira sempre se ele ainda tem algum lance."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Fim da trilha",
+      "texto": "Você concluiu o módulo de **estratégia** e, com ele, **toda a trilha de lições**. Parabéns!\n\nO que você viu, do começo ao fim:\n\n- **Fundamentos**: valor das peças, ataque e defesa, trocas, xeque.\n- **Mates essenciais**: corredor, dama e rei, torre e rei.\n- **Táticas**: garfo, cravada, espeto, descoberto, desvio, atração.\n- **Abertura**: centro, desenvolvimento, roque, tempo.\n- **Finais**: oposição, quadrado, rei ativo, peão passado.\n- **Estratégia**: peças boas e ruins, colunas, casas fracas, plano.\n\nAgora é jogar. Faça **puzzles** todos os dias, jogue **partidas** contra o computador e **revise** cada uma: é nos seus próprios erros que você mais aprende. E volte às lições quando quiser ganhar as estrelas que faltaram."
+    }
+  ]
+}

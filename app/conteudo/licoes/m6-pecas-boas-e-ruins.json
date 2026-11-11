@@ -1,0 +1,139 @@
+{
+  "id": "m6-pecas-boas-e-ruins",
+  "titulo": "Peças boas e ruins",
+  "resumo": "Um bispo pode valer mais que outro. O valor de uma peça depende de quanto ela consegue fazer.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Quando não há tática",
+      "fen": "6k1/p3bppp/1p2p3/3pP3/3P1P2/P7/1P1B2PP/6K1 w - - 0 1",
+      "destaques": [
+        [
+          "d2",
+          "vermelho"
+        ],
+        "e7"
+      ],
+      "texto": "Na maioria dos lances não existe garfo, cravada nem mate. O que fazer então? Melhorar a posição aos poucos. Isso é **estratégia**, o assunto deste último módulo.\n\nA primeira ideia: os pontos das peças (3 para o bispo, 5 para a torre...) são só uma média. Uma peça é **boa** quando tem casas para onde ir e alvos para atacar. É **ruim** quando está presa.\n\nOlhe os dois bispos. O bispo branco anda nas casas escuras, e os peões brancos do centro estão **justamente em casas escuras**: ele está preso atrás deles. É um **bispo ruim**."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "6k1/p3bppp/1p2p3/3pP3/3P1P2/P7/1P1B2PP/6K1 w - - 0 1",
+      "pergunta": "E o bispo preto de e7? Ele também anda nas casas escuras.",
+      "opcoes": [
+        {
+          "texto": "Também é ruim: é igual ao branco",
+          "retorno": "Olhe os peões pretos do centro: d5 e e6 são casas **claras**. Eles não atrapalham o bispo, que anda nas escuras. Ele é um bispo bom."
+        },
+        {
+          "texto": "É bom: os peões pretos do centro estão em casas claras e não o atrapalham",
+          "certa": true,
+          "retorno": "Isso. Para saber se um bispo é bom ou ruim, olhe os **seus próprios peões centrais**: se estiverem em casas da cor do bispo, ele é ruim."
+        },
+        {
+          "texto": "Não dá para comparar bispos",
+          "retorno": "Dá, sim: olhe os peões centrais de cada lado. Os pretos estão em casas claras e não atrapalham o bispo de casas escuras. Ele é um bispo bom."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Livre-se do bispo ruim",
+      "conceitual": true,
+      "fen": "6k1/p3bppp/1p2p3/3pP3/3P1P2/P7/1P1B2PP/6K1 w - - 0 1",
+      "texto": "O que fazer com uma peça ruim? Há dois caminhos: levá-la para um lugar melhor ou **trocá-la** por uma peça boa do adversário.",
+      "pergunta": "Ofereça a troca do seu bispo ruim pelo bispo bom das pretas.",
+      "respostas": [
+        "Bb4"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Ba5",
+          "retorno": "Em a5 o bispo fica sem defesa e o peão de b6 o captura. Coloque o bispo frente a frente com o bispo preto, numa casa protegida pelo seu peão de a3."
+        }
+      ],
+      "dica": "Coloque o seu bispo na mesma diagonal do bispo de e7, numa casa protegida pelo peão de a3.",
+      "acerto": "Se as pretas trocarem, a sua pior peça sai do tabuleiro junto com a melhor delas. Se recusarem, o seu bispo já está fora da prisão dos peões."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "O cavalo quer uma casa",
+      "fen": "6k1/pp1b1ppp/4p3/3pP3/3N1P2/8/PP4PP/6K1 w - - 0 1",
+      "destaques": [
+        "d4",
+        [
+          "d7",
+          "vermelho"
+        ]
+      ],
+      "texto": "O cavalo é o contrário do bispo: anda pouco, mas pula por cima de tudo. Ele precisa de uma **casa segura perto do centro**, de onde nenhum peão consiga expulsá-lo.\n\nNo tabuleiro, o cavalo branco de d4 é um gigante: está no centro, protegido, e nenhum peão preto pode atacá-lo. Já o bispo preto de d7 é ruim: os peões de d5 e e6 estão na cor dele.\n\nRegra prática:\n\n- posição **fechada** (peões travados): o **cavalo** costuma ser melhor;\n- posição **aberta** (diagonais livres): o **bispo** costuma ser melhor."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O cavalo vai para o centro",
+      "conceitual": true,
+      "fen": "6k1/pp1b1ppp/4p3/3pP3/5P2/8/PP2N1PP/6K1 w - - 0 1",
+      "pergunta": "Leve o cavalo para a casa central de onde nenhum peão pode expulsá-lo.",
+      "respostas": [
+        "Nd4"
+      ],
+      "erros_comuns": [
+        {
+          "lance": "Ng3",
+          "retorno": "Em g3 o cavalo olha para a borda e não ataca nada. Existe uma casa no centro que nenhum peão preto consegue atacar."
+        },
+        {
+          "lance": "Nc3",
+          "retorno": "Em c3 o cavalo só olha para o peão de d5, que está bem defendido. Há uma casa mais central e mais segura."
+        }
+      ],
+      "dica": "Os peões pretos de d5 e e6 não conseguem atacar a casa d4.",
+      "acerto": "Dali o cavalo não sai mais, e ainda vigia casas dos dois lados do tabuleiro."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O cavalo da borda",
+      "conceitual": true,
+      "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/N3PN2/PP2BPPP/R1BQ1RK1 w - - 0 1",
+      "destaques": [
+        [
+          "a3",
+          "vermelho"
+        ]
+      ],
+      "texto": "Um ditado antigo do xadrez diz que cavalo na borda é cavalo triste. Na borda ele alcança metade das casas.",
+      "pergunta": "A sua pior peça é o cavalo de a3. Leve-o para uma casa mais útil.",
+      "respostas": [
+        "Nb5",
+        "Nc2"
+      ],
+      "dica": "Ele pode avançar para b5 ou voltar por c2, a caminho do centro.",
+      "acerto": "Quando não souber o que jogar, procure a sua **pior peça** e melhore-a. Quase sempre é um bom lance."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "O centro está travado por peões, e as diagonais estão fechadas. Em geral, qual peça se dá melhor?",
+      "opcoes": [
+        {
+          "texto": "O bispo",
+          "retorno": "Com as diagonais fechadas, o bispo não tem por onde andar. Quem se dá bem é o cavalo, que pula por cima dos peões."
+        },
+        {
+          "texto": "O cavalo",
+          "certa": true,
+          "retorno": "Isso. O cavalo pula por cima dos peões travados. Já em posições abertas, com diagonais livres, o bispo costuma ser melhor."
+        },
+        {
+          "texto": "Tanto faz: os dois valem 3",
+          "retorno": "Os 3 pontos são só uma média. Com as diagonais fechadas, o bispo sofre e o cavalo, que pula por cima dos peões, vale mais."
+        }
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "6k1/pp1b1ppp/4p3/3pP3/3N1P2/8/PP4PP/6K1 w - - 0 1",
+      "texto": "- Uma peça vale pelo que ela **consegue fazer**, e não só pelos pontos.\n- **Bispo ruim**: preso atrás dos próprios peões, que estão na cor dele.\n- **Cavalo bom**: numa casa central segura. Cavalo na borda é ruim.\n- Posição fechada: cavalo. Posição aberta: bispo.\n- Peça ruim? **Melhore-a ou troque-a.**"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "m5-torre-atras-do-peao",
+  "titulo": "Torre atrás do peão passado",
+  "resumo": "A regra mais útil dos finais de torre: a torre fica atrás do peão passado, seja ele seu ou do adversário.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Na frente ou atrás?",
+      "fen": "8/6k1/r7/P7/8/6P1/5PK1/R7 w - - 0 1",
+      "setas": [["a1", "a5"], ["a6", "a5", "vermelho"]],
+      "texto": "Os finais de torre são os mais comuns do xadrez, e quase sempre giram em torno de um peão passado. A regra de ouro:\n\n**A torre fica atrás do peão passado.**\n\nNo tabuleiro, a torre branca está **atrás** do próprio peão. A cada passo do peão, ela ganha mais espaço na coluna e continua protegendo-o.\n\nA torre preta está **na frente** do peão, bloqueando. Ela está presa: se sair dali, o peão anda. E a cada passo do peão, ela fica com menos espaço."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Atrás do seu peão",
+      "conceitual": true,
+      "fen": "1r6/5pk1/6p1/8/P7/6P1/5PK1/3R4 w - - 0 1",
+      "destaques": ["a4"],
+      "pergunta": "Você tem um peão passado em a4. Coloque a torre atrás dele.",
+      "respostas": ["Ra1"],
+      "erros_comuns": [
+        {"lances": ["Rd4", "Rd5"], "retorno": "A torre protege o peão de lado ou fica na frente dele, e aí precisa sair do caminho a cada avanço. Atrás do peão ela o acompanha até o fim."},
+        {"lance": "Rb1", "retorno": "Trocar as torres ou disputar a coluna b não é o plano. Coloque a torre na **coluna do peão**, atrás dele."}
+      ],
+      "dica": "\"Atrás\" quer dizer na mesma coluna, do lado de onde o peão veio.",
+      "acerto": "Agora o peão pode avançar sempre protegido, e a torre fica cada vez mais ativa."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Atrás do peão dele",
+      "conceitual": true,
+      "fen": "8/3R1pk1/6p1/8/8/p5P1/r4PK1/8 w - - 0 1",
+      "destaques": [["a3", "vermelho"]],
+      "texto": "A regra vale também para o peão passado **do adversário**. Atrás dele, a sua torre o ataca o tempo todo e continua livre. Repare que a torre preta está na frente do próprio peão, atrapalhando o avanço.",
+      "pergunta": "As pretas têm um peão passado em a3. Coloque a sua torre atrás dele.",
+      "respostas": ["Ra7"],
+      "erros_comuns": [
+        {"lance": "Rd1", "retorno": "Na primeira fileira a torre fica passiva, só esperando. Atrás do peão ela ataca e continua livre."}
+      ],
+      "dica": "O peão preto anda para baixo. \"Atrás\" dele é na coluna a, do lado de cima.",
+      "acerto": "A torre vigia o peão por trás. Se a torre preta sair da frente dele, o peão cai."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Por que a torre é melhor atrás do peão passado do que na frente?",
+      "opcoes": [
+        {"texto": "Atrás, ela ganha espaço a cada avanço do peão; na frente, ela perde", "certa": true, "retorno": "Isso. Atrás do peão, a torre fica mais forte a cada passo dele. Na frente, ela vai sendo empurrada para o canto."},
+        {"texto": "Porque a torre não pode ficar na frente de um peão", "retorno": "Pode, e às vezes é o único jeito de bloquear. Mas ali ela perde espaço a cada avanço do peão. Atrás, ela ganha."},
+        {"texto": "Tanto faz, desde que esteja na mesma coluna", "retorno": "Faz diferença: atrás do peão a torre ganha espaço a cada avanço; na frente, ela perde espaço e fica presa."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Um truque famoso",
+      "fen": "R7/P4k2/8/8/8/8/r7/6K1 w - - 0 1",
+      "setas": [["a2", "a7", "vermelho"]],
+      "texto": "Aqui deu tudo errado para as brancas: a torre delas está **na frente** do peão, e a torre preta está **atrás**. Se a torre branca sair de a8, o peão cai.\n\nMas o rei preto está numa casa ruim, e existe um truque que você já conhece: o **espeto**.",
+      "pergunta": "Tire a torre da frente do peão de um jeito que prepare um espeto.",
+      "respostas": ["Rh8"],
+      "erros_comuns": [
+        {"lances": ["Rb8", "Rc8", "Rd8"], "retorno": "A torre preta captura o peão e o final empata. Procure uma casa de onde a sua torre possa dar **xeque na sétima fileira** logo depois."}
+      ],
+      "dica": "Vá com a torre até o canto oposto. Se a torre preta capturar o peão, de onde você dá xeque?",
+      "continuacao": [
+        {
+          "adversario": "Rxa7",
+          "pergunta": "As pretas capturaram o peão. Agora o espeto!",
+          "respostas": ["Rh7+"],
+          "acerto": "Xeque no rei e, atrás dele, a torre. O rei sai e a torre de a7 cai. E se as pretas não capturassem o peão, ele viraria dama."
+        }
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "A torre empurra",
+      "fen": "1k6/8/8/1P6/8/8/8/1R4K1 w - - 0 1",
+      "texto": "A sua torre já está atrás do peão. Leve o peão até a promoção contra o computador.\n\nRepare como a torre protege o peão a distância, em todas as casas do caminho.",
+      "objetivo": {"tipo": "promover", "lances": 12},
+      "adversario": "forte",
+      "dica": "Avance o peão. Enquanto a torre estiver atrás dele, na mesma coluna, o rei preto não pode capturá-lo.",
+      "acerto": "Com a torre atrás, o peão andou protegido do começo ao fim."
+    },
+    {
+      "tipo": "puzzle",
+      "titulo": "Finais de torre de partidas reais",
+      "texto": "Dois puzzles do banco, só com reis, torres e peões. Fique de olho nos espetos e nos peões passados.",
+      "tema": "rookEndgame",
+      "rating": 800,
+      "quantidade": 2
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Fim do módulo",
+      "texto": "Você concluiu os **finais básicos**:\n\n- **oposição**: reis frente a frente, e quem não tem a vez manda;\n- **regra do quadrado**: o rei alcança o peão?\n- **rei ativo**: no final, o rei vai para o centro;\n- **peão passado**: empurre com apoio, ou crie um;\n- **torre atrás do peão passado**, seu ou dele.\n\nSaber um pouco de final muda o jeito de jogar a partida inteira: você passa a trocar peças sem medo quando o final é bom para você.\n\nNo último módulo: como pensar quando não há nenhuma tática à vista."
+    }
+  ]
+}

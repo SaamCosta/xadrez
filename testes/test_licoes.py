@@ -364,6 +364,10 @@ def test_objetivos_sem_motor():
     board.push_uci("a7a8q")
     board.push_uci("h8h7")
     assert depois_do_adversario(passo, board, 1, 0, chess.A8)[0] == "cumpriu"
+    # O rei captura o último peão: a mensagem fala do peão, e não do empate por falta de material
+    board = chess.Board("8/8/8/8/3k4/4P3/8/K7 b - - 0 1")
+    board.push_uci("d4e3")
+    assert depois_do_adversario(passo, board, 1, 0, None) == ("falhou", "Seu peão foi capturado.")
     # Não perder material: perdeu uma peça = falhou; chegou ao fim do limite inteiro = cumpriu
     passo = {"objetivo": {"tipo": "nao_perder", "lances": 2}}
     board = chess.Board("4k3/8/8/3n4/8/8/8/R3K3 w - - 0 1")
@@ -440,7 +444,10 @@ def test_api_com_o_conteudo_de_verdade(tmp_path):
     app = criar_app(dados=tmp_path / "dados", exe_stockfish=tmp_path / "nao_existe.exe")
     with TestClient(app) as cliente:
         trilha = cliente.get("/api/licoes").json()
-        assert [m["titulo"] for m in trilha["modulos"]] == ["Fundamentos", "Xeque-mates essenciais"]
+        assert [m["titulo"] for m in trilha["modulos"]] == [
+            "Fundamentos", "Xeque-mates essenciais", "Táticas", "Princípios de abertura", "Finais básicos",
+            "Estratégia simples"]
+        assert trilha["total"]["licoes"] == 31
         assert trilha["proxima"] == "m1-valor-das-pecas"
         assert cliente.post("/api/licoes/m1-valor-das-pecas/abrir").status_code == 200
 
@@ -451,3 +458,183 @@ def test_api_com_conteudo_quebrado(tmp_path):
     with TestClient(app) as cliente:
         resposta = cliente.get("/api/licoes")
     assert resposta.status_code == 500 and "conteúdo" in resposta.json()["erro"]
+
+
+# ---- Passo "puzzle": puzzles do banco dentro da lição (4.2) -----------------------------------------------------
+
+LICAO_P = {
+    "id": "p", "titulo": "Lição P", "resumo": "Com puzzles do banco.",
+    "passos": [
+        {"tipo": "texto", "texto": "Agora, puzzles."},
+        {"tipo": "puzzle", "texto": "Dois mates em 1 do banco.", "tema": "mateIn1", "rating": 600, "quantidade": 2},
+        {"tipo": "puzzle", "texto": "Um final do banco.", "tema": "endgame", "rating": 1400},
+    ],
+}
+
+
+@pytest.fixture
+def com_puzzles(tmp_path):
+    """Um treino com a lição P, um puzzles.db pequeno e o progresso dos puzzles (para ver que não muda)."""
+    from app.servidor.progresso_puzzles import ProgressoPuzzles
+    from test_treino_puzzles import gravar
+
+    pasta = escrever(tmp_path / "licoes_p", [[LICAO_P]])
+    arquivo = gravar(tmp_path / "puzzles.db")
+    progresso = ProgressoLicoes(tmp_path / "xadrez.db")
+    dos_puzzles = ProgressoPuzzles(tmp_path / "xadrez.db")
+    treino = TreinoLicoes(progresso, motor=None, pasta=pasta, arquivo_puzzles=arquivo,
+                          puzzles_vistos=dos_puzzles.vistos)
+    yield treino, dos_puzzles
+    progresso.fechar()
+    dos_puzzles.fechar()
+
+
+@pytest.mark.parametrize("mudanca, trecho", [
+    ({"tema": "garfinho"}, "tema de puzzle desconhecido"),
+    ({"tema": "short"}, "tema de puzzle desconhecido"),       # tema descritivo não serve
+    ({"rating": 3000}, '"rating"'),
+    ({"rating": "600"}, '"rating"'),
+    ({"quantidade": 0}, '"quantidade"'),
+    ({"quantidade": 9}, '"quantidade"'),
+    ({"texto": ""}, 'falta o texto "texto"'),
+])
+def test_passo_de_puzzle_com_problema(mudanca, trecho):
+    passo = {**LICAO_P["passos"][1], **mudanca}
+    problemas = problemas_de({**LICAO_P, "passos": [passo]})
+    assert any(trecho in problema for problema in problemas), problemas
+
+
+def test_passo_de_puzzle_normalizado_e_publico():
+    licao, problemas = licoes.normalizar_licao(LICAO_P, "p")
+    assert not problemas
+    passo = licao["passos"][1]
+    assert passo["tema"] == {"tema": "mateIn1", "nome": "Mate em 1"} and passo["quantidade"] == 2
+    assert licao["passos"][2]["quantidade"] == 1
+    publico = licoes.publico(passo)
+    assert publico["tema"]["nome"] == "Mate em 1" and publico["quantidade"] == 2 and "rating" not in publico
+
+
+def _mate(board, lance):
+    board.push(lance)
+    mate = board.is_checkmate()
+    board.pop()
+    return mate
+
+
+def test_puzzles_do_banco_na_licao(com_puzzles):
+    treino, dos_puzzles = com_puzzles
+    s = treino.abrir("p")["estado"]["sessao"]
+    estado = treino.avancar(s)["estado"]
+    pz = estado["puzzle"]
+    assert pz["disponivel"] and pz["total"] == 2 and pz["indice"] == 0 and not pz["feito"] and pz["lances_feitos"] == 0
+    assert estado["pergunta"].startswith("Puzzle 1 de 2") and not estado["resolvido"]
+    assert "solucao" not in pz
+    sessao = treino.sessao(s)
+    assert {p["id"] for p in sessao.puzzles} == {"DUPLO", "0000H"}  # os dois mates em 1 do banco de teste
+    # A posição começa depois do lance do adversário
+    antes = chess.Board(pz["fen_antes"])
+    antes.push_uci(pz["lance_adversario"])
+    assert antes.fen() == pz["fen"] == estado["fen"]
+    with pytest.raises(ErroPartida):
+        treino.avancar(s)  # ainda não resolveu
+    # Lance errado conta um erro; a dica mostra a peça e depois faz o lance
+    certo = sessao.puzzles[0]["solucao"][0]
+    errado = next(lance for lance in sessao.board.legal_moves
+                  if lance.uci() != certo and not _mate(sessao.board, lance))
+    r = treino.lance(s, errado.uci())
+    assert r["certo"] is False and r["estado"]["erros"] == 1 and r["estado"]["fen"] == pz["fen"]
+    d = treino.dica(s)
+    assert d["tipo"] == "casa" and d["casa"] == certo[:2]
+    d = treino.dica(s)
+    assert d["tipo"] == "resposta" and d["certo"] and d["mostrado"] and d["estado"]["dicas"] == 2
+    assert d["estado"]["puzzle"]["feito"] and not d["estado"]["resolvido"]
+    with pytest.raises(ErroPartida):
+        treino.lance(s, "a2a3")  # o puzzle já terminou
+    with pytest.raises(ErroPartida):
+        treino.dica(s)
+    # "Próximo puzzle" fica no mesmo passo
+    estado = treino.avancar(s)["estado"]
+    assert estado["passo"] == 1 and estado["puzzle"]["indice"] == 1 and estado["pergunta"].startswith("Puzzle 2 de 2")
+    r = treino.lance(s, sessao.puzzles[1]["solucao"][0])
+    assert r["certo"] and r["estado"]["resolvido"] and r["retorno"] == "Puzzle resolvido!"
+    # Passo seguinte: um final (as soluções do banco de teste têm 2 lances do jogador)
+    estado = treino.avancar(s)["estado"]
+    assert estado["passo"] == 2 and estado["puzzle"]["total"] == 1
+    solucao = sessao.puzzles[0]["solucao"]
+    r = treino.lance(s, solucao[0])
+    assert r["certo"] and r["resposta"]["uci"] == solucao[1] and not r["estado"]["resolvido"]
+    assert r["estado"]["puzzle"]["lances_feitos"] == 2
+    for uci in solucao[2::2]:
+        r = treino.lance(s, uci)
+    assert r["estado"]["resolvido"]
+    fim = treino.avancar(s)["fim"]
+    assert fim["erros"] == 1 and fim["dicas"] == 2 and fim["estrelas"] == 2
+    # Não mexe no rating nem no progresso dos puzzles
+    assert dos_puzzles.vistos() == set() and dos_puzzles.rating().valor == 800
+
+
+def test_qualquer_mate_vale_no_puzzle_da_licao(com_puzzles):
+    treino, _ = com_puzzles
+    s = treino.abrir("p")["estado"]["sessao"]
+    treino.avancar(s)
+    sessao = treino.sessao(s)
+    if sessao.puzzles[0]["id"] != "DUPLO":
+        treino.lance(s, sessao.puzzles[0]["solucao"][0])
+        treino.avancar(s)
+    assert sessao.puzzles[sessao.puzzle_indice]["solucao"] == ["a1a8"]
+    assert treino.lance(s, "b1b8")["certo"]  # o outro mate
+
+
+def test_puzzles_da_licao_nao_repetem_os_ja_vistos(com_puzzles):
+    treino, _ = com_puzzles
+    treino.puzzles_vistos = lambda: {"DUPLO"}
+    s = treino.abrir("p")["estado"]["sessao"]
+    estado = treino.avancar(s)["estado"]
+    # Só sobra um mate em 1 novo: o passo fica com um puzzle em vez de dois
+    assert estado["puzzle"]["total"] == 1 and estado["puzzle"]["id"] == "0000H"
+    # Abrir de novo, na mesma abertura do app, também não repete: sem puzzle novo, o passo é pulado
+    s = treino.abrir("p", recomecar=True)["estado"]["sessao"]
+    estado = treino.avancar(s)["estado"]
+    assert estado["puzzle"] == {"disponivel": False, "total": 0} and estado["resolvido"]
+
+
+def test_sem_o_banco_de_puzzles_o_passo_vira_aviso(tmp_path):
+    pasta = escrever(tmp_path / "licoes_p", [[LICAO_P]])
+    progresso = ProgressoLicoes(tmp_path / "xadrez.db")
+    for arquivo in (None, tmp_path / "nao_existe.db"):
+        treino = TreinoLicoes(progresso, motor=None, pasta=pasta, arquivo_puzzles=arquivo)
+        s = treino.abrir("p", recomecar=True)["estado"]["sessao"]
+        estado = treino.avancar(s)["estado"]
+        assert estado["resolvido"] and estado["puzzle"] == {"disponivel": False, "total": 0}
+        with pytest.raises(ErroPartida):
+            treino.lance(s, "e2e4")
+        with pytest.raises(ErroPartida):
+            treino.dica(s)
+        treino.avancar(s)
+        fim = treino.avancar(s)["fim"]
+        assert fim["estrelas"] == 3
+    progresso.fechar()
+
+
+def test_api_do_passo_de_puzzle(tmp_path):
+    from test_treino_puzzles import gravar
+
+    pasta = escrever(tmp_path / "licoes_p", [[LICAO_P]])
+    dados = tmp_path / "dados"
+    app = criar_app(dados=dados, exe_stockfish=tmp_path / "nao_existe.exe", pasta_licoes=pasta)
+    with TestClient(app) as cliente:
+        aberta = cliente.post("/api/licoes/p/abrir", json={}).json()
+        s = aberta["estado"]["sessao"]
+        assert aberta["licao"]["passos"][1]["tema"]["nome"] == "Mate em 1"
+        # Sem o banco: aviso, e a lição segue
+        estado = cliente.post(f"/api/licoes/sessoes/{s}/avancar").json()["estado"]
+        assert estado["resolvido"] and not estado["puzzle"]["disponivel"]
+        # Com o banco (baixado depois): os puzzles aparecem
+        gravar(dados / "puzzles.db")
+        s = cliente.post("/api/licoes/p/abrir", json={"recomecar": True}).json()["estado"]["sessao"]
+        estado = cliente.post(f"/api/licoes/sessoes/{s}/avancar").json()["estado"]
+        assert estado["puzzle"]["disponivel"] and estado["puzzle"]["total"] == 2
+        assert cliente.post(f"/api/licoes/sessoes/{s}/dica").json()["tipo"] == "casa"
+        assert cliente.post(f"/api/licoes/sessoes/{s}/dica").json()["certo"]
+        assert cliente.post(f"/api/licoes/sessoes/{s}/avancar").json()["estado"]["puzzle"]["indice"] == 1
+        assert cliente.get("/api/puzzles/painel").json()["rating"]["valor"] == 800

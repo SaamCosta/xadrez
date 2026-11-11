@@ -1,0 +1,95 @@
+{
+  "id": "m4-desenvolvimento",
+  "titulo": "Desenvolva as peças",
+  "resumo": "Peça na casa inicial não joga. Tire todas de casa antes de começar a atacar.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Todo mundo para o jogo",
+      "texto": "No começo da partida, as suas peças estão presas atrás dos peões. **Desenvolver** é tirar cada peça da casa inicial e colocá-la numa casa útil.\n\nPense num time: não adianta um craque sozinho no ataque enquanto os outros ficam no vestiário. Quem coloca mais peças em jogo primeiro costuma mandar na partida.\n\nUma boa ordem:\n\n1. um ou dois **peões centrais**;\n2. os **cavalos** e os **bispos**;\n3. o **roque**;\n4. por último, a **dama** e as **torres**."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "Um começo modelo",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "texto": "Veja como os dois lados se desenvolvem numa das aberturas mais antigas do xadrez, a Italiana.",
+      "lances": [
+        {"lance": "e4", "comentario": "Peão no centro. Ele também abre as diagonais do bispo e da dama."},
+        {"lance": "e5", "comentario": "As pretas fazem o mesmo."},
+        {"lance": "Nf3", "comentario": "O cavalo sai **com uma ameaça**: ele ataca o peão de e5.", "setas": [["f3", "e5", "vermelho"]]},
+        {"lance": "Nc6", "comentario": "As pretas defendem o peão **desenvolvendo** uma peça. Defender e desenvolver no mesmo lance é o ideal.", "setas": [["c6", "e5", "azul"]]},
+        {"lance": "Bc4", "comentario": "O bispo vai para uma diagonal longa, apontando para f7, o ponto mais fraco das pretas.", "setas": [["c4", "f7", "vermelho"]]},
+        {"lance": "Bc5", "comentario": "O bispo preto faz o mesmo do outro lado."},
+        {"lance": "Nc3", "comentario": "Mais uma peça em jogo. Cada lance das brancas trouxe uma peça **nova**."},
+        {"lance": "Nf6", "comentario": "Os dois lados têm três peças desenvolvidas e estão prontos para o roque. Ninguém moveu a mesma peça duas vezes."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Desenvolva atacando",
+      "conceitual": true,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "pergunta": "Desenvolva um cavalo atacando o peão de e5.",
+      "respostas": ["Nf3"],
+      "erros_comuns": [
+        {"lance": "Qh5", "retorno": "A dama também ataca o peão, mas sair cedo com ela é arriscado: as peças pretas vão se desenvolver atacando a dama. A pergunta pede um **cavalo**."},
+        {"lance": "Nc3", "retorno": "É um bom lance de desenvolvimento, mas dali o cavalo não ataca e5. Qual cavalo ataca o peão?"}
+      ],
+      "dica": "O cavalo do lado do rei.",
+      "acerto": "Desenvolver com ameaça é ótimo: o adversário tem de responder, e você ganhou uma peça em jogo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Agora o bispo",
+      "conceitual": true,
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "pergunta": "Desenvolva o bispo de f1 para uma casa ativa, onde ele ataque ou pressione alguma coisa.",
+      "respostas": ["Bc4", "Bb5"],
+      "erros_comuns": [
+        {"lance": "Bd3", "retorno": "Em d3 o bispo fica na frente do peão de d2. Esse peão não anda mais, e o outro bispo fica preso em c1. Procure uma casa mais longe."},
+        {"lance": "Be2", "retorno": "É seguro, mas passivo: dali o bispo não ataca nada. Procure uma casa mais ativa."}
+      ],
+      "dica": "Há duas boas: uma aponta para f7, a outra pressiona o cavalo de c6.",
+      "acerto": "As duas casas são boas. Em c4 o bispo aponta para f7 (Abertura Italiana); em b5 ele pressiona o cavalo que defende e5 (Abertura Espanhola)."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Sete lances para cada lado",
+      "fen": "r1bqkb1r/1ppppp2/n5pn/p6p/2BPPB2/2N2N2/PPP2PPP/R2Q1RK1 w kq - 0 8",
+      "pergunta": "Cada lado fez sete lances. Quem aproveitou melhor o tempo?",
+      "opcoes": [
+        {"texto": "As brancas", "certa": true, "retorno": "As brancas têm dois peões no centro, quatro peças desenvolvidas e o rei no roque. As pretas gastaram cinco lances com peões das pontas e puseram os dois cavalos na borda."},
+        {"texto": "As pretas", "retorno": "As pretas gastaram cinco lances com peões das pontas e os cavalos estão na borda. As brancas têm o centro, quatro peças em jogo e o rei no roque."},
+        {"texto": "Está igual: o material é o mesmo", "retorno": "O material é igual, mas a posição não: as brancas têm o centro, quatro peças em jogo e o rei seguro. Isso vale muito."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A peça que falta",
+      "conceitual": true,
+      "fen": "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 6",
+      "destaques": ["c1"],
+      "pergunta": "Os cavalos e um bispo já saíram. Desenvolva o bispo que falta.",
+      "respostas": ["Bg5", "Be3"],
+      "erros_comuns": [
+        {"lance": "Bd2", "retorno": "O bispo saiu da casa inicial, mas em d2 ele não faz quase nada. Leve-o mais longe."}
+      ],
+      "dica": "O bispo de c1 pode ir até g5, cravando o cavalo, ou a e3, enfrentando o bispo preto.",
+      "acerto": "Todas as peças menores (cavalos e bispos) estão em jogo. Agora é fazer o roque e trazer as torres para o centro."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Em geral, qual peça deve sair por último na abertura?",
+      "opcoes": [
+        {"texto": "Os cavalos", "retorno": "Os cavalos são dos primeiros: eles pulam por cima dos peões e já saem olhando para o centro."},
+        {"texto": "Os bispos", "retorno": "Os bispos saem logo depois dos cavalos. Quem costuma esperar são a dama e as torres."},
+        {"texto": "A dama e as torres", "certa": true, "retorno": "Isso. A dama, se sair cedo, vira alvo. As torres precisam de colunas abertas, que só aparecem depois das primeiras trocas de peões."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "texto": "- **Desenvolver** = tirar as peças da casa inicial para casas úteis.\n- Ordem: peões centrais, **cavalos e bispos**, roque, e só depois dama e torres.\n- O melhor lance de desenvolvimento **faz uma ameaça** ou **defende algo** ao mesmo tempo.\n- Não bloqueie os seus próprios peões centrais com as peças.\n\nNa próxima lição: o roque."
+    }
+  ]
+}

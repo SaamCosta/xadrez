@@ -1,0 +1,80 @@
+{
+  "id": "m5-regra-do-quadrado",
+  "titulo": "A regra do quadrado",
+  "resumo": "O rei alcança o peão que corre para virar dama? Um quadrado imaginário responde sem contar lances.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "A corrida",
+      "fen": "8/8/8/5k2/P7/8/8/7K b - - 0 1",
+      "setas": [["a4", "e4", "amarelo"], ["e4", "e8", "amarelo"], ["e8", "a8", "amarelo"], ["a8", "a4", "amarelo"]],
+      "texto": "Um peão corre sozinho para virar dama, e o rei adversário corre atrás. Ele chega a tempo?\n\nDá para contar os lances um por um, mas existe um atalho, a **regra do quadrado**:\n\n1. Imagine um quadrado que começa no peão e vai até a **casa de promoção**.\n2. Se o rei adversário **está dentro** do quadrado, ou **consegue entrar na vez dele**, ele alcança o peão.\n3. Se não consegue, o peão vira dama.\n\nNo tabuleiro, o quadrado do peão de a4 vai de a4 até e8 (veja as setas)."
+    },
+    {
+      "tipo": "quiz",
+      "fen": "8/8/8/5k2/P7/8/8/7K b - - 0 1",
+      "setas": [["a4", "e4", "amarelo"], ["e4", "e8", "amarelo"], ["e8", "a8", "amarelo"], ["a8", "a4", "amarelo"]],
+      "pergunta": "É a vez das pretas. O rei de f5 alcança o peão?",
+      "opcoes": [
+        {"texto": "Sim: ele entra no quadrado agora", "certa": true, "retorno": "Isso. O rei está a um passo do quadrado e é a vez dele: indo para a coluna e (por exemplo, e6 ou e5), ele entra e chega a tempo de capturar o peão."},
+        {"texto": "Não: ele está fora do quadrado", "retorno": "Ele está fora, mas é a vez dele, e com um passo ele entra no quadrado (por exemplo, indo a e6 ou e5). Quem entra no quadrado alcança o peão."},
+        {"texto": "Depende do rei branco", "retorno": "O rei branco está longe demais, em h1, para ajudar. O que decide é o quadrado: o rei preto entra nele neste lance e alcança o peão."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A vez é sua",
+      "fen": "8/8/8/5k2/P7/8/8/7K w - - 0 1",
+      "texto": "A mesma posição, mas agora quem joga são as brancas. Quando o peão avança, o quadrado **encolhe**.",
+      "pergunta": "Jogue o lance que deixa o rei preto fora do quadrado.",
+      "respostas": ["a5"],
+      "erros_comuns": [
+        {"lances": ["Kg2", "Kh2", "Kg1"], "retorno": "Você deu um lance de presente: agora o rei preto entra no quadrado e alcança o peão. O seu rei está longe demais para ajudar. Corra com o peão!"}
+      ],
+      "dica": "O rei branco não chega a tempo de ajudar. Só o peão pode correr.",
+      "acerto": "O quadrado agora vai de a5 até d8. O rei preto precisaria chegar à coluna d num lance só, e não consegue. O peão vira dama."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Entre no quadrado",
+      "fen": "8/8/8/8/P4k2/8/8/7K b - - 0 1",
+      "setas": [["a4", "e4", "amarelo"], ["e4", "e8", "amarelo"], ["e8", "a8", "amarelo"], ["a8", "a4", "amarelo"]],
+      "pergunta": "Você joga com as pretas. Entre no quadrado do peão, para alcançá-lo.",
+      "respostas": ["Ke5", "Ke4"],
+      "erros_comuns": [
+        {"lance": "Ke3", "retorno": "Essa casa está na coluna e, mas **fora** do quadrado (ele vai da fileira 4 até a 8). Daqui o rei chega atrasado."},
+        {"lance": "Kf5", "retorno": "O rei continua na coluna f, fora do quadrado. O peão avança e o quadrado encolhe: não dá mais tempo."}
+      ],
+      "dica": "O quadrado vai da coluna a até a coluna e, e da fileira 4 até a 8.",
+      "acerto": "Dentro do quadrado, o rei acompanha o peão na diagonal e chega a tempo de capturá-lo. Empate garantido."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "O peão que anda duas casas",
+      "fen": "8/8/8/8/8/6k1/P7/7K w - - 0 1",
+      "pergunta": "As brancas jogam, e o peão ainda está na casa inicial. Ele corre para a promoção. O rei preto de g3 alcança?",
+      "opcoes": [
+        {"texto": "Sim: o rei está perto o bastante", "retorno": "Lembre-se de que o peão na casa inicial pode andar **duas** casas. Ele pula direto para a4, e o rei, mesmo indo a f4, fica fora do quadrado (que vai só até a coluna e)."},
+        {"texto": "Não: o peão anda duas casas no primeiro lance", "certa": true, "retorno": "Isso. O peão pula para a4 e o quadrado vai de a4 até e8. O rei chega só até a coluna f e fica de fora. Quando o peão estiver na casa inicial, desenhe o quadrado como se ele já estivesse uma casa à frente."},
+        {"texto": "Não dá para saber sem contar todos os lances", "retorno": "A regra do quadrado serve justamente para não contar. O peão pula para a4 (duas casas), o quadrado vai de a4 até e8, e o rei fica de fora."}
+      ]
+    },
+    {
+      "tipo": "jogar_ate",
+      "titulo": "Corra!",
+      "fen": "8/8/8/5k2/P7/8/8/7K w - - 0 1",
+      "texto": "Promova o peão contra o computador. O rei preto está a um passo do quadrado: **não perca nenhum lance**.",
+      "objetivo": {"tipo": "promover", "lances": 6},
+      "adversario": "forte",
+      "dica": "O rei branco não ajuda aqui. Empurre o peão em todos os lances.",
+      "acerto": "O rei preto ficou sempre uma casa atrasado."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "8/8/8/5k2/P7/8/8/7K w - - 0 1",
+      "setas": [["a4", "e4", "amarelo"], ["e4", "e8", "amarelo"], ["e8", "a8", "amarelo"], ["a8", "a4", "amarelo"]],
+      "texto": "- O **quadrado** vai do peão até a casa de promoção.\n- Rei adversário **dentro** do quadrado (ou entrando na vez dele): alcança o peão.\n- Rei **fora**: o peão vira dama.\n- A cada avanço do peão, o quadrado **encolhe**.\n- Peão na casa inicial: conte como se estivesse **uma casa à frente**.\n\nA regra vale quando o peão corre sozinho. Se o seu rei puder ajudar, melhor ainda, e é aí que entra a oposição."
+    }
+  ]
+}

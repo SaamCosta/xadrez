@@ -1,0 +1,78 @@
+{
+  "id": "m6-colunas-abertas",
+  "titulo": "Colunas abertas",
+  "resumo": "Torre atrás de peão não joga. Dê às suas torres uma coluna livre e, se der, a sétima fileira.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Onde as torres trabalham",
+      "fen": "r4rk1/ppp1pppp/8/8/8/8/PPP1PPPP/R4RK1 w - - 0 1",
+      "setas": [["d1", "d8"]],
+      "texto": "A torre anda em linha reta. Atrás dos próprios peões ela não tem para onde ir. Ela precisa de uma **coluna aberta**.\n\n- **Coluna aberta**: não tem **nenhum** peão. No tabuleiro, é a coluna d.\n- **Coluna semiaberta**: só tem peão **do adversário**. A sua torre enxerga até ele e o pressiona.\n\nQuem coloca uma torre primeiro numa coluna aberta costuma ficar com ela. Por ali a torre entra no campo do adversário."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Ocupe a coluna",
+      "conceitual": true,
+      "fen": "r4rk1/ppp1pppp/8/8/8/8/PPP1PPPP/R4RK1 w - - 0 1",
+      "pergunta": "Coloque uma torre na coluna aberta.",
+      "respostas": ["Rad1", "Rfd1"],
+      "dica": "A coluna sem peões é a coluna d.",
+      "acerto": "A torre agora domina a coluna inteira e ameaça entrar no campo das pretas. Com qualquer uma das duas torres o lance é bom."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Semiaberta para quem?",
+      "fen": "r4rk1/pp3ppp/2p5/3p4/3P4/4P3/PP3PPP/R4RK1 w - - 0 1",
+      "pergunta": "Em qual coluna uma torre branca ficaria de frente para um peão preto, sem nenhum peão branco no caminho?",
+      "opcoes": [
+        {"texto": "Na coluna c", "certa": true, "retorno": "Isso. Não há peão branco na coluna c, só o peão preto de c6. É uma coluna semiaberta para as brancas: uma torre em c1 pressiona esse peão."},
+        {"texto": "Na coluna d", "retorno": "Na coluna d a torre branca daria de cara com o próprio peão, em d4. Procure a coluna onde não há peão branco."},
+        {"texto": "Na coluna e", "retorno": "Na coluna e há um peão branco, em e3. Essa coluna é semiaberta para as **pretas**. Para as brancas, é a coluna c."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Pressione o peão",
+      "conceitual": true,
+      "fen": "r4rk1/pp3ppp/2p5/3p4/3P4/4P3/PP3PPP/R4RK1 w - - 0 1",
+      "pergunta": "Coloque uma torre na coluna semiaberta, de frente para o peão de c6.",
+      "respostas": ["Rac1", "Rfc1"],
+      "dica": "A coluna c não tem peão branco.",
+      "acerto": "A torre pressiona o peão de c6, e as pretas terão de manter alguma peça presa na defesa dele."
+    },
+    {
+      "tipo": "texto",
+      "titulo": "A sétima fileira",
+      "fen": "6k1/pp1R1ppp/8/8/8/8/PP3PPP/6K1 b - - 0 1",
+      "setas": [["d7", "b7", "vermelho"], ["d7", "f7", "vermelho"]],
+      "texto": "Para que serve a coluna aberta? Para a torre **entrar**. E o melhor lugar para entrar é a **sétima fileira** (a segunda, para as pretas).\n\nÉ ali que os peões do adversário ainda estão na casa inicial. Uma torre na sétima:\n\n- ataca vários peões **de lado**, de onde eles não se defendem uns aos outros;\n- prende o rei adversário na última fileira.\n\nNo tabuleiro, a torre branca ataca b7 e f7 ao mesmo tempo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Entre na sétima",
+      "conceitual": true,
+      "fen": "r5k1/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1",
+      "pergunta": "A coluna d é sua. Entre com a torre na sétima fileira.",
+      "respostas": ["Rd7"],
+      "dica": "Avance a torre pela coluna d até a fileira dos peões pretos.",
+      "acerto": "A torre ataca o peão de c7, e a torre preta vai ter de ficar presa defendendo. Uma torre ativa contra uma torre passiva: essa é a vantagem que a coluna aberta dá."
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "Há uma única coluna aberta e cada lado tem duas torres. O que costuma ser um bom plano?",
+      "opcoes": [
+        {"texto": "Deixar as torres nos cantos, protegendo os peões", "retorno": "Nos cantos as torres não jogam. Leve as duas para a coluna aberta, uma atrás da outra."},
+        {"texto": "Colocar as duas torres na coluna aberta, uma atrás da outra", "certa": true, "retorno": "Isso se chama **dobrar as torres**. Juntas elas ganham a disputa pela coluna, e uma delas acaba entrando na sétima fileira."},
+        {"texto": "Avançar os peões da frente do rei", "retorno": "Isso enfraquece o seu rei e não usa as torres. Leve as duas para a coluna aberta, uma atrás da outra."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Resumo",
+      "fen": "r4rk1/ppp1pppp/8/8/8/8/PPP1PPPP/R4RK1 w - - 0 1",
+      "setas": [["d1", "d8"]],
+      "texto": "- **Coluna aberta**: sem peões. **Semiaberta**: só com peão do adversário.\n- Torres vão para as colunas **abertas e semiabertas**.\n- **Dobre** as torres para ganhar a coluna.\n- O prêmio é a **sétima fileira**: peões atacados de lado e rei preso.\n\nUma coluna se abre quando peões são trocados. Antes de trocar peões, pense: quem vai aproveitar a coluna que vai abrir?"
+    }
+  ]
+}

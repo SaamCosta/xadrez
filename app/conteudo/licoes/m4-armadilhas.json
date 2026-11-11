@@ -1,0 +1,114 @@
+{
+  "id": "m4-armadilhas",
+  "titulo": "Armadilhas comuns",
+  "resumo": "Presentes que não são presentes. Aprenda a desconfiar e a castigar quem cai.",
+  "passos": [
+    {
+      "tipo": "texto",
+      "titulo": "Por que ele deixou?",
+      "texto": "Uma **armadilha** é um lance que parece dar alguma coisa de graça (um peão, uma peça, até a dama), mas esconde um golpe.\n\nQuem segue os princípios das últimas lições raramente cai. Mesmo assim, vale um hábito para a vida toda:\n\n**Antes de capturar algo que parece de graça, pergunte: por que ele deixou?**\n\nNesta lição você vê quatro armadilhas famosas. Em duas, você dá o golpe. Em uma, você evita. Na última, você castiga quem tentou ser esperto."
+    },
+    {
+      "tipo": "demonstracao",
+      "titulo": "O mate de Légal",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "texto": "Uma armadilha de mais de 250 anos. As brancas deixam a dama para ser capturada.",
+      "lances": [
+        {"lance": "e4", "comentario": "Tudo normal até aqui."},
+        {"lance": "e5", "comentario": "As pretas respondem no centro."},
+        {"lance": "Nf3", "comentario": "O cavalo ataca e5."},
+        {"lance": "d6", "comentario": "As pretas defendem o peão com outro peão."},
+        {"lance": "Bc4", "comentario": "O bispo aponta para f7."},
+        {"lance": "Bg4", "comentario": "O bispo preto crava o cavalo contra a dama. É uma cravada **relativa**: o cavalo pode sair, se valer a pena.", "setas": [["g4", "f3", "vermelho"], ["f3", "d1", "amarelo"]]},
+        {"lance": "Nc3", "comentario": "Mais uma peça em jogo."},
+        {"lance": "g6", "comentario": "Um lance lento. As pretas só têm um bispo em jogo, e ele está sem defesa em g4."},
+        {"lance": "Nxe5", "comentario": "O cavalo sai da cravada e deixa a dama para ser capturada! Parece um erro enorme.", "destaques": [["d1", "amarelo"]]},
+        {"lance": "Bxd1", "comentario": "As pretas pegam a dama sem pensar duas vezes. Era melhor capturar o cavalo com o peão e perder só um peão."},
+        {"lance": "Bxf7+", "comentario": "Xeque! O rei só tem uma casa."},
+        {"lance": "Ke7", "comentario": "Forçado."},
+        {"lance": "Nd5#", "comentario": "Xeque-mate com três peças menores. A dama não fez falta."}
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Sua vez: o mate de Légal",
+      "fen": "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+      "pergunta": "Repita a armadilha. Qual é o primeiro lance?",
+      "respostas": ["Nxe5"],
+      "dica": "O cavalo cravado captura um peão e deixa a dama para trás.",
+      "continuacao": [
+        {
+          "adversario": "Bxd1",
+          "pergunta": "As pretas levaram a dama. Dê o xeque.",
+          "respostas": ["Bxf7+"],
+          "dica": "O bispo captura em f7."
+        },
+        {
+          "adversario": "Ke7",
+          "pergunta": "Agora o mate.",
+          "respostas": ["Nd5#"],
+          "dica": "O cavalo de c3 dá o último xeque.",
+          "acerto": "Isso funcionou porque o bispo de g4 estava sem defesa e o rei preto não tinha peças por perto. Se as pretas não pegassem a dama, você ficaria com um peão a mais."
+        }
+      ]
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "A imitação que sai cara",
+      "fen": "rnbqkb1r/pppp1ppp/5n2/4N3/8/8/PPPPQPPP/RNB1KB1R w KQkq - 2 5",
+      "texto": "As pretas resolveram copiar os lances das brancas: 1. e4 e5 2. Cf3 Cf6 3. Cxe5 Cxe4 4. De2 Cf6. Agora a dama branca e o rei preto estão na mesma coluna, com o cavalo branco no meio.",
+      "pergunta": "Castigue: ganhe a dama preta.",
+      "respostas": ["Nc6+"],
+      "dica": "É um xeque descoberto: o cavalo sai da frente da dama e ataca outra peça.",
+      "acerto": "O cavalo saiu da coluna, e a dama de e2 dá xeque no rei. As pretas têm de resolver o xeque, e o cavalo captura a dama em d8. Copiar os lances do adversário não é um plano!"
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "Não caia nesta",
+      "conceitual": true,
+      "fen": "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "setas": [["f3", "e5", "amarelo"]],
+      "texto": "As pretas acabaram de mover o cavalo pela segunda vez (de c6 para d4) e largaram o peão de e5. Estranho, não? **Por que ele deixou?**",
+      "pergunta": "O peão de e5 é uma isca. Jogue um lance bom e seguro.",
+      "respostas": ["Nxd4", "c3", "O-O"],
+      "erros_comuns": [
+        {"lance": "Nxe5", "retorno": "Era a armadilha! As pretas respondem com a dama em g5, atacando o cavalo e o peão de g2 ao mesmo tempo. Se o cavalo capturar em f7, a dama entra em g2 e o ataque termina em mate. Deixe o peão e escolha um lance seguro."}
+      ],
+      "dica": "O mais simples é trocar o cavalo que veio incomodar.",
+      "acerto": "Você não mordeu a isca. As pretas perderam tempo movendo o cavalo duas vezes, e você continua com um bom jogo."
+    },
+    {
+      "tipo": "exercicio",
+      "titulo": "O esperto que se deu mal",
+      "fen": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+      "setas": [["g5", "f6", "vermelho"], ["f6", "d8", "amarelo"]],
+      "texto": "Você joga com as pretas. As brancas acabaram de capturar um peão em d5 com o cavalo. Elas contam com a cravada: o cavalo de f6 não pode recapturar, porque atrás dele está a dama. Será?",
+      "pergunta": "Mostre que a conta das brancas está errada.",
+      "respostas": ["Nxd5"],
+      "dica": "A cravada é relativa. Capture o cavalo assim mesmo e veja o que as pretas ganham depois.",
+      "continuacao": [
+        {
+          "adversario": "Bxd8",
+          "pergunta": "As brancas levaram a dama. Agora dê um xeque de bispo.",
+          "respostas": ["Bb4+"],
+          "dica": "O bispo de f8 tem um xeque na diagonal.",
+          "acerto": "As brancas só podem bloquear o xeque com a dama. Você captura a dama com o bispo, o rei recaptura, e depois o seu rei captura o bispo de d8. No fim das contas, as pretas ficam com uma peça a mais."
+        }
+      ]
+    },
+    {
+      "tipo": "quiz",
+      "pergunta": "O adversário deixou uma peça sem defesa, aparentemente de graça. O que fazer primeiro?",
+      "opcoes": [
+        {"texto": "Capturar logo, antes que ele perceba", "retorno": "Pode ser um erro dele, mas pode ser uma isca. Gaste alguns segundos conferindo o que ele pode fazer depois da captura, principalmente os xeques."},
+        {"texto": "Conferir o que ele pode fazer depois da captura, principalmente os xeques", "certa": true, "retorno": "Isso. Se depois da captura ele não tiver nenhum xeque nem ameaça forte, o presente é de verdade: capture. Se tiver, pense de novo."},
+        {"texto": "Nunca capturar, porque sempre é armadilha", "retorno": "Muitas vezes é só um erro, e aí você deve capturar. O segredo é conferir antes o que ele pode fazer depois, principalmente os xeques."}
+      ]
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Fim do módulo",
+      "texto": "Você concluiu os **princípios de abertura**:\n\n1. brigue pelo **centro**;\n2. **desenvolva** cavalos e bispos;\n3. faça o **roque** cedo;\n4. **não perca tempo** com a mesma peça nem com a dama;\n5. desconfie dos **presentes**.\n\nCom isso você chega ao meio-jogo com uma posição saudável, sem decorar nada. Experimente numa partida contra o computador.\n\nNo próximo módulo vamos para o outro extremo da partida: os finais."
+    }
+  ]
+}
