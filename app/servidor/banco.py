@@ -162,8 +162,35 @@ CREATE INDEX idx_puzzles_tentativas_puzzle ON puzzles_tentativas (puzzle_id);
 CREATE INDEX idx_puzzles_progresso_revisao ON puzzles_progresso (proxima_revisao);
 """
 
+# Subfase 4.3: treino de aberturas. `aberturas_progresso` (da migração 1) guarda o resumo de cada abertura;
+# aqui entram a repetição espaçada por posição (`posicao` = a posição em que o jogador tem a vez, sem os
+# contadores de lances; `intervalo_dias` 1, 3, 7 ou 14; `proxima_revisao` vazia com intervalo 14 = dominada)
+# e o que o jogador já fez em cada linha (`linha` = os lances da linha em SAN).
+MIGRACAO_5 = """
+CREATE TABLE aberturas_posicoes (
+    abertura        TEXT NOT NULL,
+    posicao         TEXT NOT NULL,
+    acertos         INTEGER NOT NULL DEFAULT 0,
+    erros           INTEGER NOT NULL DEFAULT 0,
+    ultimo_em       TEXT,
+    proxima_revisao TEXT,
+    intervalo_dias  INTEGER,
+    PRIMARY KEY (abertura, posicao)
+);
+CREATE INDEX idx_aberturas_posicoes_revisao ON aberturas_posicoes (proxima_revisao);
+CREATE TABLE aberturas_linhas (
+    abertura        TEXT NOT NULL,
+    linha           TEXT NOT NULL,
+    vista_em        TEXT,
+    praticada_em    TEXT,
+    praticas        INTEGER NOT NULL DEFAULT 0,
+    sem_erro        INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (abertura, linha)
+);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

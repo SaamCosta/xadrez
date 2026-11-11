@@ -1,0 +1,156 @@
+{
+  "id": "gdr",
+  "titulo": "Gambito da Dama Recusado",
+  "cor": "pretas",
+  "lances": "1.d4 d5 2.c4 e6",
+  "resumo": "Contra 1.d4: um peão firme em d5 sustentado por ...e6, desenvolvimento simples e roque rápido.",
+  "plano": "Contra 1.d4 respondemos **1...d5** e, contra o gambito 2.c4, sustentamos o centro com **2...e6**.\n\n- O peão de **d5** é a base: ele fica defendido por peões (...e6 e, se preciso, ...c6).\n- Desenvolvemos **...Cf6, ...Be7 e roque**; o outro cavalo vai por **d7**, para não bloquear o peão c.\n- Contra a cravada **Bg5**, a resposta é **...Be7**.\n- O bispo de c8 é o \"problema\" da defesa: ele sai depois, por b7, ou quando o centro abrir.\n- Os lances que libertam a posição são **...c5** e a troca **...dxc4** na hora certa (depois que o bispo branco se mover).\n- Se as brancas não jogarem c4 (Londres), atacamos d4 com **...c5**.",
+  "linhas": [
+    {
+      "nome": "Linha principal (Bg5)",
+      "resumo": "...Be7, roque, ...Cbd7, ...c6 e a troca ...dxc4 seguida de ...Cd5.",
+      "lances": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3 dxc4 Bxc4 Nd5"
+    },
+    {
+      "nome": "Variante das Trocas (cxd5)",
+      "resumo": "Retome com o peão e monte ...c6, ...Cbd7 e ...Te8.",
+      "lances": "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6 Qc2 Nbd7 Nf3 Re8"
+    },
+    {
+      "nome": "Bispo em f4",
+      "resumo": "Sem cravada, batemos no centro com ...c5.",
+      "lances": "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 dxc5 Bxc5"
+    },
+    {
+      "nome": "Cf3 antes de Bg5",
+      "resumo": "Outra ordem de lances para a linha principal.",
+      "lances": "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bg5 O-O"
+    },
+    {
+      "nome": "Catalã (g3)",
+      "resumo": "O triângulo c6-d5-e6 fecha a diagonal do bispo de g2.",
+      "lances": "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6 Qc2 Nbd7 Nbd2 b6"
+    },
+    {
+      "nome": "Esquema calmo com e3",
+      "resumo": "Sem cravada em g5, jogamos ...c5 logo.",
+      "lances": "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6 a3 a6 dxc5 Bxc5"
+    },
+    {
+      "nome": "Contra o Sistema Londres",
+      "resumo": "...c5, ...Cc6, ...e6 e ...Bd6 desafiando o bispo de f4.",
+      "lances": "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3 O-O"
+    },
+    {
+      "nome": "2.Cf3 e depois c4",
+      "resumo": "A mesma receita: ...Cf6 e ...e6.",
+      "lances": "d4 d5 Nf3 Nf6 c4 e6"
+    }
+  ],
+  "duvidosos": [],
+  "em_vez_de": {
+    "d4": [
+      {"lance": "Nf6", "retorno": "Cf6 é bom e leva às defesas índias, mas é outro repertório. Aqui ocupamos o centro com 1...d5."}
+    ],
+    "d4 d5 c4": [
+      {"lance": "dxc4", "retorno": "Capturar é o Gambito da Dama Aceito: jogável, mas entrega o centro. No repertório sustentamos d5 com ...e6."},
+      {"lance": "c6", "retorno": "c6 é a Defesa Eslava: também sólida, mas o repertório é ...e6, que já abre o bispo de f8."},
+      {"lance": "Nf6", "retorno": "Assim, depois de cxd5 você teria de retomar com uma peça, e as brancas ganhariam o centro com e4. Sustente d5 com um peão: ...e6."}
+    ],
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5": [
+      {"lance": "Nxd5", "retorno": "Com o cavalo, as brancas jogam e4 ganhando tempo e ficam com o centro todo. Retome com o peão."}
+    ],
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5": [
+      {"lance": "h6", "retorno": "...h6 não é ruim, mas no repertório desfazemos a cravada primeiro, com ...Be7."}
+    ],
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3": [
+      {"lance": "Bxg3", "retorno": "Trocar aqui abre a coluna h para a torre branca depois de hxg3. Roque primeiro; deixe a troca para as brancas."}
+    ]
+  },
+  "ideias": {
+    "d4": "As brancas ocupam o centro com o peão da dama.",
+    "d4 d5": "Ocupamos o centro também e impedimos e4.",
+    "d4 d5 c4": "O Gambito da Dama: as brancas oferecem um peão lateral para tirar o nosso peão do centro.",
+    "d4 d5 c4 e6": "O Gambito da Dama Recusado: sustentamos d5 com um peão. Se as brancas trocarem, retomamos com o peão e continuamos no centro. O preço: o bispo de c8 fica preso por um tempo.",
+
+    "d4 d5 c4 e6 Nc3": "Mais pressão sobre d5.",
+    "d4 d5 c4 e6 Nc3 Nf6": "Defende d5 mais uma vez e desenvolve.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5": "Crava o cavalo que defende d5.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7": "Desfaz a cravada do jeito mais simples e prepara o roque.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3": "As brancas abrem o bispo de f1.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O": "Rei seguro primeiro.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3": "As brancas completam o desenvolvimento dos cavalos.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7": "O cavalo vai por d7 para não bloquear o peão c, que ainda quer avançar. Ele também reforça o cavalo de f6.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1": "A torre se antecipa na coluna c.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6": "Reforça d5 e tira o peão c da mira da torre.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3": "O bispo sai, apontando para h7.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3 dxc4": "Só agora! Esperamos o bispo se mover: ele vai gastar dois lances para chegar a c4.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3 dxc4 Bxc4": "O bispo retoma o peão.",
+    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3 dxc4 Bxc4 Nd5": "A manobra libertadora de Capablanca: o cavalo vai ao centro e o nosso bispo de e7 passa a atacar o de g5. As trocas aliviam a posição apertada.",
+
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5": "A Variante das Trocas: as brancas definem o centro.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5": "Com o peão: mantemos um peão em d5 e, de quebra, o bispo de c8 ganha a diagonal livre.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5": "A cravada de sempre.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7": "A resposta de sempre: desfaz a cravada.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3": "As brancas abrem o bispo de f1.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O": "Roque: o rei fica seguro antes de qualquer briga.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3": "O bispo aponta para h7.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6": "Deixa d5 bem protegido e libera a dama e o cavalo dessa tarefa.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6 Qc2": "Dama e bispo alinhados contra h7: fique sempre de olho nesse ponto.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6 Qc2 Nbd7": "O cavalo sai e reforça o de f6, o defensor de h7.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6 Qc2 Nbd7 Nf3": "As brancas terminam o desenvolvimento.",
+    "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 c6 Qc2 Nbd7 Nf3 Re8": "A torre toma a coluna semiaberta e libera f8 para o cavalo de d7: de lá ele defende h7 de vez.",
+
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3": "As brancas desenvolvem o cavalo antes de decidir onde põem o bispo.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7": "Desenvolve e prepara o roque: o bispo em e7 já deixa a cravada Bg5 sem efeito.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4": "O bispo fica fora da cadeia de peões, sem cravar ninguém.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O": "Roque antes de abrir o jogo.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3": "As brancas abrem o bispo de f1.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5": "Com o bispo branco em f4 (e não em g5), é hora de bater no centro com ...c5.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 dxc5": "As brancas capturam.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 dxc5 Bxc5": "Retomamos com o bispo, que fica ativo. Posição aberta e peças livres.",
+
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bg5": "O bispo vai para g5 um lance mais tarde.",
+    "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bg5 O-O": "Roque, e a partida volta para a linha principal por outra ordem de lances.",
+
+    "d4 d5 c4 e6 Nf3": "As brancas guardam o cavalo de b1 para depois.",
+    "d4 d5 c4 e6 Nf3 Nf6": "Desenvolve e defende d5.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3": "A Catalã: o bispo vai para g2 pressionar d5 pela grande diagonal.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7": "Desenvolvimento normal: bispo em e7 e roque.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2": "O bispo ocupa a grande diagonal.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O": "Roque: o rei fica seguro atrás dos peões de f7, g7 e h7.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O": "As brancas rocam também.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6": "Montamos o triângulo c6-d5-e6: a diagonal do bispo de g2 bate num muro.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6 Qc2": "A dama defende c4 e apoia o avanço e4.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6 Qc2 Nbd7": "O cavalo sai por d7, sem atrapalhar os peões.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6 Qc2 Nbd7 Nbd2": "As brancas preparam e4.",
+    "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O c6 Qc2 Nbd7 Nbd2 b6": "O bispo de c8 vai sair por b7 (ou a6). Depois, ...c5 completa o plano.",
+
+    "d4 d5 c4 e6 Nf3 Nf6 e3": "Um esquema modesto: as brancas prendem o próprio bispo de c1.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5": "Sem cravada em g5 para nos preocupar, brigamos pelo centro já.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3": "As brancas desenvolvem.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6": "Simetria total: desenvolver é o que importa.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6 a3": "Um lance de espera, que prepara dxc5 seguido de b4.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6 a3 a6": "Copiamos a ideia: um lance útil enquanto esperamos o bispo branco se mexer.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6 a3 a6 dxc5": "As brancas capturam primeiro.",
+    "d4 d5 c4 e6 Nf3 Nf6 e3 c5 Nc3 Nc6 a3 a6 dxc5 Bxc5": "O bispo retoma num lance só, sem perder tempo. Desenvolvimento livre e posição igual.",
+
+    "d4 d5 Bf4": "As brancas não jogam c4: é o Sistema Londres.",
+    "d4 d5 Bf4 Nf6": "Desenvolvimento natural.",
+    "d4 d5 Bf4 Nf6 e3": "As brancas montam a pirâmide de peões.",
+    "d4 d5 Bf4 Nf6 e3 c5": "Atacamos d4 e abrimos a diagonal da dama até b6, de onde ela pode atacar b2.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3": "As brancas sustentam d4.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6": "Mais pressão sobre d4.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2": "O cavalo vai por d2.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6": "Abre o bispo de f8.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3": "O outro cavalo sai.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6": "Desafiamos o bispo de f4, a melhor peça das brancas no Londres.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3": "O bispo recua sem trocar.",
+    "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3 O-O": "Rocamos e deixamos o bispo lá: quem capturar em g3 ou d6 ajuda o outro lado.",
+
+    "d4 d5 Nf3": "Um lance flexível: as brancas ainda podem jogar c4.",
+    "d4 d5 Nf3 Nf6": "Desenvolve e controla e4.",
+    "d4 d5 Nf3 Nf6 c4": "O Gambito da Dama, um lance mais tarde.",
+    "d4 d5 Nf3 Nf6 c4 e6": "A mesma receita: sustentamos d5 com ...e6 e caímos no Gambito da Dama Recusado."
+  }
+}

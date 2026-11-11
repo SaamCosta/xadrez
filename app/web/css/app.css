@@ -663,3 +663,29 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .fim-estrelas { font-size: 2.6rem; line-height: 1; color: #d4a017; letter-spacing: 4px; }
 .acoes-fim-licao { flex-direction: column; margin-top: 6px; }
 .acoes-fim-licao .botao { text-align: center; }
+
+/* Aberturas (4.3): abas do Aprender, a lista do repertório e a tela de treino */
+.abas { display: flex; gap: 4px; border-bottom: 2px solid var(--borda); }
+.aba { padding: 8px 18px; margin-bottom: -2px; border-bottom: 3px solid transparent; color: var(--texto-suave); font-weight: 600; text-decoration: none; }
+.aba:hover { color: var(--destaque); }
+.aba-ativa { color: var(--destaque); border-bottom-color: var(--destaque); }
+.aberturas-revisao { margin: 0; }
+.aberturas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.abertura-item { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.abertura-corpo { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.abertura-titulo { font-weight: 600; font-size: 1.05rem; }
+.abertura-titulo .selo { position: static; margin-left: 6px; vertical-align: middle; }
+.abertura-lances { color: var(--destaque-escuro); font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.abertura-resumo { color: var(--texto-suave); font-size: 0.9rem; }
+.abertura-andamento { font-size: 0.85rem; color: var(--texto-suave); }
+.abertura-botoes { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.abertura-botoes .botao { text-align: center; min-width: 110px; }
+.linhas-escolha { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.linha-rotulo { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--texto-suave); }
+.linha-rotulo select { padding: 6px 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--superficie); font: inherit; font-size: 0.95rem; color: var(--texto); }
+.linha-resumo { margin: 0; color: var(--texto-suave); font-size: 0.85rem; }
+.tela-abertura .retorno small { display: block; color: var(--texto-suave); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.tela-abertura .retorno .comentario-ok, .tela-abertura .retorno .comentario-alerta, .tela-abertura .retorno .comentario-motivo { padding: 6px 8px; }
+.lances-abertura { max-height: 18vh; min-height: 64px; flex: none; }
+.tela-abertura .acoes-licao .botao { flex: 1 1 45%; }
+.tela-abertura .status:empty { display: none; }

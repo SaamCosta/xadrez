@@ -1,0 +1,136 @@
+{
+  "id": "italiana",
+  "titulo": "Abertura Italiana",
+  "cor": "brancas",
+  "lances": "1.e4 e5 2.Cf3 Cc6 3.Bc4",
+  "resumo": "Desenvolvimento rápido e natural: peão no centro, cavalo, bispo mirando f7 e roque.",
+  "plano": "A Italiana é a abertura dos princípios: **centro, desenvolvimento e roque**, nessa ordem.\n\n- O bispo em c4 mira **f7**, o ponto mais fraco das pretas no começo (só o rei o defende).\n- Jogamos **c3 e d3** e rocamos logo: uma posição firme, sem armadilhas contra nós.\n- Depois do roque, a torre vai para **e1** e o cavalo de b1 dá a volta por d2 e f1 até g3.\n- Se as pretas perderem tempo (...h6, ...Be7, ...Cd4), abrimos o centro com **d4**.",
+  "linhas": [
+    {
+      "nome": "Giuoco Piano: linha principal",
+      "resumo": "As pretas espelham com ...Bc5. Montamos c3, d3, roque e Te1.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3"
+    },
+    {
+      "nome": "Giuoco Piano com 4...d6",
+      "resumo": "As pretas não atacam e4: tomamos o centro com d4.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb6 Nc3 Nf6 Be3"
+    },
+    {
+      "nome": "Dois Cavalos com ...Be7",
+      "resumo": "Contra 3...Cf6 ficamos no esquema calmo com d3.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1 d6 a4"
+    },
+    {
+      "nome": "Dois Cavalos com ...Bc5",
+      "resumo": "Outra ordem de lances para chegar ao Giuoco Piano.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O d6 Re1 Ba7 Bb3"
+    },
+    {
+      "nome": "Contra 3...h6",
+      "resumo": "Lance que não desenvolve: abrimos o centro.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4 Nf6 Nc3"
+    },
+    {
+      "nome": "Defesa Húngara (3...Be7)",
+      "resumo": "Contra o bispo passivo, espaço no centro com d4.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 Nf6 Nc3 O-O O-O"
+    },
+    {
+      "nome": "A isca de 3...Cd4",
+      "resumo": "Não capture e5: troque o cavalo e desenvolva.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3"
+    }
+  ],
+  "duvidosos": [
+    "e4 e5 Nf3 Nc6 Bc4 Nd4"
+  ],
+  "em_vez_de": {
+    "e4 e5 Nf3 Nc6": [
+      {"lance": "Bb5", "retorno": "Bb5 é a Ruy López (Espanhola): ótima abertura, mas outra. Na Italiana o bispo vai para c4, mirando f7."},
+      {"lance": "d4", "retorno": "d4 é a Abertura Escocesa: boa, mas não é a do repertório. Primeiro o bispo: Bc4."}
+    ],
+    "e4 e5 Nf3 Nc6 Bc4 Bc5": [
+      {"lance": "d3", "retorno": "d3 também se joga, mas no repertório vem primeiro c3, que já controla a casa d4."},
+      {"lance": "O-O", "retorno": "O roque é bom, mas no repertório vem primeiro c3, que controla d4 e prepara o centro."}
+    ],
+    "e4 e5 Nf3 Nc6 Bc4 Nf6": [
+      {"lance": "Ng5", "retorno": "Cg5 ataca f7 e é jogável, mas move a mesma peça duas vezes e leva a linhas cheias de teoria. No repertório ficamos com o calmo d3."}
+    ],
+    "e4 e5 Nf3 Nc6 Bc4 Nd4": [
+      {"lance": "Nxe5", "retorno": "É exatamente o que as pretas querem: depois de ...Dg5 a dama ataca o cavalo e o peão de g2 ao mesmo tempo, e a posição vira uma confusão perigosa. Trocar o cavalo é simples e bom."}
+    ]
+  },
+  "ideias": {
+    "e4": "Ocupa o centro e abre caminho para o bispo de f1 e para a dama.",
+    "e4 e5": "As pretas fazem o mesmo: um peão no centro e linhas abertas para o bispo e a dama.",
+    "e4 e5 Nf3": "Desenvolve o cavalo atacando o peão de e5. As pretas já precisam responder a uma ameaça.",
+    "e4 e5 Nf3 Nc6": "Defende o peão de e5 desenvolvendo uma peça: a resposta mais natural.",
+    "e4 e5 Nf3 Nc6 Bc4": "A Italiana. O bispo vai para a sua melhor diagonal, mirando f7 (o ponto mais fraco das pretas: só o rei o defende), e libera o roque.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Bc5": "O Giuoco Piano (\"jogo calmo\"). As pretas copiam a ideia: o bispo mira f2 e controla d4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3": "Controla d4 (o cavalo e o bispo pretos não pisam lá) e prepara o avanço d4 para mais tarde.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6": "Desenvolve atacando o peão de e4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3": "Defende e4 com calma. É o \"Giuoco Pianíssimo\": primeiro terminamos o desenvolvimento, depois brigamos pelo centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6": "Apoia e5 e abre a diagonal do bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O": "Rei em segurança e torre a caminho do centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O": "As pretas também rocam. A posição é simétrica e calma.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1": "A torre apoia o peão de e4 e libera a casa f1: o cavalo de b1 pode dar a volta por d2 e f1 até g3.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6": "Abre a casa a7 para o bispo se esconder de um futuro d4 ou b4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3": "Recua por conta própria: em b3 o bispo não é incomodado por ...b5 nem por ...d5 e continua na diagonal de f7.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7": "O bispo preto também recua para um lugar seguro, sem sair da diagonal.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3": "Tira a casa g4 do bispo e do cavalo pretos (nada de cravar o nosso cavalo de f3). Agora o cavalo de b1 entra no jogo com calma.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6": "Natural, mas lento: as pretas não atacam e4, e nós aproveitamos para tomar o centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4": "Agora sim! Dois peões no centro, e o bispo de c5 está atacado: as pretas perdem um tempo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4": "As pretas trocam no centro para salvar o bispo sem perder o peão de e5.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4": "Retoma com o peão: o centro e4-d4 fica completo e o bispo é atacado de novo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb6": "O bispo recua e fica de olho no peão de d4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb6 Nc3": "Desenvolve e defende e4. Com o centro firme, cada peça nova entra com conforto.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb6 Nc3 Nf6": "As pretas correm atrás do desenvolvimento.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb6 Nc3 Nf6 Be3": "Reforça d4, o ponto que o bispo de b6 e o cavalo de c6 pressionam. Em seguida vem o roque.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Nf6": "A Defesa dos Dois Cavalos: as pretas atacam e4 antes de desenvolver o bispo.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3": "Defende e4 e mantém o nosso esquema calmo: o mesmo plano, não importa o que as pretas façam.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7": "Desenvolvimento modesto: o bispo protege o rei e prepara o roque.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O": "Rei em segurança antes de qualquer outra coisa.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O": "As pretas rocam também.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1": "A torre apoia e4 e libera f1 para o cavalo de b1, que vem por d2.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1 d6": "Apoia e5 e abre o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1 d6 a4": "Ganha espaço na ala da dama e abre a casa a2: se as pretas atacarem o bispo com ...Ca5, ele tem para onde recuar sem sair da diagonal.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5": "Com o bispo em c5, as pretas voltam para o Giuoco Piano por outro caminho.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3": "O lance de sempre: controla d4 e prepara o centro. A posição é a mesma da linha principal.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6": "As pretas preparam ...Ba7 cedo, antes mesmo do roque.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O": "Roque: não há motivo para mudar o plano.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O d6": "Apoia e5 e libera o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O d6 Re1": "Torre em e1, como na linha principal: apoia e4 e abre f1 para o cavalo.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O d6 Re1 Ba7": "O bispo se esconde em a7, a salvo de d4 e b4.",
+    "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 a6 O-O d6 Re1 Ba7 Bb3": "O nosso bispo também recua para um lugar seguro, ainda mirando f7. Agora vêm h3 e o cavalo por d2.",
+
+    "e4 e5 Nf3 Nc6 Bc4 h6": "Um lance de medo (evita Cg5), mas que não desenvolve nada. Tempo perdido na abertura se castiga abrindo o centro.",
+    "e4 e5 Nf3 Nc6 Bc4 h6 d4": "Abrimos o centro enquanto as pretas estão atrasadas no desenvolvimento.",
+    "e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4": "As pretas capturam o peão.",
+    "e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4": "Retoma com o cavalo, que fica centralizado. Nossas peças entram no jogo com rapidez.",
+    "e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4 Nf6": "Enfim um lance de desenvolvimento, atacando e4.",
+    "e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4 Nf6 Nc3": "Defende e4 desenvolvendo. Temos mais peças em jogo e mais espaço: é só rocar e seguir.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Be7": "A Defesa Húngara: sólida, mas passiva. Em e7 o bispo não incomoda ninguém.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4": "Contra um lance passivo, tomamos espaço no centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4": "As pretas trocam para não ficar apertadas.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4": "O cavalo retoma e domina o centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 Nf6": "Desenvolve atacando e4.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 Nf6 Nc3": "Defende e4 e completa o desenvolvimento dos cavalos.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 Nf6 Nc3 O-O": "As pretas põem o rei em segurança.",
+    "e4 e5 Nf3 Nc6 Bc4 Be7 d4 exd4 Nxd4 Nf6 Nc3 O-O O-O": "Roque feito. Temos mais espaço e peças mais ativas, sem correr nenhum risco.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Nd4": "Uma isca famosa: as pretas oferecem o peão de e5 e movem a mesma peça duas vezes. Não morda!",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4": "A resposta simples: troque o cavalo que veio visitar.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4": "As pretas retomam. O peão de d4 está avançado, longe dos amigos.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O": "As pretas gastaram três lances para ficar com um peão em d4; nós já rocamos.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6": "Desenvolve atacando e4.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1": "Defende e4 e põe a torre de frente para o rei preto, que ainda está no centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6": "As pretas fecham a coluna e abrem o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 exd4 O-O Nf6 Re1 d6 c3": "Ataca o peão avançado de d4 e abre linhas enquanto o rei preto continua no centro."
+  }
+}

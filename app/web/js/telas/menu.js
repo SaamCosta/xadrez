@@ -6,7 +6,7 @@ const CARTOES = [
   { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: '/nova-partida' },
   { titulo: 'Minhas partidas', icone: '♜', texto: 'Todas as suas partidas salvas, para rever ou continuar.', rota: '/partidas' },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
-  { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo, dos fundamentos aos xeque-mates.', rota: '/aprender' },
+  { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas.', rota: '/aprender' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução e o que estudar hoje.', rota: null },
   { titulo: 'Configurações', icone: '⚙', texto: 'Preferências e a IA opcional.', rota: null },
 ];

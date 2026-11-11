@@ -7,6 +7,7 @@ from app.servidor import banco
 TABELAS = {
     "partidas", "analises_lances", "ratings", "historico_ratings", "puzzles_progresso",
     "licoes_progresso", "aberturas_progresso", "finais_progresso", "analises_partidas",
+    "puzzles_tentativas", "aberturas_posicoes", "aberturas_linhas",
 }
 ULTIMA = len(banco.MIGRACOES)
 
@@ -108,8 +109,25 @@ def test_migracao_4_mantem_progresso_antigo_dos_puzzles(tmp_path):
     conexao.execute("INSERT INTO ratings (tipo, valor, rd, volatilidade, atualizado_em)"
                     " VALUES ('puzzles', 900, 120, 0.06, '2026-11-08')")
     conexao.commit()
-    assert banco.migrar(conexao) == 4
+    assert banco.migrar(conexao) == ULTIMA
     assert tuple(conexao.execute("SELECT tentativas, acertos FROM puzzles_progresso").fetchone()) == (2, 1)
     assert conexao.execute("SELECT valor FROM ratings").fetchone()[0] == 900
     assert conexao.execute("SELECT COUNT(*) FROM puzzles_tentativas").fetchone()[0] == 0
+    conexao.close()
+
+
+def test_migracao_5_mantem_o_progresso_antigo(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}{banco.MIGRACAO_2}{banco.MIGRACAO_3}{banco.MIGRACAO_4}"
+                          "PRAGMA user_version = 4;COMMIT;")
+    conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas) VALUES ('m1-x', 'concluida', 3)")
+    conexao.execute("INSERT INTO aberturas_progresso (id, status, acertos) VALUES ('italiana', 'iniciada', 7)")
+    conexao.commit()
+    assert banco.migrar(conexao) == 5
+    assert tuple(conexao.execute("SELECT status, estrelas FROM licoes_progresso").fetchone()) == ("concluida", 3)
+    assert conexao.execute("SELECT acertos FROM aberturas_progresso").fetchone()[0] == 7
+    colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(aberturas_posicoes)")}
+    assert {"abertura", "posicao", "proxima_revisao", "intervalo_dias"} <= colunas
+    assert conexao.execute("SELECT COUNT(*) FROM aberturas_linhas").fetchone()[0] == 0
     conexao.close()

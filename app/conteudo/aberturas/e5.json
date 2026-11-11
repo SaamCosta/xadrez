@@ -1,0 +1,180 @@
+{
+  "id": "e5",
+  "titulo": "1...e5 contra 1.e4",
+  "cor": "pretas",
+  "lances": "1.e4 e5",
+  "resumo": "A resposta clássica: peão no centro, ...Cc6, ...Bc5 ou ...Cf6 e roque. Uma receita para cada abertura das brancas.",
+  "plano": "Contra 1.e4 respondemos **1...e5** e seguimos os mesmos princípios das brancas.\n\n- Contra 2.Cf3, defendemos o peão com **...Cc6**.\n- Contra a **Italiana** (Bc4), espelhamos com **...Bc5** e depois ...Cf6, ...d6 e roque.\n- Contra a **Ruy López** (Bb5), **...a6**, ...Cf6, ...Be7 e roque.\n- Contra a **Escocesa** (d4), capturamos e desenvolvemos com ...Cf6 e ...Bb4.\n- O lance libertador é **...d5**: quando ele entra sem perder nada, as pretas igualaram.\n- Dama branca cedo (Dh5)? Defenda e5 e f7 e ganhe tempos em cima dela.",
+  "linhas": [
+    {
+      "nome": "Italiana calma (c3 e d3)",
+      "resumo": "Espelhamos: ...Bc5, ...Cf6, ...d6, roque, ...a6 e ...Ba7.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7"
+    },
+    {
+      "nome": "Italiana com centro (c3 e d4)",
+      "resumo": "O xeque em b4 e o golpe ...d5 desmontam o centro branco.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5 Nxd5"
+    },
+    {
+      "nome": "Italiana com Cc3 e Bg5",
+      "resumo": "Contra a cravada, ...h6 na hora.",
+      "lances": "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6 Bxf6 Qxf6 Nd5 Qd8"
+    },
+    {
+      "nome": "Ruy López (Espanhola)",
+      "resumo": "...a6, ...Cf6, ...Be7, ...b5, ...d6 e roque.",
+      "lances": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O"
+    },
+    {
+      "nome": "Ruy López das trocas com 5.Cxe5",
+      "resumo": "O peão de e5 volta com ...Dd4.",
+      "lances": "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+ Qe2 Qxe2+"
+    },
+    {
+      "nome": "Escocesa",
+      "resumo": "Capturamos em d4, cravamos com ...Bb4 e jogamos ...d5.",
+      "lances": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3 d5 exd5 cxd5"
+    },
+    {
+      "nome": "Quatro Cavalos",
+      "resumo": "Simetria: copiamos o desenvolvimento das brancas.",
+      "lances": "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6"
+    },
+    {
+      "nome": "Abertura do Bispo (2.Bc4)",
+      "resumo": "...Cf6 e caímos numa Italiana calma.",
+      "lances": "e4 e5 Bc4 Nf6 d3 Nc6 Nf3 Bc5"
+    },
+    {
+      "nome": "Tentativa de mate pastor (2.Dh5)",
+      "resumo": "...Cc6, ...g6 e ...Cf6: a dama branca só perde tempo.",
+      "lances": "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6"
+    }
+  ],
+  "duvidosos": [
+    "e4 e5 Qh5"
+  ],
+  "em_vez_de": {
+    "e4": [
+      {"lance": "c5", "retorno": "c5 é a Defesa Siciliana: forte, mas cheia de teoria. No repertório respondemos 1.e4 com 1...e5."},
+      {"lance": "e6", "retorno": "e6 é a Defesa Francesa: sólida, mas é outro repertório. Aqui a resposta é 1...e5."}
+    ],
+    "e4 e5 Nf3": [
+      {"lance": "Nf6", "retorno": "Cf6 é a Defesa Petrov: boa, mas no repertório defendemos o peão de e5 com ...Cc6."},
+      {"lance": "d6", "retorno": "d6 (Defesa Philidor) defende o peão, mas prende o bispo de f8. Com ...Cc6 defendemos desenvolvendo uma peça."}
+    ],
+    "e4 e5 Nf3 Nc6 Bc4": [
+      {"lance": "Nf6", "retorno": "Cf6 (Dois Cavalos) é bom, mas permite Cg5 com complicações. No repertório espelhamos com ...Bc5."}
+    ],
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6": [
+      {"lance": "bxc6", "retorno": "Com o peão b a dama continua fechada e o recurso ...Dd4 não existe. Capture com o peão d."}
+    ],
+    "e4 e5 Qh5": [
+      {"lance": "g6", "retorno": "Cuidado: ...g6 agora perde a torre! Dxe5+ dá xeque e ataca h8. Primeiro defenda e5 com ...Cc6."},
+      {"lance": "Nf6", "retorno": "Cf6 ataca a dama, mas entrega o peão de e5 com xeque. Primeiro defenda e5 com ...Cc6."}
+    ],
+    "e4 e5 Qh5 Nc6 Bc4": [
+      {"lance": "Nf6", "retorno": "Cf6 ataca a dama, mas não defende f7: Dxf7 é xeque-mate, o mate pastor! Bloqueie a diagonal com ...g6."}
+    ]
+  },
+  "ideias": {
+    "e4": "As brancas ocupam o centro e abrem o bispo e a dama.",
+    "e4 e5": "Nossa resposta: o mesmo peão no centro. Jogo aberto, com desenvolvimento rápido e ideias claras.",
+    "e4 e5 Nf3": "O lance mais comum: o cavalo ataca o peão de e5.",
+    "e4 e5 Nf3 Nc6": "Defende e5 desenvolvendo uma peça. É a nossa resposta fixa contra 2.Cf3.",
+
+    "e4 e5 Nf3 Nc6 Bc4": "A Italiana: o bispo mira f7.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5": "Espelhamos: o bispo vai para a diagonal ativa, mira f2 e controla d4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3": "As brancas preparam d4, para ganhar o centro atacando o nosso bispo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6": "O lance exato: atacamos e4 já, para as brancas não jogarem d4 de graça.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3": "As brancas defendem e4 e seguem devagar (o Giuoco Pianíssimo).",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6": "Apoia e5 e libera o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O": "As brancas rocam.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O": "Roque: rei seguro antes de qualquer briga no centro.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1": "A torre apoia e4 e prepara d4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6": "Cria a casa a7 para o bispo: assim ele não é pego por d4 ou b4 com ganho de tempo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3": "O bispo branco recua para um lugar seguro.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7": "O nosso bispo recua por conta própria e continua apontado para f2. Posição equilibrada e sem fraquezas.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4": "As brancas rompem no centro e atacam o bispo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4": "Capturamos: recuar o bispo deixaria o peão de e5 cair.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4": "As brancas montam o centro ideal e atacam o bispo de novo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+": "Xeque! O bispo sai do ataque ganhando um tempo, em vez de simplesmente recuar.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2": "As brancas bloqueiam o xeque com o bispo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+": "Trocamos os bispos: uma peça a menos para sustentar o centro branco.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2": "O cavalo retoma e defende e4.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5": "O golpe que resolve a abertura: atacamos o bispo de c4 e o peão de e4 ao mesmo tempo e quebramos o centro branco.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5": "As brancas trocam os peões.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5 Nxd5": "O cavalo retoma e fica firme em d5, bem na frente do peão isolado de d4. Posição igual e fácil de jogar.",
+
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3": "As brancas jogam sem c3: desenvolvimento simples.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6": "Desenvolve o cavalo e prepara o roque.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3": "As brancas desenvolvem o outro cavalo. A posição é simétrica.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6": "Apoia e5 e abre o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5": "A cravada: o cavalo de f6 não pode sair sem expor a dama. A ideia é Cd5, atacando o cavalo cravado.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6": "Perguntamos ao bispo na hora: troca ou recua? Não espere o cavalo chegar a d5.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6 Bxf6": "As brancas trocam o bispo pelo cavalo.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6 Bxf6 Qxf6": "Retomamos com a dama: com o peão g, a casa do nosso rei ficaria estragada.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6 Bxf6 Qxf6 Nd5": "O cavalo salta atacando a dama e ameaçando Cxc7+, o garfo no rei e na torre.",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5 h6 Bxf6 Qxf6 Nd5 Qd8": "A dama volta para casa e defende c7. Ficamos com o par de bispos e sem nenhuma fraqueza.",
+
+    "e4 e5 Nf3 Nc6 Bb5": "A Ruy López (Espanhola): o bispo pressiona o cavalo que defende e5.",
+    "e4 e5 Nf3 Nc6 Bb5 a6": "Perguntamos ao bispo o que ele quer. O peão de e5 ainda não cai: se as brancas trocarem em c6 e capturarem e5, temos ...Dd4.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4": "O bispo recua e mantém a pressão.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6": "Desenvolve atacando e4.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O": "As brancas rocam e deixam e4 no ar. Capturá-lo é possível, mas abre a coluna e contra o nosso rei: preferimos desenvolver.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7": "Bispo modesto, mas fecha a coluna e e prepara o roque.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1": "Agora e4 está defendido, e a ameaça de trocar em c6 e capturar e5 passa a ser real.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5": "Expulsamos o bispo: acabou a pressão sobre o cavalo de c6, e o peão de e5 está seguro.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3": "O bispo vai para a diagonal de f7.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6": "Apoia e5 e abre o bispo de c8.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3": "Prepara d4 e abre a casa c2 para o bispo fugir de ...Ca5.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O": "Roque feito. Desenvolvimento completo e posição sólida: é a clássica Espanhola Fechada.",
+
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6": "A Variante das Trocas: as brancas entregam o bispo para dobrar os nossos peões.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6": "Com o peão d: abre a dama e o bispo de c8. Em troca dos peões dobrados, ficamos com o par de bispos.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5": "As brancas pegam o peão que parecia solto.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4": "O garfo da dama: ataca o cavalo de e5 e o peão de e4 ao mesmo tempo. O peão volta.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3": "O cavalo foge atacando a dama.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+": "Recuperamos o peão, e com xeque.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+ Qe2": "As brancas bloqueiam com a dama e oferecem a troca.",
+    "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+ Qe2 Qxe2+": "Trocamos as damas: o rei branco perde o roque e nós ficamos com o par de bispos num final agradável.",
+
+    "e4 e5 Nf3 Nc6 d4": "A Escocesa: as brancas abrem o centro imediatamente.",
+    "e4 e5 Nf3 Nc6 d4 exd4": "Capturamos: não há um jeito bom de manter o peão em e5.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4": "O cavalo retoma e fica centralizado.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6": "Desenvolve atacando e4. Não troque os cavalos em d4: isso só traria a dama branca para o centro.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3": "As brancas defendem e4.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4": "Crava o cavalo que defende e4: agora o peão de e4 está ameaçado de verdade.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6": "As brancas trocam os cavalos para poder defender e4 com o bispo.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6": "Com o peão b, em direção ao centro: ele vai apoiar o avanço ...d5.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3": "O bispo defende e4.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3 d5": "O lance libertador: brigamos pelo centro de igual para igual.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3 d5 exd5": "As brancas trocam no centro.",
+    "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3 d5 exd5 cxd5": "Retomamos com o peão: os peões dobrados somem e ganhamos um peão central. Depois é só rocar.",
+
+    "e4 e5 Nf3 Nc6 Nc3": "A Abertura dos Quatro Cavalos (falta o nosso): desenvolvimento simples e sólido.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6": "Quatro cavalos no tabuleiro. Atacamos e4 e preparamos o roque.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5": "O bispo pressiona o cavalo que defende e5, como na Ruy López.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4": "Simetria: o que é bom para as brancas é bom para nós. Cravamos o cavalo que defende e4.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O": "As brancas rocam.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O": "Roque também: com os reis seguros, ninguém ganha nada capturando em c6 ou c3.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3": "Defende e4 e abre o bispo de c1.",
+    "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6": "Defende e5 e abre o bispo de c8. Posição simétrica e equilibrada.",
+
+    "e4 e5 Bc4": "A Abertura do Bispo: o bispo sai antes do cavalo.",
+    "e4 e5 Bc4 Nf6": "Atacamos e4 na hora e já vigiamos h5: a dama branca não chega lá.",
+    "e4 e5 Bc4 Nf6 d3": "As brancas defendem e4.",
+    "e4 e5 Bc4 Nf6 d3 Nc6": "Desenvolve e protege e5.",
+    "e4 e5 Bc4 Nf6 d3 Nc6 Nf3": "O cavalo sai, e a posição vira uma Italiana.",
+    "e4 e5 Bc4 Nf6 d3 Nc6 Nf3 Bc5": "O bispo vai para c5, e estamos numa Italiana calma, que já conhecemos.",
+
+    "e4 e5 Qh5": "A tentativa de mate pastor: a dama ataca e5 e, com Bc4, vai ameaçar mate em f7. Dama cedo demais: vamos ganhar tempos em cima dela.",
+    "e4 e5 Qh5 Nc6": "Primeiro defendemos o peão de e5, desenvolvendo.",
+    "e4 e5 Qh5 Nc6 Bc4": "A ameaça é Dxf7, xeque-mate.",
+    "e4 e5 Qh5 Nc6 Bc4 g6": "Bloqueia a diagonal da dama e a expulsa. Agora ...g6 é seguro, porque e5 está defendido.",
+    "e4 e5 Qh5 Nc6 Bc4 g6 Qf3": "A dama insiste: de novo ameaça mate em f7.",
+    "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6": "O cavalo fecha o caminho da dama até f7 e desenvolve. A ameaça acabou, e as brancas só têm a dama passeando."
+  }
+}

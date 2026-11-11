@@ -1,7 +1,9 @@
 // Tela "Aprender" (4.1): a trilha de lições, módulo por módulo. A primeira lição está sempre liberada;
 // cada uma das seguintes abre quando a anterior é concluída. Cada lição mostra as estrelas (até 3).
 // A lição é feita na tela #/licao?id=…
+// 4.3: a tela tem duas abas, Lições e Aberturas (o treino de aberturas fica em telas/aberturas.js).
 import { obter } from '../api.js';
+import { ABAS_APRENDER } from './aberturas.js';
 import { REGRA_ESTRELAS, acaoDaLicao, textoEstrelas } from '../licoes-comum.js';
 import { escaparHtml } from '../revisao-comum.js';
 
@@ -41,8 +43,10 @@ export function montar(raiz) {
   raiz.innerHTML = `
     <section class="aprender">
       <h2>Aprender</h2>
+      ${ABAS_APRENDER}
       <div class="aprender-corpo"><p class="painel-dica">Carregando as lições…</p></div>
     </section>`;
+  raiz.querySelector('[data-aba="licoes"]').classList.add('aba-ativa');
   const corpo = raiz.querySelector('.aprender-corpo');
   let ativo = true;
 
@@ -63,7 +67,7 @@ export function montar(raiz) {
         ${destaque}
       </div>
       ${trilha.modulos.map(htmlModulo).join('')}
-      <p class="aprender-rodape">Depois das lições, continue praticando em Puzzles (por tema) e jogando contra o computador. Estrelas: ${REGRA_ESTRELAS}</p>`;
+      <p class="aprender-rodape">Depois das lições, continue praticando em Puzzles (por tema), no treino de Aberturas e jogando contra o computador. Estrelas: ${REGRA_ESTRELAS}</p>`;
   }).catch((erro) => {
     if (ativo) corpo.innerHTML = `<p class="erro">${escaparHtml(erro.message)}</p>`;
   });

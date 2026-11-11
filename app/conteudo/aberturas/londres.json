@@ -1,0 +1,136 @@
+{
+  "id": "londres",
+  "titulo": "Sistema Londres",
+  "cor": "brancas",
+  "lances": "1.d4 e 2.Bf4",
+  "resumo": "Uma \"casinha\" que se monta quase igual contra tudo: d4, Bf4, e3, Cf3, c3, Bd3 e roque.",
+  "plano": "O Londres é um **sistema**: os mesmos lances, quase na mesma ordem, contra qualquer defesa.\n\n- O bispo sai para **f4 antes de e3**, para não ficar preso atrás dos peões.\n- Os peões formam a pirâmide **c3-d4-e3**, muito difícil de derrubar.\n- Os cavalos vão para **f3 e d2**; o outro bispo, para **d3** (ou e2 contra o fianqueto).\n- Se as pretas atacarem b2 com **...Db6**, a resposta é **Db3**.\n- Guarde o bispo de f4: contra ...Bd6 ele recua para **g3**; contra ...Ch5, para **h2** (por isso o lance h3).",
+  "linhas": [
+    {
+      "nome": "Linha principal (...d5, ...e6, ...c5)",
+      "resumo": "A casinha completa: c3, Cbd2, Bg3 e Bd3.",
+      "lances": "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O Bd3"
+    },
+    {
+      "nome": "As pretas trocam em g3",
+      "resumo": "Retome com o peão h: a torre ganha a coluna.",
+      "lances": "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3 O-O Nbd2 c5 c3"
+    },
+    {
+      "nome": "As pretas copiam (...Bf5)",
+      "resumo": "Oferecemos a troca dos bispos em d3.",
+      "lances": "d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6 Bd3 Bxd3 Qxd3"
+    },
+    {
+      "nome": "...c5 e ...Db6: avanço ...c4",
+      "resumo": "Contra ...Db6, Db3. Se ...c4, a dama recua para c2.",
+      "lances": "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2 Nf6 Nd2"
+    },
+    {
+      "nome": "...c5 e ...Db6: troca das damas",
+      "resumo": "Retome com o peão a: coluna aberta para a torre.",
+      "lances": "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 Qxb3 axb3"
+    },
+    {
+      "nome": "Contra o fianqueto (...g6)",
+      "resumo": "O bispo de f1 vai para e2 e o lance h3 guarda o bispo de f4.",
+      "lances": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 Nbd7 O-O"
+    },
+    {
+      "nome": "Contra ...e6 e ...b6",
+      "resumo": "A mesma casinha contra o bispo preto em b7.",
+      "lances": "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2 Be7 h3 O-O Bd3"
+    }
+  ],
+  "duvidosos": [],
+  "em_vez_de": {
+    "d4 d5": [
+      {"lance": "c4", "retorno": "c4 é o Gambito da Dama: excelente, mas é outra abertura. No Londres o segundo lance é Bf4."},
+      {"lance": "Nf3", "retorno": "Cf3 é bom e muitas vezes chega à mesma posição, mas no repertório o bispo sai primeiro: 2.Bf4."}
+    ],
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6": [
+      {"lance": "Bxd6", "retorno": "Trocar em d6 não é um erro, mas desiste do nosso melhor bispo e desenvolve a dama preta. Recuar para g3 mantém a tensão."}
+    ],
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3": [
+      {"lance": "fxg3", "retorno": "Com o peão f os peões ficam piores e a torre de h1 não ganha nada. Retome com o peão h, em direção ao centro."}
+    ],
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6": [
+      {"lance": "b3", "retorno": "b3 defende o peão, mas enfraquece a ala da dama. A resposta padrão do Londres é Db3: dama contra dama."}
+    ]
+  },
+  "ideias": {
+    "d4": "Ocupa o centro com um peão que já nasce defendido pela dama.",
+    "d4 d5": "As pretas ocupam o centro do mesmo jeito e impedem e4.",
+    "d4 d5 Bf4": "O Sistema Londres. O bispo sai antes de e3 (para não ficar preso atrás dos peões) e controla e5.",
+    "d4 d5 Bf4 Nf6": "Desenvolvimento natural: o cavalo controla e4.",
+    "d4 d5 Bf4 Nf6 e3": "Apoia d4 e abre a diagonal do bispo de f1. O bispo de f4 já está do lado de fora da cadeia de peões.",
+    "d4 d5 Bf4 Nf6 e3 e6": "As pretas abrem caminho para o bispo de f8 (o de c8 fica preso).",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3": "Cavalo na melhor casa: reforça o controle de e5, a casa forte do Londres.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5": "As pretas atacam o nosso centro pelo lado.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3": "Sustenta d4 e forma a pirâmide c3-d4-e3. Se as pretas trocarem em d4, retomamos e continuamos com um peão no centro.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6": "Mais pressão sobre d4.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2": "O cavalo vai por d2 (a casa c3 está ocupada) e apoia o cavalo de f3 e o avanço e4.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6": "As pretas propõem a troca do nosso melhor bispo.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3": "Mantém o bispo na diagonal sem trocar. Se as pretas capturarem em g3, retomamos com o peão h e a torre ganha a coluna.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O": "As pretas rocam.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O Bd3": "O bispo aponta para h7, onde mora o rei preto. Falta só o roque para a casinha ficar pronta; depois, o cavalo pode saltar para e5.",
+
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6": "As pretas desafiam o bispo de f4 logo.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3": "Mantém o bispo na diagonal. Se elas trocarem, a coluna h se abre para a nossa torre.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3": "As pretas trocam os bispos.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3": "Sempre com o peão h, em direção ao centro: a torre de h1 ganha uma coluna semiaberta apontada para h7.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3 O-O": "As pretas rocam para o lado em que a nossa torre já está olhando.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3 O-O Nbd2": "Segue a casinha: o cavalo apoia o de f3 e o avanço e4.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3 O-O Nbd2 c5": "As pretas atacam d4.",
+    "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3 O-O Nbd2 c5 c3": "A pirâmide c3-d4-e3 segura o centro. Depois vêm Bd3 e a dama, de olho em h7.",
+
+    "d4 d5 Bf4 Bf5": "As pretas copiam: o bispo delas também sai antes de ...e6.",
+    "d4 d5 Bf4 Bf5 e3": "A casinha de sempre: apoia d4 e abre o bispo de f1.",
+    "d4 d5 Bf4 Bf5 e3 e6": "As pretas montam a mesma estrutura.",
+    "d4 d5 Bf4 Bf5 e3 e6 Nf3": "Cavalo em f3, controlando e5.",
+    "d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6": "Desenvolvimento simétrico.",
+    "d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6 Bd3": "Oferece a troca do bispo ativo das pretas: sem ele, as casas claras delas ficam menos protegidas.",
+    "d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6 Bd3 Bxd3": "As pretas aceitam a troca.",
+    "d4 d5 Bf4 Bf5 e3 e6 Nf3 Nf6 Bd3 Bxd3 Qxd3": "A dama retoma e fica bem colocada no centro. O roque vem em seguida.",
+
+    "d4 d5 Bf4 c5": "As pretas atacam d4 na hora e preparam ...Db6, de olho no peão de b2, que o bispo deixou sem defesa ao sair.",
+    "d4 d5 Bf4 c5 e3": "Defende d4 com calma. Se as pretas capturarem, retomamos com o peão e.",
+    "d4 d5 Bf4 c5 e3 Nc6": "Mais um atacante em d4.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3": "Mais um defensor: a pirâmide está montada.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6": "A ideia mais incômoda contra o Londres: a dama ataca b2.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3": "A resposta para guardar: dama contra dama. O peão de b2 fica defendido e, se as pretas trocarem, a coluna a se abre para a nossa torre.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4": "As pretas ganham espaço atacando a dama.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2": "A dama sai do ataque e fica numa boa diagonal, apontada para h7. O peão de c4 fechou a ala da dama: nosso jogo será no centro.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2 Nf6": "As pretas desenvolvem e controlam e4.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2 Nf6 Nd2": "Desenvolve e prepara e4, a ruptura que abre o centro a nosso favor.",
+
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 Qxb3": "As pretas trocam as damas para dobrar os nossos peões.",
+    "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 Qxb3 axb3": "A torre de a1 ganha a coluna aberta sem sair do lugar. Aqui os peões dobrados não são fraqueza: o de b3 controla c4 e a4.",
+
+    "d4 Nf6": "Lance flexível: controla e4 e ainda não mostra o que as pretas farão com os peões.",
+    "d4 Nf6 Bf4": "O Londres vale contra quase tudo: o mesmo bispo, a mesma casinha.",
+    "d4 Nf6 Bf4 g6": "As pretas preparam o fianqueto: o bispo vai para g7, na grande diagonal.",
+    "d4 Nf6 Bf4 g6 e3": "Apoia d4 e abre o bispo de f1.",
+    "d4 Nf6 Bf4 g6 e3 Bg7": "O bispo ocupa a grande diagonal e pressiona d4 de longe.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3": "Cavalo em f3, como sempre.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O": "As pretas rocam atrás do fianqueto.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2": "Contra o fianqueto o bispo não teria o que atacar em d3 (o peão de g6 fecha a diagonal). Em e2 ele fica seguro e apoia o cavalo.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6": "Prepara ...e5 ou ...Ch5 para incomodar o bispo de f4.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3": "Abre a casa h2 para o bispo se esconder: se ...Ch5, Bh2, e ele continua vivo na diagonal.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 Nbd7": "O cavalo apoia o avanço ...e5.",
+    "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 Nbd7 O-O": "Rei seguro e desenvolvimento quase completo. Depois vêm c3 (ou c4) e o cavalo de b1.",
+
+    "d4 Nf6 Bf4 e6": "As pretas abrem o bispo de f8 e guardam o peão d para depois.",
+    "d4 Nf6 Bf4 e6 e3": "A casinha começa do mesmo jeito.",
+    "d4 Nf6 Bf4 e6 e3 c5": "Ataque imediato a d4.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3": "Sustenta d4. Contra ...Db6, já sabemos: Db3.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6": "As pretas vão colocar o bispo em b7, na grande diagonal.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3": "Cavalo em f3, controlando e5.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7": "O bispo de b7 controla e4.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2": "O cavalo briga pela casa e4 e completa o desenvolvimento da ala da dama.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2 Be7": "As pretas preparam o roque.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2 Be7 h3": "Lance útil: guarda a casa h2 para o bispo, caso as pretas joguem ...Ch5.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2 Be7 h3 O-O": "As pretas rocam.",
+    "d4 Nf6 Bf4 e6 e3 c5 c3 b6 Nf3 Bb7 Nbd2 Be7 h3 O-O Bd3": "O bispo aponta para h7 e a casinha está pronta: falta só o roque."
+  }
+}
