@@ -777,6 +777,12 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .config-fonte:focus-within { outline: 2px solid var(--destaque); outline-offset: 2px; }
 .config-backup-resumo { margin: 0; font-weight: 600; }
 .config-backups { margin: 0; padding-left: 20px; color: var(--texto-suave); font-size: 0.92rem; line-height: 1.5; }
+/* Sobre o app (7.1): créditos, bibliotecas e o texto de cada licença */
+.config-sobre-versao { margin: 0; }
+.config-creditos td { vertical-align: top; font-size: 0.92rem; }
+.config-bibliotecas summary { cursor: pointer; font-weight: 600; }
+.config-bibliotecas ul { margin: 8px 0 0; padding-left: 20px; columns: 2; color: var(--texto-suave); font-size: 0.9rem; line-height: 1.6; }
+.config-licenca-texto { max-height: 60vh; max-width: min(72ch, 80vw); overflow: auto; margin: 0 0 16px; padding: 12px; white-space: pre-wrap; font-size: 0.82rem; line-height: 1.4; background: #f4f1ea; border-radius: 6px; }
 
 /* Chat com o professor (5.2) */
 .abas-painel { flex: none; }

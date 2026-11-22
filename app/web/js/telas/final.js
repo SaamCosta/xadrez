@@ -284,7 +284,9 @@ export function montar(raiz, parametros) {
       }
     }
     cg.set({ orientation: COR_CG[minhaCor()] });
-    retorno(pedido.mesma_de ? 'A mesma posição, do começo. Sua vez.' : `Posição ${estado.posicao} de ${estado.posicoes}. Você joga com as ${estado.cor}; o computador responde a cada lance.`, 'comentario-suave');
+    if (r.aviso) retorno(escaparHtml(r.aviso), 'comentario-alerta');
+    else if (r.continuando) retorno(`Continuando de onde você parou (posição ${estado.posicao} de ${estado.posicoes}, com as ${estado.cor}). Sua vez.`, 'comentario-suave');
+    else retorno(pedido.mesma_de ? 'A mesma posição, do começo. Sua vez.' : `Posição ${estado.posicao} de ${estado.posicoes}. Você joga com as ${estado.cor}; o computador responde a cada lance.`, 'comentario-suave');
     desenharJogo();
     atualizarBotoes();
     mostrarFim();

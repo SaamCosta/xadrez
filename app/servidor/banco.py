@@ -256,9 +256,24 @@ INSERT OR IGNORE INTO dias_de_estudo (data, tipo)
 CREATE INDEX idx_analises_lances_classe ON analises_lances (classificacao, partida_id);
 """
 
+# Subfase 7.1: as sessões dos treinos em andamento (lição, final, linha de abertura), para fechar o app no meio
+# e continuar do mesmo ponto. `chave` = o id da lição/do final, ou "praticar:<abertura>" / "revisao:<abertura ou *>";
+# `versao` = a impressão digital do conteúdo usado (se o conteúdo mudar numa versão nova, a sessão é descartada);
+# `estado` = JSON (ver sessoes_salvas.py). Uma sessão terminada sai da tabela.
+MIGRACAO_10 = """
+CREATE TABLE sessoes_treino (
+    tipo            TEXT NOT NULL CHECK (tipo IN ('licao', 'final', 'abertura')),
+    chave           TEXT NOT NULL,
+    versao          TEXT NOT NULL,
+    estado          TEXT NOT NULL,
+    atualizada_em   TEXT NOT NULL,
+    PRIMARY KEY (tipo, chave)
+);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
 MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
-                        MIGRACAO_8, MIGRACAO_9]
+                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10]
 
 
 def marcar_dia(conexao: sqlite3.Connection, tipo: str, quando: str) -> None:

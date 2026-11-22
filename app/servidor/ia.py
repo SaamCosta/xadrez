@@ -38,7 +38,8 @@ PROVEDORES: dict[str, dict] = {
     "nvidia": {
         "nome": "NVIDIA",
         "base_url": "https://integrate.api.nvidia.com/v1",
-        "modelo": "google/gemma-4-31b-it",
+        # 7.1, com uma chave de verdade: o google/gemma-4-31b-it passou de 60 s duas vezes; este respondeu em 10–23 s
+        "modelo": "nvidia/nemotron-3-ultra-550b-a55b",
         "site": "build.nvidia.com",
         "feminino": True,  # "a NVIDIA" (para os textos)
     },

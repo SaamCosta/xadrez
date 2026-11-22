@@ -30,6 +30,9 @@ assert.equal(textoObjetivo({ tipo: 'nao_perder', lances: 1 }), 'Jogue 1 lance se
 assert.equal(textoObjetivo({ tipo: 'promover', lances: 8 }), 'Promova um peão em até 8 lances.');
 assert.equal(textoContagem({ lances: 2, limite: 15 }), 'Lance 3 de 15');
 assert.equal(textoContagem({ lances: 15, limite: 15 }), 'Lance 15 de 15');
+// Depois de uma falha (7.1): o lance em que ela aconteceu, não um a mais
+assert.equal(textoContagem({ lances: 2, limite: 15, falhou: true }), 'Lance 2 de 15');
+assert.equal(textoContagem({ lances: 15, limite: 15, falhou: true }), 'Lance 15 de 15');
 
 assert.deepEqual(marcas([{ de: 'e2', para: 'e4', cor: 'green' }], [{ casa: 'f7', cor: 'red' }]),
   [{ orig: 'e2', dest: 'e4', brush: 'green' }, { orig: 'f7', brush: 'red' }]);

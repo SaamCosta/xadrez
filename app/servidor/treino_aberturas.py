@@ -26,6 +26,7 @@ from . import aberturas
 from .notacao import texto_lances_pt
 from .partidas import ErroPartida
 from .progresso_aberturas import ProgressoAberturas
+from .sessoes_salvas import SessoesSalvas, impressao
 
 log = logging.getLogger(__name__)
 
@@ -60,17 +61,32 @@ class Sessao:
     fila: list[tuple[str, str]] = field(default_factory=list)
     item: int = 0
     resolvido: bool = False
+    chave: str = ""                # revisão: "revisao:<abertura ou *>" (a chave da sessão gravada)
     trava: threading.Lock = field(default_factory=threading.Lock)
 
     @property
     def esperado(self) -> dict:
         return self.nos[self.indice]
 
+    # Campos simples gravados como estão (7.1); o conteúdo (linha, nós) é refeito a partir do repertório
+    CAMPOS = ("indice", "errou_aqui", "acertos", "erros", "situacoes", "item", "resolvido")
+
+    def para_json(self) -> dict:
+        dados = {campo: getattr(self, campo) for campo in self.CAMPOS}
+        dados["modo"] = self.modo
+        if self.modo == "praticar":
+            dados["abertura"] = self.abertura["id"]
+            dados["linha"] = self.linha["chave"]
+        else:
+            dados["fila"] = [list(item) for item in self.fila]
+        return dados
+
 
 class TreinoAberturas:
     def __init__(self, progresso: ProgressoAberturas, pasta: Path = aberturas.PASTA,
-                 sorteio: random.Random | None = None):
+                 sorteio: random.Random | None = None, sessoes: SessoesSalvas | None = None):
         self.progresso = progresso
+        self.sessoes = sessoes          # as sessões gravadas no banco (7.1); None = só na memória
         self.pasta = pasta
         self.sorteio = sorteio or random.Random()
         self._repertorio: aberturas.Repertorio | None = None
@@ -182,16 +198,28 @@ class TreinoAberturas:
         minimo = min(praticas.values())
         return self.sorteio.choice([linha for linha in abertura["linhas"] if praticas[linha["indice"]] == minimo])
 
-    def praticar(self, abertura_id: str, linha: int | None = None) -> dict:
+    def praticar(self, abertura_id: str, linha: int | None = None, nova: bool = False) -> dict:
+        """Continua a linha em andamento desta abertura (a da memória ou a gravada) ou sorteia uma.
+        `linha` escolhe a linha (uma em andamento de outra linha é deixada de lado); `nova` sempre sorteia outra."""
         abertura = self._abertura(abertura_id)
+        continuar, aviso = (None, None) if nova else self._em_andamento(f"praticar:{abertura_id}")
+        if continuar is not None and (linha is None or continuar.linha["indice"] == linha):
+            return {**self._estado(continuar), "continuando": True}
+        with self._trava:   # a de antes (se havia) deixa de ser a "em andamento"
+            for velha in [v for v in self._sessoes.values() if v.modo == "praticar" and v.abertura["id"] == abertura_id]:
+                velha.terminou = True
         escolhida = self._linha(abertura, linha) if linha is not None else self._sortear_linha(abertura)
         s = Sessao(next(self._ids), "praticar", abertura, escolhida["nos"], linha=escolhida)
         self._lances_do_adversario(s)
-        return self._estado(self._guardar(s))
+        self._salvar(s)
+        return {**self._estado(self._guardar(s)), "continuando": False, "aviso": aviso}
 
     def revisar(self, abertura_id: str | None = None) -> dict:
         if abertura_id is not None:
             self._abertura(abertura_id)
+        continuar, _ = self._em_andamento(f"revisao:{abertura_id or '*'}")
+        if continuar is not None:
+            return {**self._estado(continuar), "continuando": True}
         fila = []
         for abertura, posicao in self.progresso.revisoes_pendentes(abertura_id):
             conteudo = self.conteudo.aberturas.get(abertura)
@@ -202,8 +230,91 @@ class TreinoAberturas:
         if not fila:
             return {"vazia": True, "revisao": self.progresso.resumo_revisao()}
         s = Sessao(next(self._ids), "revisao", {}, [], fila=fila)
+        s.chave = f"revisao:{abertura_id or '*'}"
         self._por_item(s)
-        return self._estado(self._guardar(s))
+        self._salvar(s)
+        return {**self._estado(self._guardar(s)), "continuando": False}
+
+    # ---- Sessões gravadas no banco (7.1) -------------------------------------------------------------
+
+    @staticmethod
+    def _chave(s: Sessao) -> str:
+        return f"praticar:{s.abertura['id']}" if s.modo == "praticar" else s.chave
+
+    def _salvar(self, s: Sessao) -> None:
+        """Grava a sessão depois de cada mudança (o dia vai junto: a revisão é do dia); a terminada sai do banco."""
+        if self.sessoes is None:
+            return
+        if s.terminou:
+            self.sessoes.apagar("abertura", self._chave(s))
+            return
+        versao = impressao([s.abertura["cor"], s.linha["chave"]]) if s.modo == "praticar" else "revisao"
+        self.sessoes.salvar("abertura", self._chave(s), versao, {**s.para_json(), "dia": self.progresso.hoje().isoformat()})
+
+    def _em_andamento(self, chave: str) -> tuple[Sessao | None, str | None]:
+        """A sessão em andamento com esta chave: a da memória ou a gravada no banco (depois de fechar o app)."""
+        with self._trava:
+            na_memoria = next((s for s in reversed(self._sessoes.values())
+                               if not s.terminou and self._chave(s) == chave), None)
+        if na_memoria is not None:
+            return na_memoria, None
+        if self.sessoes is None:
+            return None, None
+        salva = self.sessoes.ler("abertura", chave)
+        if salva is None:
+            return None, None
+        versao, dados = salva
+        try:
+            s, aviso = self._restaurar(chave, versao, dados)
+        except (KeyError, TypeError, ValueError, IndexError):
+            log.warning("Sessão salva de abertura %s não pôde ser lida", chave, exc_info=True)
+            s, aviso = None, None
+        if s is None:
+            self.sessoes.apagar("abertura", chave)
+            return None, aviso
+        self._guardar(s)
+        self._salvar(s)
+        return s, None
+
+    def _restaurar(self, chave: str, versao: str, dados: dict) -> tuple[Sessao | None, str | None]:
+        """Refaz a sessão a partir do repertório atual. Uma linha (ou posição) que saiu do repertório, ou uma
+        revisão de outro dia, não continua: o que o jogador já respondeu ficou gravado na repetição espaçada."""
+        if dados["modo"] == "praticar":
+            abertura = self.conteudo.aberturas.get(dados["abertura"])
+            linha = next((l for l in abertura["linhas"] if l["chave"] == dados["linha"]), None) if abertura else None
+            if linha is None or versao != impressao([abertura["cor"], linha["chave"]]):
+                log.info("A linha da sessão salva (%s) saiu do repertório: começa outra", chave)
+                return None, "A linha que você estava praticando mudou numa versão nova do app; começou outra."
+            s = Sessao(next(self._ids), "praticar", abertura, linha["nos"], linha=linha)
+        else:
+            if dados.get("dia") != self.progresso.hoje().isoformat():
+                return None, None   # outro dia: a revisão é refeita com as posições de hoje
+            fila = [tuple(item) for item in dados["fila"]]
+            for abertura_id, posicao in fila:
+                conteudo = self.conteudo.aberturas.get(abertura_id)
+                if conteudo is None or posicao not in conteudo["posicoes"]:
+                    return None, None
+            s = Sessao(next(self._ids), "revisao", {}, [], fila=fila)
+            s.chave = chave
+        for campo in Sessao.CAMPOS:
+            setattr(s, campo, dados[campo])
+        if s.modo == "praticar":
+            if not 0 <= s.indice < len(s.nos) or s.nos[s.indice]["de"] != "jogador":
+                raise ValueError("lance fora da linha")
+            return s, None
+        if not 0 <= s.item < len(s.fila):
+            raise ValueError("posição fora da revisão")
+        resolvido, errou = s.resolvido, s.errou_aqui
+        if resolvido:
+            # A posição da vez já foi respondida: continua na próxima
+            if s.item + 1 >= len(s.fila):
+                return None, None
+            s.item += 1
+            self._por_item(s)
+        else:
+            self._por_item(s)
+            s.errou_aqui = errou
+        return s, None
 
     def _por_item(self, s: Sessao) -> None:
         """Revisão: põe no tabuleiro a posição da vez (os lances até ela e, escondido, o esperado)."""
@@ -276,6 +387,7 @@ class TreinoAberturas:
             if lance.uci() != no["uci"]:
                 primeira = not s.errou_aqui
                 self._registrar(s, acertou=False)
+                self._salvar(s)
                 pronto = s.abertura["em_vez_de"].get(no["posicao_antes"], {}).get(lance.uci())
                 return {
                     "certo": False, "san": board.san(lance), "uci": lance.uci(), "retorno": pronto,
@@ -293,6 +405,7 @@ class TreinoAberturas:
                 resposta["respostas"] = [aberturas.lance_publico(n) for n in self._lances_do_adversario(s)]
                 if s.indice >= len(s.nos):
                     resposta["fim"] = self._terminar_pratica(s)
+            self._salvar(s)
             resposta["estado"] = self._estado(s)
             return resposta
 
@@ -303,6 +416,7 @@ class TreinoAberturas:
             if s.terminou or (s.modo == "revisao" and s.resolvido):
                 raise ErroPartida("Não há lance para mostrar agora.", 409)
             self._registrar(s, acertou=False)
+            self._salvar(s)
             return {"esperado": self._esperado_publico(s), "estado": self._estado(s)}
 
     def avancar(self, sessao_id: int) -> dict:
@@ -313,12 +427,14 @@ class TreinoAberturas:
                 raise ErroPartida("Jogue o lance do repertório antes de continuar.", 409)
             if s.item + 1 >= len(s.fila):
                 s.terminou = True
+                self._salvar(s)
                 return {"estado": self._estado(s), "fim": {
                     "posicoes": len(s.fila), "acertos": s.acertos, "erros": s.erros,
                     "revisao": self.progresso.resumo_revisao(),
                 }}
             s.item += 1
             self._por_item(s)
+            self._salvar(s)
             return {"estado": self._estado(s)}
 
     def _terminar_pratica(self, s: Sessao) -> dict:

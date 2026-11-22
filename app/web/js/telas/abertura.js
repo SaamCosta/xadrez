@@ -261,8 +261,10 @@ export function montar(raiz, parametros) {
     aplicarEstado(novo);
     el.sub.textContent = modo === 'praticar' ? `Praticar · você joga com as ${novo.abertura.cor}` : 'Revisão das posições';
     const ultimo = lances.at(-1);
-    retorno([ultimo && modo === 'praticar' ? blocoLance(lances.length - 1, ultimo, 'O adversário') : '',
-      modo === 'praticar' ? '<p class="comentario-suave">O computador escolhe uma das variações do repertório. Jogue os seus lances sem olhar as explicações.</p>' : '']);
+    retorno([novo.aviso ? `<p class="comentario-alerta">${escaparHtml(novo.aviso)}</p>` : '',
+      novo.continuando ? '<p class="comentario-suave">Continuando de onde você parou.</p>' : '',
+      ultimo && modo === 'praticar' ? blocoLance(lances.length - 1, ultimo, 'O adversário') : '',
+      modo === 'praticar' && !novo.continuando ? '<p class="comentario-suave">O computador escolhe uma das variações do repertório. Jogue os seus lances sem olhar as explicações.</p>' : '']);
     status(textoDaVez());
     botoesDaVez();
     desenharSessao();

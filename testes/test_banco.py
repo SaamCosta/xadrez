@@ -7,7 +7,8 @@ from app.servidor import banco
 TABELAS = {
     "partidas", "analises_lances", "ratings", "historico_ratings", "puzzles_progresso",
     "licoes_progresso", "aberturas_progresso", "finais_progresso", "analises_partidas",
-    "puzzles_tentativas", "aberturas_posicoes", "aberturas_linhas", "chat_professor",
+    "puzzles_tentativas", "aberturas_posicoes", "aberturas_linhas", "chat_professor", "dias_de_estudo",
+    "sessoes_treino",
 }
 ULTIMA = len(banco.MIGRACOES)
 
@@ -198,7 +199,7 @@ def test_migracao_9_dias_de_estudo_com_as_datas_que_ja_existiam(tmp_path):
     conexao.execute("INSERT INTO aberturas_posicoes (abertura, posicao, ultimo_em) VALUES ('italiana', 'x', '2026-11-12T10:00:00')")
     conexao.execute("INSERT INTO finais_progresso (id, status, ultimo_em) VALUES ('dama-e-rei', 'vencido', '2026-11-12 18:00:05')")
     conexao.commit()
-    assert banco.migrar(conexao) == 9
+    assert banco.migrar(conexao) == ULTIMA
     dias = {(l["data"], l["tipo"]) for l in conexao.execute("SELECT data, tipo FROM dias_de_estudo")}
     assert dias == {("2026-11-10", "licao"), ("2026-11-11", "licao"), ("2026-11-12", "abertura"), ("2026-11-12", "final")}
     # Os dados de antes ficam como estavam
@@ -207,4 +208,22 @@ def test_migracao_9_dias_de_estudo_com_as_datas_que_ja_existiam(tmp_path):
     assert conexao.execute("SELECT vezes FROM dias_de_estudo WHERE data = '2026-11-10'").fetchone()[0] == 2
     indices = {l["name"] for l in conexao.execute("PRAGMA index_list(analises_lances)")}
     assert "idx_analises_lances_classe" in indices
+    conexao.close()
+
+
+def test_migracao_10_sessoes_dos_treinos_so_acrescenta(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:9]) + "PRAGMA user_version = 9;COMMIT;")
+    conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas, tentativas) VALUES ('m1-xeque', 'concluida', 3, 2)")
+    conexao.execute("INSERT INTO finais_progresso (id, status, tentativas) VALUES ('dama-e-rei', 'tentado', 4)")
+    conexao.commit()
+    assert banco.migrar(conexao) == 10
+    colunas = [l["name"] for l in conexao.execute("PRAGMA table_info(sessoes_treino)")]
+    assert colunas == ["tipo", "chave", "versao", "estado", "atualizada_em"]
+    assert conexao.execute("SELECT estrelas, tentativas FROM licoes_progresso").fetchone()[:] == (3, 2)
+    assert conexao.execute("SELECT tentativas FROM finais_progresso").fetchone()[0] == 4
+    conexao.execute("INSERT INTO sessoes_treino VALUES ('licao', 'm1-xeque', 'v', '{}', '2026-11-22T10:00:00')")
+    with pytest.raises(sqlite3.IntegrityError):   # um tipo desconhecido não entra
+        conexao.execute("INSERT INTO sessoes_treino VALUES ('puzzle', 'x', 'v', '{}', '2026-11-22T10:00:00')")
     conexao.close()

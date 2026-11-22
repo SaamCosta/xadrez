@@ -26,6 +26,7 @@ const TITULOS = {
   texto: '', demonstracao: 'Veja', exercicio: 'Sua vez', jogar_ate: 'Jogue contra o computador', quiz: 'Pergunta',
   puzzle: 'Puzzles do banco',
 };
+const TABULEIRO_VAZIO = '8/8/8/8/8/8/8/8';
 const ADVERSARIO_MS = 600; // pausa antes de animar o lance do adversário que abre um puzzle
 
 const esperar = (ms) => new Promise((resolver) => { setTimeout(resolver, ms); });
@@ -248,9 +249,15 @@ export function montar(raiz, parametros) {
   function montarPuzzle() {
     const pz = estado.puzzle;
     if (!pz.disponivel) {
-      desenharTabuleiro(passo().fen);
-      retorno('Os puzzles do banco ainda não foram baixados, então este passo fica para depois. '
-        + 'Para praticar aqui, volte ao menu, abra <strong>Puzzles</strong> e baixe o banco. Aperte Continuar.', 'comentario-suave');
+      // Sem o banco não há posição para mostrar: o tabuleiro fica vazio (a posição inicial confundia)
+      fenMostrada = null;
+      cg.set({ fen: TABULEIRO_VAZIO, lastMove: undefined, check: false, movable: { color: undefined, dests: new Map() } });
+      cg.setAutoShapes([]);
+      chat.atualizar();
+      retorno(pz.banco
+        ? 'Você já viu todos os puzzles deste tema que o banco tem para este passo, então ele fica para depois. Aperte Continuar.'
+        : 'Os puzzles do banco ainda não foram baixados, então este passo fica para depois. '
+          + 'Para praticar aqui, volte ao menu, abra <strong>Puzzles</strong> e baixe o banco. Aperte Continuar.', 'comentario-suave');
       return;
     }
     cg.set({ orientation: COR_CG[COR_LETRA[pz.cor]] });
@@ -569,7 +576,8 @@ export function montar(raiz, parametros) {
     el.titulo.textContent = licao.titulo;
     estado = dados.estado;
     montarPasso();
-    if (dados.continuando && !el.retorno.innerHTML) retorno('Continuando de onde você parou.', 'comentario-suave');
+    if (dados.aviso) retorno(escaparHtml(dados.aviso), 'comentario-alerta');
+    else if (dados.continuando && !el.retorno.innerHTML) retorno('Continuando de onde você parou.', 'comentario-suave');
   }
 
   // ---- Eventos ---------------------------------------------------------------------------------------------

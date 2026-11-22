@@ -261,7 +261,12 @@ def test_lista_com_progresso(treino):
 
 
 def test_o_sorteio_nao_repete_a_ultima_posicao(treino):
-    anteriores = [treino.abrir("dama")["estado"]["posicao"] for _ in range(12)]
+    # "Outra posição" (sem nenhum lance); abrir a tela de novo continuaria a tentativa em andamento
+    estado = treino.abrir("dama")["estado"]
+    anteriores = [estado["posicao"]]
+    for _ in range(11):
+        estado = treino.abrir("dama", anterior=estado["sessao"])["estado"]
+        anteriores.append(estado["posicao"])
     assert all(a != b for a, b in zip(anteriores, anteriores[1:]))
     assert set(anteriores) == {1, 2, 3}
 

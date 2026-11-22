@@ -4,7 +4,10 @@
 // Subfase 5.3: os nomes de usuário do Lichess e do Chess.com, para "Importar novas partidas" (Minhas partidas).
 // A chave digitada vai só para o servidor local; a tela nunca recebe a chave de volta.
 // Subfase 6.1: o tamanho das letras (vale para todas as telas, na hora) e os backups ("Fazer backup agora").
+// Subfase 7.1: "Gerar relatório de problema" (um .zip na área de trabalho, sem nada pessoal) e "Sobre o app"
+// (versão, créditos e licenças, com o texto de cada licença num modal).
 import { avisar, enviar, obter } from '../api.js';
+import { abrirModal } from '../componentes/modal.js';
 import { aplicarFonte, opcoesFonte, resumoBackups, textoDataBackup, textoTamanho } from '../config-comum.js';
 import { moverNaOrdem, textoChave, textoProfundidade } from '../ia-comum.js';
 import { textoConta } from '../partidas-comum.js';
@@ -118,6 +121,36 @@ export function montar(raiz) {
             <button type="button" class="botao" data-backup="agora">Fazer backup agora</button>
           </div>
         </section>
+        <section class="config-bloco" aria-labelledby="titulo-relatorio">
+          <h3 id="titulo-relatorio">Algo deu errado?</h3>
+          <p class="campo-dica">O botão abaixo cria um arquivo <code>Xadrez-relatorio-….zip</code> na sua
+            <strong>área de trabalho</strong>, para você mandar a quem cuida do app (por e-mail ou mensagem). Ele leva
+            os registros do app (os <em>logs</em>), as versões, o Windows, o tamanho da tela e se o Stockfish e a
+            janela respondem. <strong>Não leva</strong> as suas partidas, as chaves de IA, os nomes de usuário do
+            Lichess e do Chess.com nem o arquivo de configurações.</p>
+          <div class="formulario-acoes">
+            <span class="config-salvo" aria-live="polite"></span>
+            <button type="button" class="botao botao-secundario" data-relatorio="pasta" hidden>Mostrar o arquivo</button>
+            <button type="button" class="botao" data-relatorio="gerar">Gerar relatório de problema</button>
+          </div>
+        </section>
+        <section class="config-bloco" aria-labelledby="titulo-sobre">
+          <h3 id="titulo-sobre">Sobre o app</h3>
+          <p class="config-sobre-versao">Carregando…</p>
+          <p class="campo-dica">Este app é software livre, distribuído sob a licença <strong>GPL-3.0</strong> (o arquivo
+            <code>LICENSE</code> na pasta do app): você pode usar, copiar e passar adiante, e o código-fonte vai junto.
+            Ele só existe graças a estes projetos:</p>
+          <div class="tabela-rolagem">
+            <table class="tabela config-creditos">
+              <thead><tr><th>Projeto</th><th>Para que serve</th><th>Versão</th><th>Licença</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <details class="config-bibliotecas">
+            <summary>Todas as bibliotecas Python que o app usa</summary>
+            <ul></ul>
+          </details>
+        </section>
       </div>
     </section>`;
 
@@ -129,6 +162,8 @@ export function montar(raiz) {
   const blocoContas = raiz.querySelector('[aria-labelledby="titulo-contas"]');
   const blocoFonte = raiz.querySelector('[aria-labelledby="titulo-fonte"]');
   const blocoBackup = raiz.querySelector('[aria-labelledby="titulo-backup"]');
+  const blocoRelatorio = raiz.querySelector('[aria-labelledby="titulo-relatorio"]');
+  const blocoSobre = raiz.querySelector('[aria-labelledby="titulo-sobre"]');
   let config = null;
   let ordem = [];
   let desmontado = false;
@@ -256,6 +291,65 @@ export function montar(raiz) {
     }
   }
 
+  // ---- Relatório de problema e Sobre (7.1) ------------------------------------------------------------
+
+  async function acaoRelatorio(botao) {
+    botao.disabled = true;
+    try {
+      if (botao.dataset.relatorio === 'pasta') {
+        await enviar('/api/relatorio/abrir-pasta');
+        return;
+      }
+      mostrarSalvo(blocoRelatorio, 'Gerando o relatório…');
+      const r = await enviar('/api/relatorio');
+      if (desmontado) return;
+      mostrarSalvo(blocoRelatorio, `Pronto: o arquivo ${r.nome} (${r.tamanho_kb} KB) está ${r.onde}. Mande esse arquivo junto com o que aconteceu.`);
+      blocoRelatorio.querySelector('[data-relatorio=pasta]').hidden = false;
+    } catch (erro) {
+      if (!desmontado) mostrarSalvo(blocoRelatorio, erro.message, false);
+    } finally {
+      botao.disabled = false;
+    }
+  }
+
+  function desenharSobre(s) {
+    blocoSobre.querySelector('.config-sobre-versao').innerHTML = `<strong>Xadrez ${escaparHtml(s.versao)}</strong> · banco de dados na versão ${escaparHtml(String(s.versao_banco ?? '?'))}`;
+    blocoSobre.querySelector('.config-creditos tbody').innerHTML = s.creditos.map((c) => `
+      <tr>
+        <td>${c.site ? `<span title="${escaparHtml(c.site)}">${escaparHtml(c.nome)}</span>` : escaparHtml(c.nome)}</td>
+        <td>${escaparHtml(c.papel)}</td>
+        <td>${escaparHtml(c.versao || '—')}</td>
+        <td>${escaparHtml(c.licenca)}${c.tem_texto ? ` <button type="button" class="botao-texto" data-licenca="${escaparHtml(c.id)}" data-nome="${escaparHtml(c.nome)}">ler</button>` : ''}</td>
+      </tr>`).join('');
+    blocoSobre.querySelector('.config-bibliotecas ul').innerHTML = s.bibliotecas.map((b) => `
+      <li>${escaparHtml(b.nome)} ${escaparHtml(b.versao)} · ${escaparHtml(b.licenca)}${b.tem_texto ? ` <button type="button" class="botao-texto" data-licenca="${escaparHtml(b.nome)}" data-nome="${escaparHtml(b.nome)}">ler</button>` : ''}</li>`).join('');
+    const resumo = blocoSobre.querySelector('.config-bibliotecas summary');
+    resumo.textContent = `Todas as bibliotecas Python que o app usa (${s.bibliotecas.length})`;
+  }
+
+  async function carregarSobre() {
+    try {
+      const s = await obter('/api/sobre');
+      if (!desmontado) desenharSobre(s);
+    } catch (erro) {
+      if (!desmontado) blocoSobre.querySelector('.config-sobre-versao').textContent = erro.message;
+    }
+  }
+
+  async function lerLicenca(botao) {
+    let r;
+    try {
+      r = await obter(`/api/sobre/licencas/${encodeURIComponent(botao.dataset.licenca)}`);
+    } catch (erro) {
+      avisar(erro.message);
+      return;
+    }
+    const texto = document.createElement('pre');
+    texto.className = 'config-licenca-texto';
+    texto.textContent = r.texto;
+    abrirModal({ titulo: `Licença: ${botao.dataset.nome}`, conteudo: texto, botoes: [{ texto: 'Fechar', valor: null }] });
+  }
+
   async function carregar() {
     try {
       config = await obter('/api/config');
@@ -268,6 +362,7 @@ export function montar(raiz) {
     desenharFonte();
     desenharContas(config.importacao);
     carregarBackups();
+    carregarSobre();
   }
 
   async function salvarContas(botao) {
@@ -384,6 +479,16 @@ export function montar(raiz) {
     const botaoBackup = e.target.closest('[data-backup]');
     if (botaoBackup) {
       acaoBackup(botaoBackup);
+      return;
+    }
+    const botaoRelatorio = e.target.closest('[data-relatorio]');
+    if (botaoRelatorio) {
+      acaoRelatorio(botaoRelatorio);
+      return;
+    }
+    const botaoLicenca = e.target.closest('[data-licenca]');
+    if (botaoLicenca) {
+      lerLicenca(botaoLicenca);
       return;
     }
     const salvar = e.target.closest('[data-salvar]');

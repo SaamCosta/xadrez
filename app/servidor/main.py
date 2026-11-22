@@ -35,7 +35,7 @@ from .progresso_licoes import ProgressoLicoes
 from .progresso_puzzles import ProgressoPuzzles
 from .rotas_aberturas import criar_rotas_aberturas
 from .rotas_analise import criar_rotas_analise
-from .rotas_backup import criar_rotas_backup
+from .rotas_backup import abrir_no_explorador, criar_rotas_backup
 from .rotas_chat import criar_rotas_chat
 from .rotas_config import criar_rotas_config
 from .rotas_finais import criar_rotas_finais
@@ -45,6 +45,8 @@ from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
 from .rotas_progresso import criar_rotas_progresso
 from .rotas_puzzles import criar_rotas_puzzles
+from .rotas_sobre import criar_rotas_sobre
+from .sessoes_salvas import SessoesSalvas
 from .treino_aberturas import TreinoAberturas
 from .treino_finais import TreinoFinais
 from .treino_licoes import TreinoLicoes
@@ -95,7 +97,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               transporte_ia: httpx.BaseTransport | None = None,
               transporte_importacao: httpx.BaseTransport | None = None,
               abrir_no_navegador: Callable[[str], object] | None = None,
-              abrir_pasta: Callable[[Path], object] | None = None) -> FastAPI:
+              abrir_pasta: Callable[[Path], object] | None = None,
+              pasta_relatorio: Path | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -105,7 +108,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `transporte_ia`: troca a rede dos provedores de IA por uma falsa (os testes não usam a internet).
     `transporte_importacao`: o mesmo para o Lichess e o Chess.com (importar partidas).
     `abrir_no_navegador`: troca o "Ver no site" (navegador do sistema) por uma função falsa.
-    `abrir_pasta`: troca o "Abrir a pasta dos backups" (Explorador do Windows) por uma função falsa."""
+    `abrir_pasta`: troca o "Abrir a pasta dos backups" (Explorador do Windows) por uma função falsa
+    (vale também para o "Mostrar o arquivo" do relatório de problema).
+    `pasta_relatorio`: onde gravar o relatório de problema (padrão: a área de trabalho; os testes usam outra)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -121,14 +126,16 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     importador = importador or ImportadorPuzzles(dados)
     progresso_puzzles = ProgressoPuzzles(arquivos["banco"], agora=agora)
     treino = TreinoPuzzles(arquivos["puzzles"], progresso_puzzles, motor)
+    # As sessões dos treinos em andamento, gravadas no banco para continuar depois de fechar o app (7.1)
+    sessoes = SessoesSalvas(arquivos["banco"], agora=agora)
     progresso_licoes = ProgressoLicoes(arquivos["banco"], agora=agora)
     treino_licoes = TreinoLicoes(progresso_licoes, motor, pasta_licoes, arquivo_puzzles=arquivos["puzzles"],
-                                 puzzles_vistos=progresso_puzzles.vistos)
+                                 puzzles_vistos=progresso_puzzles.vistos, sessoes=sessoes)
     progresso_aberturas = ProgressoAberturas(arquivos["banco"], agora=agora)
-    treino_aberturas = TreinoAberturas(progresso_aberturas, pasta_aberturas)
+    treino_aberturas = TreinoAberturas(progresso_aberturas, pasta_aberturas, sessoes=sessoes)
     progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
     treino_finais = TreinoFinais(progresso_finais, motor, pasta_finais, titulos_licoes=lambda: {
-        licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()})
+        licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()}, sessoes=sessoes)
     progresso = Progresso(partidas, progresso_puzzles, treino_licoes, treino_aberturas, treino_finais,
                           arquivos["puzzles"], agora=agora)
     chat = ChatProfessor(partidas, cliente_ia, motor, treinos={
@@ -160,7 +167,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
                                              analisador.encerrar, importador.encerrar,
                                              motor.encerrar, partidas.fechar, progresso_puzzles.fechar,
                                              progresso_licoes.fechar, progresso_aberturas.fechar,
-                                             progresso_finais.fechar]
+                                             progresso_finais.fechar, sessoes.fechar]
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -257,5 +264,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(rotas_importacao)
     app.include_router(criar_rotas_progresso(progresso))
     app.include_router(criar_rotas_backup(servico_backup, abrir_pasta))
+    app.include_router(criar_rotas_sobre(
+        dados, exe_stockfish, versao_banco=lambda: getattr(app.state, "versao_esquema", None),
+        nome_motor=lambda: info_stockfish.resumo(espera=3)["nome"], abrir_pasta=abrir_pasta or abrir_no_explorador,
+        agora=agora, pasta_relatorio=pasta_relatorio))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

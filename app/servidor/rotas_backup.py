@@ -16,14 +16,14 @@ from .partidas import ErroPartida
 log = logging.getLogger(__name__)
 
 
-def _abrir_no_explorador(pasta: Path) -> None:
+def abrir_no_explorador(pasta: Path) -> None:
     os.startfile(pasta)  # noqa: S606 (só a pasta de backups do próprio app)
 
 
 def criar_rotas_backup(servico: backup.ServicoBackup,
                        abrir_pasta: Callable[[Path], object] | None = None) -> APIRouter:
     rotas = APIRouter(prefix="/api/backups")
-    abrir_pasta = abrir_pasta or _abrir_no_explorador
+    abrir_pasta = abrir_pasta or abrir_no_explorador
 
     def situacao(criado: dict | None = None) -> dict:
         lista = backup.listar(servico.dados)

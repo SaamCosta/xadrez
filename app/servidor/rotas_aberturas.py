@@ -8,6 +8,7 @@ from .treino_aberturas import TreinoAberturas
 
 class PedidoPraticar(BaseModel):
     linha: int | None = None
+    nova: bool = False      # sortear outra linha mesmo com uma em andamento
 
 
 class PedidoRevisar(BaseModel):
@@ -54,7 +55,8 @@ def criar_rotas_aberturas(treino: TreinoAberturas) -> APIRouter:
 
     @rotas.post("/{abertura_id}/praticar")
     def praticar(abertura_id: str, pedido: PedidoPraticar | None = None) -> dict:
-        """Começa um treino: o servidor sorteia a linha e só manda os lances já jogados."""
-        return treino.praticar(abertura_id, pedido.linha if pedido else None)
+        """Começa um treino (ou continua o que estava em andamento): o servidor sorteia a linha e só manda os
+        lances já jogados."""
+        return treino.praticar(abertura_id, pedido.linha if pedido else None, nova=bool(pedido and pedido.nova))
 
     return rotas

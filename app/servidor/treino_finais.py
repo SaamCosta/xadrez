@@ -30,7 +30,9 @@ from .ajudas import material
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida
 from .progresso_finais import SUCESSOS_PARA_DOMINAR, ProgressoFinais
-from .treino_licoes import LIMITE_DICA, PECAS, depois_do_adversario, depois_do_jogador
+from .sessoes_salvas import SessoesSalvas, impressao
+from .treino_licoes import (LIMITE_DICA, PECAS, depois_do_adversario, depois_do_jogador, tabuleiro_de_json,
+                            tabuleiro_para_json)
 
 log = logging.getLogger(__name__)
 
@@ -65,11 +67,31 @@ class Sessao:
     def terminou(self) -> bool:
         return self.situacao != "jogando"
 
+    def para_json(self) -> dict:
+        """O que a tentativa em andamento precisa para continuar depois de fechar o app (7.1)."""
+        return {"indice": self.indice, "tabuleiro": tabuleiro_para_json(self.board), "saldo_inicial": self.saldo_inicial,
+                "lances_jogador": self.lances_jogador, "sans": self.sans, "nivel_dica": self.nivel_dica,
+                "usou_seta": self.usou_seta}
+
+    @classmethod
+    def de_json(cls, sessao_id: int, final: dict, dados: dict) -> "Sessao":
+        indice = dados["indice"]
+        if not 0 <= indice < len(final["posicoes"]):
+            raise ValueError("posição fora do final")
+        board = tabuleiro_de_json(dados["tabuleiro"])
+        if board.root().fen() != chess.Board(final["posicoes"][indice]["fen"]).fen():
+            raise ValueError("a posição do final mudou")
+        return cls(sessao_id, final, indice, board, saldo_inicial=dados["saldo_inicial"],
+                   lances_jogador=dados["lances_jogador"], sans=list(dados["sans"]), nivel_dica=dados["nivel_dica"],
+                   usou_seta=bool(dados["usou_seta"]))
+
 
 class TreinoFinais:
     def __init__(self, progresso: ProgressoFinais, motor: Motor | None, pasta: Path = finais.PASTA,
-                 sorteio: random.Random | None = None, titulos_licoes: Callable[[], dict[str, str]] | None = None):
+                 sorteio: random.Random | None = None, titulos_licoes: Callable[[], dict[str, str]] | None = None,
+                 sessoes: SessoesSalvas | None = None):
         self.progresso = progresso
+        self.sessoes = sessoes                  # as tentativas gravadas no banco (7.1); None = só na memória
         self.titulos_licoes = titulos_licoes    # {id: título} das lições, para os pré-requisitos
         self.motor = motor
         self.pasta = pasta
@@ -149,6 +171,14 @@ class TreinoFinais:
         `anterior`: a sessão que o jogador estava jogando ("Outra posição"). Se ela ficou pela metade
         (com algum lance e sem terminar), conta como falha."""
         final = self._final(final_id)
+        aviso = None
+        if mesma_de is None and anterior is None:
+            # Abrir a tela (ou recarregar): continua a tentativa em andamento deste final, se houver
+            continuar, aviso = self._em_andamento(final)
+            if continuar is not None:
+                return {"final": self._publico(final),
+                        "progresso": self._progresso_publico(self.progresso.um(final_id)),
+                        "continuando": True, "aviso": None, "estado": self._estado(continuar)}
         indice = None
         for velha_id in {mesma_de, anterior} - {None}:
             with self._trava:
@@ -162,18 +192,65 @@ class TreinoFinais:
                     velha.situacao = "falhou"
                     velha.mensagem = "Você recomeçou no meio da tentativa."
                     velha.resultado = self.progresso.registrar(final_id, sucesso=False)
+        if indice is None and mesma_de is not None and anterior is None:
+            # A tentativa saiu da memória (o app foi fechado): a mesma posição da tentativa gravada
+            salva = self.sessoes.ler("final", final_id) if self.sessoes else None
+            if salva and isinstance(salva[1].get("indice"), int) and 0 <= salva[1]["indice"] < len(final["posicoes"]):
+                indice = salva[1]["indice"]
         if indice is None:
             indice = self._sortear(final)
         self._ultima[final_id] = indice
         board = chess.Board(final["posicoes"][indice]["fen"])
         s = Sessao(next(self._ids), final, indice, board, saldo_inicial=material(board, board.turn))
+        self._guardar(s)
+        self.progresso.comecar(final_id)
+        self._salvar(s)
+        return {"final": self._publico(final), "progresso": self._progresso_publico(self.progresso.um(final_id)),
+                "continuando": False, "aviso": aviso, "estado": self._estado(s)}
+
+    # ---- Tentativas gravadas no banco (7.1) ---------------------------------------------------------
+
+    def _guardar(self, s: Sessao) -> None:
         with self._trava:
             self._sessoes[s.id] = s
             while len(self._sessoes) > MAXIMO_SESSOES:
                 self._sessoes.popitem(last=False)
-        self.progresso.comecar(final_id)
-        return {"final": self._publico(final), "progresso": self._progresso_publico(self.progresso.um(final_id)),
-                "estado": self._estado(s)}
+
+    def _salvar(self, s: Sessao) -> None:
+        """Grava a tentativa em andamento (uma por final); a terminada sai do banco."""
+        if self.sessoes is None:
+            return
+        if s.terminou:
+            self.sessoes.apagar("final", s.final["id"])
+        else:
+            self.sessoes.salvar("final", s.final["id"], impressao(s.final), s.para_json())
+
+    def _em_andamento(self, final: dict) -> tuple[Sessao | None, str | None]:
+        """A tentativa em andamento deste final: a que está na memória ou a gravada no banco."""
+        with self._trava:
+            na_memoria = next((s for s in reversed(self._sessoes.values())
+                               if s.final["id"] == final["id"] and not s.terminou), None)
+        if na_memoria is not None:
+            return na_memoria, None
+        if self.sessoes is None:
+            return None, None
+        salva = self.sessoes.ler("final", final["id"])
+        if salva is None:
+            return None, None
+        versao, dados = salva
+        if versao != impressao(final):
+            log.info("Final %s mudou desde a tentativa salva: começa uma nova", final["id"])
+            self.sessoes.apagar("final", final["id"])
+            return None, "Este final mudou numa versão nova do app; a tentativa que estava pela metade foi descartada."
+        try:
+            s = Sessao.de_json(next(self._ids), final, dados)
+        except (KeyError, TypeError, ValueError, IndexError):
+            log.warning("Tentativa salva do final %s não pôde ser lida", final["id"], exc_info=True)
+            self.sessoes.apagar("final", final["id"])
+            return None, None
+        self._ultima[final["id"]] = s.indice
+        self._guardar(s)
+        return s, None
 
     def _publico(self, final: dict) -> dict:
         """O final para a tela, com os pré-requisitos pelo título (os que não existem na trilha ficam de fora)."""
@@ -242,6 +319,7 @@ class TreinoFinais:
                     s.mensagem = f"{mensagem} {s.final['acerto']}"
                 s.resultado = self.progresso.registrar(s.final["id"], sucesso=situacao == "cumpriu",
                                                        com_seta=s.usou_seta)
+            self._salvar(s)
             return {"uci": lance.uci(), "san": san, "resposta": resposta, "situacao": s.situacao,
                     "mensagem": s.mensagem, "estado": self._estado(s)}
 
@@ -267,6 +345,7 @@ class TreinoFinais:
             if s.nivel_dica < len(dicas):
                 texto = dicas[s.nivel_dica]
                 s.nivel_dica += 1
+                self._salvar(s)
                 return {"tipo": "texto", "texto": texto, "estado": self._estado(s)}
             if self.motor is None:
                 raise MotorIndisponivel("O Stockfish não foi encontrado. Rode o instalar.bat.")
@@ -274,6 +353,7 @@ class TreinoFinais:
             lance = info[0]["pv"][0]
             s.nivel_dica += 1
             s.usou_seta = True
+            self._salvar(s)
             peca = s.board.piece_at(lance.from_square)
             return {"tipo": "lance", "de": chess.square_name(lance.from_square),
                     "para": chess.square_name(lance.to_square), "peca": PECAS[peca.piece_type],

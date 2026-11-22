@@ -144,8 +144,9 @@ e o seu rating nos sites (das partidas importadas). Cada gráfico tem "Ver os n�
 
 ### Configurações
 
-O tamanho das letras, a IA, a análise automática (e a profundidade), seus usuários do Lichess e do Chess.com e os
-backups.
+O tamanho das letras, a IA, a análise automática (e a profundidade), seus usuários do Lichess e do Chess.com, os
+backups, o **"Gerar relatório de problema"** (veja "Quando algo dá errado") e o **"Sobre o app"**: a versão, os
+projetos que o app usa e o texto de cada licença.
 
 ---
 
@@ -220,11 +221,37 @@ hora e fica guardado no `config.json`.
 - **A importação falhou**: sem internet, nome de usuário errado ou o site fora do ar; tente mais tarde.
 - **O app não abre**: rode o `instalar.bat`. Se continuar, os detalhes estão em `dados\logs\app.log`.
 - **Perdi algo**: restaure um backup (veja "Backups" acima).
+- **Lições, finais e aberturas pela metade**: fechar o app no meio não perde nada; ao abrir de novo o mesmo treino,
+  ele continua de onde parou ("Recomeçar a lição" começa do zero). Se uma versão nova do app mudou aquela lição ou
+  aquele final, ele recomeça do início e avisa (as estrelas e o progresso já ganhos continuam).
+
+### Mandar um relatório de problema
+
+Se algo deu errado e você quer avisar quem cuida do app:
+
+1. Abra **Configurações** e desça até **"Algo deu errado?"**.
+2. Clique em **"Gerar relatório de problema"**. Aparece um arquivo `Xadrez-relatorio-<data>.zip` na sua **área de
+   trabalho** ("Mostrar o arquivo" abre a pasta).
+3. Mande esse arquivo por e-mail ou mensagem, contando **o que você estava fazendo** e o que apareceu na tela.
+
+O relatório leva os registros do app (`dados\logs`), a versão do app e do banco, a versão do Windows, o tamanho e a
+escala da tela, se o Stockfish e a janela (WebView2) respondem e **só as contagens** do banco (quantas partidas, quantas
+lições…). Ele **não leva** as suas partidas, o arquivo `config.json`, as chaves de IA nem os seus nomes de usuário do
+Lichess e do Chess.com (a pasta do seu usuário do Windows aparece como `%USERPROFILE%`). Se o app nem abre, mande o
+arquivo `dados\logs\app.log`.
 
 ## Limitações conhecidas
 
-- Fechar o app no meio de uma lição, de um puzzle, de uma linha de abertura ou de um final perde só aquela tentativa
-  (as partidas contra o computador ficam salvas lance a lance).
+- Fechar o app no meio de um **puzzle** perde só aquele puzzle (as partidas ficam salvas lance a lance; as lições, os
+  finais e as linhas de abertura continuam de onde pararam).
 - Os níveis do computador têm um rating **aproximado**: se um nível parecer fácil ou difícil demais, é ajustável.
 - Na primeira importação vêm só as 50 partidas mais recentes de cada site.
 - Os primeiros puzzles mexem bastante no rating de puzzles; depois de uns 10 a 20 ele se acalma.
+
+## Licença
+
+O Xadrez é software livre, distribuído sob a **GNU General Public License, versão 3 (GPL-3.0)**: o texto está no
+arquivo `LICENSE`, nesta pasta. Você pode usar, copiar, passar para os amigos e modificar o app; se distribuir uma
+versão (modificada ou não), ela também tem de ser GPL-3.0 e ir com o código-fonte (que já está aqui: `app\servidor`
+e `app\web`). O app usa o Stockfish, o chessground e o python-chess (GPL-3.0), o chess.js (BSD-2), os puzzles do
+Lichess (CC0) e outras bibliotecas listadas, com as licenças, em **Configurações → Sobre o app**.

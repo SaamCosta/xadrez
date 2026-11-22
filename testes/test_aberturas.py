@@ -298,10 +298,11 @@ def test_o_sorteio_prefere_as_linhas_menos_praticadas(treino):
     estado = treino.praticar("branca", linha=0)
     jogar(treino, estado, "e2e4", "g1f3", "f1c4")
     for _ in range(5):   # a Italiana já foi praticada: sempre sai a Siciliana
-        estado = treino.praticar("branca")
+        estado = treino.praticar("branca", nova=True)
         assert treino.lance(estado["sessao"], "e2e4")["respostas"][0]["san"] == "c5"
     jogar(treino, estado, "g1f3", "d2d4")
-    vistas = {treino.lance(treino.praticar("branca")["sessao"], "e2e4")["respostas"][0]["san"] for _ in range(30)}
+    vistas = {treino.lance(treino.praticar("branca", nova=True)["sessao"], "e2e4")["respostas"][0]["san"]
+              for _ in range(30)}
     assert vistas == {"e5", "c5"}   # empatadas: as duas aparecem
 
 

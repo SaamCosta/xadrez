@@ -595,7 +595,7 @@ def test_puzzles_da_licao_nao_repetem_os_ja_vistos(com_puzzles):
     # Abrir de novo, na mesma abertura do app, também não repete: sem puzzle novo, o passo é pulado
     s = treino.abrir("p", recomecar=True)["estado"]["sessao"]
     estado = treino.avancar(s)["estado"]
-    assert estado["puzzle"] == {"disponivel": False, "total": 0} and estado["resolvido"]
+    assert estado["puzzle"] == {"disponivel": False, "total": 0, "banco": True} and estado["resolvido"]
 
 
 def test_sem_o_banco_de_puzzles_o_passo_vira_aviso(tmp_path):
@@ -605,7 +605,7 @@ def test_sem_o_banco_de_puzzles_o_passo_vira_aviso(tmp_path):
         treino = TreinoLicoes(progresso, motor=None, pasta=pasta, arquivo_puzzles=arquivo)
         s = treino.abrir("p", recomecar=True)["estado"]["sessao"]
         estado = treino.avancar(s)["estado"]
-        assert estado["resolvido"] and estado["puzzle"] == {"disponivel": False, "total": 0}
+        assert estado["resolvido"] and estado["puzzle"] == {"disponivel": False, "total": 0, "banco": False}
         with pytest.raises(ErroPartida):
             treino.lance(s, "e2e4")
         with pytest.raises(ErroPartida):

@@ -38,6 +38,7 @@ from .ajudas import material
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida
 from .progresso_licoes import ProgressoLicoes
+from .sessoes_salvas import SessoesSalvas, impressao
 
 log = logging.getLogger(__name__)
 
@@ -222,6 +223,25 @@ def _recupera_material(board: chess.Board, saldo_inicial: int) -> bool:
 
 # ---- Sessão ------------------------------------------------------------------------------------------
 
+def tabuleiro_para_json(board: chess.Board | None) -> dict | None:
+    """A posição de partida e os lances feitos (o histórico conta: repetição, "lances feitos" do puzzle)."""
+    if board is None:
+        return None
+    return {"fen": board.root().fen(), "lances": [lance.uci() for lance in board.move_stack]}
+
+
+def tabuleiro_de_json(dados: dict | None) -> chess.Board | None:
+    if dados is None:
+        return None
+    board = chess.Board(dados["fen"])
+    for uci in dados["lances"]:
+        lance = chess.Move.from_uci(uci)
+        if not board.is_legal(lance):
+            raise ValueError(f"lance ilegal na sessão salva: {uci}")
+        board.push(lance)
+    return board
+
+
 @dataclass
 class Sessao:
     id: int
@@ -251,6 +271,23 @@ class Sessao:
     def atual(self) -> dict:
         return self.licao["passos"][self.passo]
 
+    # Campos simples gravados como estão (o tabuleiro vai à parte; `promovida` só vale dentro de um lance)
+    CAMPOS = ("passo", "erros", "dicas", "resolvido", "etapa", "nivel_dica", "falhas_passo", "lances_jogador",
+              "falhou", "saldo_inicial", "puzzles", "puzzle_indice", "puzzle_feito")
+
+    def para_json(self) -> dict:
+        return {**{campo: getattr(self, campo) for campo in self.CAMPOS}, "tabuleiro": tabuleiro_para_json(self.board)}
+
+    @classmethod
+    def de_json(cls, sessao_id: int, licao: dict, dados: dict) -> "Sessao":
+        s = cls(sessao_id, licao)
+        for campo in cls.CAMPOS:
+            setattr(s, campo, dados[campo])
+        if not 0 <= s.passo < len(licao["passos"]):
+            raise ValueError("passo fora da lição")
+        s.board = tabuleiro_de_json(dados["tabuleiro"])
+        return s
+
     def entrar_no_passo(self) -> None:
         passo = self.atual
         self.resolvido = passo["tipo"] not in licoes.INTERATIVOS
@@ -275,8 +312,9 @@ class Sessao:
 class TreinoLicoes:
     def __init__(self, progresso: ProgressoLicoes, motor: Motor | None, pasta: Path = licoes.PASTA,
                  sorteio: random.Random | None = None, arquivo_puzzles: Path | None = None,
-                 puzzles_vistos: Callable[[], set[str]] | None = None):
+                 puzzles_vistos: Callable[[], set[str]] | None = None, sessoes: SessoesSalvas | None = None):
         self.progresso = progresso
+        self.sessoes = sessoes                        # as sessões gravadas no banco (7.1); None = só na memória
         self.motor = motor
         self.pasta = pasta
         self.sorteio = sorteio or random.Random()
@@ -357,19 +395,23 @@ class TreinoLicoes:
         if not self.liberada(licao_id, concluidas):
             anterior = conteudo.licoes[conteudo.anterior(licao_id)]["titulo"]
             raise ErroPartida(f'Esta lição ainda está bloqueada. Conclua antes a lição "{anterior}".', 409)
+        aviso = None
         with self._trava:
             sessao = None if recomecar else next(
                 (s for s in reversed(self._sessoes.values()) if s.licao["id"] == licao_id and not s.terminou), None)
-            continuando = sessao is not None and sessao.passo > 0
+            if sessao is None and not recomecar:
+                sessao, aviso = self._restaurar(licao)
+                if sessao is not None:
+                    self._guardar(sessao)
+            continuando = sessao is not None and (sessao.passo > 0 or self._comecou_o_passo(sessao))
             if sessao is None:
                 for antiga in [s for s in self._sessoes.values() if s.licao["id"] == licao_id]:
                     del self._sessoes[antiga.id]
                 sessao = Sessao(next(self._ids), licao)
                 self._entrar(sessao)
-                self._sessoes[sessao.id] = sessao
-                while len(self._sessoes) > MAXIMO_SESSOES:
-                    self._sessoes.popitem(last=False)
+                self._guardar(sessao)
                 self.progresso.iniciar(licao_id)
+                self._salvar(sessao)
         modulo = next(m for m in conteudo.modulos if m["id"] == licao["modulo"])
         feito = progresso.get(licao_id)
         return {
@@ -380,6 +422,7 @@ class TreinoLicoes:
                 "passos": [licoes.publico(passo) for passo in licao["passos"]],
             },
             "continuando": continuando,
+            "aviso": aviso,
             "ja_concluida": licao_id in concluidas,
             "estrelas": feito["estrelas"] if feito else 0,
             "estado": self._estado(sessao),
@@ -391,6 +434,48 @@ class TreinoLicoes:
         if s is None:
             raise ErroPartida("Esta lição não está mais aberta. Abra de novo pela trilha.", 404)
         return s
+
+    # ---- Sessões gravadas no banco (7.1) -------------------------------------------------------------
+
+    def _guardar(self, sessao: Sessao) -> None:
+        """Na memória (chamado com self._trava)."""
+        self._sessoes[sessao.id] = sessao
+        while len(self._sessoes) > MAXIMO_SESSOES:
+            self._sessoes.popitem(last=False)
+
+    @staticmethod
+    def _comecou_o_passo(s: Sessao) -> bool:
+        """Já fez alguma coisa na lição (para a tela dizer "continuando")."""
+        return bool(s.erros or s.dicas or s.etapa or s.lances_jogador or s.puzzle_indice or s.puzzle_feito
+                    or s.falhas_passo)
+
+    def _salvar(self, s: Sessao) -> None:
+        """Grava a sessão depois de cada mudança; a lição terminada sai do banco."""
+        if self.sessoes is None:
+            return
+        if s.terminou:
+            self.sessoes.apagar("licao", s.licao["id"])
+        else:
+            self.sessoes.salvar("licao", s.licao["id"], impressao(s.licao), s.para_json())
+
+    def _restaurar(self, licao: dict) -> tuple[Sessao | None, str | None]:
+        """A sessão gravada desta lição (depois de fechar e abrir o app), se o conteúdo ainda for o mesmo."""
+        if self.sessoes is None:
+            return None, None
+        salva = self.sessoes.ler("licao", licao["id"])
+        if salva is None:
+            return None, None
+        versao, dados = salva
+        if versao != impressao(licao):
+            log.info("Lição %s mudou desde a sessão salva: recomeça do início", licao["id"])
+            self.sessoes.apagar("licao", licao["id"])
+            return None, "Esta lição mudou numa versão nova do app, por isso ela recomeçou do início."
+        try:
+            return Sessao.de_json(next(self._ids), licao, dados), None
+        except (KeyError, TypeError, ValueError, IndexError):
+            log.warning("Sessão salva da lição %s não pôde ser lida: recomeça do início", licao["id"], exc_info=True)
+            self.sessoes.apagar("licao", licao["id"])
+            return None, None
 
     def _estado(self, s: Sessao) -> dict:
         passo = s.atual
@@ -406,6 +491,8 @@ class TreinoLicoes:
             estado["proxima_dica"] = None if s.resolvido else self._degraus(s)[min(s.nivel_dica, 2)]
         if tipo == "puzzle":
             estado["puzzle"] = self._estado_do_puzzle(s)
+            if not s.puzzles:   # sem o banco, ou o banco não tem puzzle novo deste tema (a tela diz qual dos dois)
+                estado["puzzle"]["banco"] = self.arquivo_puzzles is not None and puzzles.banco_valido(self.arquivo_puzzles)
             estado["pergunta"] = self._pergunta_do_puzzle(s)
         if tipo == "jogar_ate":
             estado["jogo"] = {
@@ -424,15 +511,18 @@ class TreinoLicoes:
                 # Dentro do passo de puzzles: o próximo puzzle
                 s.puzzle_indice += 1
                 self._por_puzzle(s)
+                self._salvar(s)
                 return {"estado": self._estado(s), "fim": None}
             if not s.resolvido:
                 raise ErroPartida("Resolva este passo antes de continuar.", 409)
             if s.passo + 1 < len(s.licao["passos"]):
                 s.passo += 1
                 self._entrar(s)
+                self._salvar(s)
                 return {"estado": self._estado(s), "fim": None}
             s.terminou = True
             s.fim = self._concluir(s)
+            self._salvar(s)
             return {"estado": self._estado(s), "fim": s.fim}
 
     def _concluir(self, s: Sessao) -> dict:
@@ -471,10 +561,13 @@ class TreinoLicoes:
                 raise ErroPartida("Este passo não está esperando um lance.", 409)
             lance = self._lance_legal(s, uci)
             if tipo == "exercicio":
-                return self._lance_do_exercicio(s, lance)
-            if tipo == "puzzle":
-                return self._lance_do_puzzle(s, lance)
-            return self._lance_do_jogo(s, lance)
+                resposta = self._lance_do_exercicio(s, lance)
+            elif tipo == "puzzle":
+                resposta = self._lance_do_puzzle(s, lance)
+            else:
+                resposta = self._lance_do_jogo(s, lance)
+            self._salvar(s)
+            return resposta
 
     def _lance_do_exercicio(self, s: Sessao, lance: chess.Move, mostrado: bool = False) -> dict:
         etapa = s.atual["etapas"][s.etapa]
@@ -663,6 +756,7 @@ class TreinoLicoes:
             if s.terminou or s.resolvido or s.atual["tipo"] != "jogar_ate":
                 raise ErroPartida("Este passo não pode ser recomeçado.", 409)
             s.recomecar_posicao()
+            self._salvar(s)
             return {"estado": self._estado(s)}
 
     def pular(self, sessao_id: int) -> dict:
@@ -674,6 +768,7 @@ class TreinoLicoes:
             if s.falhas_passo < FALHAS_PARA_PULAR and self._ha_motor():
                 raise ErroPartida("Tente mais um pouco antes de pular este passo.", 409)
             s.resolvido = True
+            self._salvar(s)
             return {"estado": self._estado(s)}
 
     # ---- Quiz ------------------------------------------------------------------------------------------
@@ -691,6 +786,7 @@ class TreinoLicoes:
                 s.resolvido = True
             else:
                 s.erros += 1
+            self._salvar(s)
             return {"opcao": opcao, "certa": escolha["certa"], "retorno": escolha["retorno"],
                     "estado": self._estado(s)}
 
@@ -709,10 +805,13 @@ class TreinoLicoes:
                     or tipo not in ("exercicio", "jogar_ate", "puzzle"):
                 raise ErroPartida("Não há dica para este passo agora.", 409)
             if tipo == "exercicio":
-                return self._dica_do_exercicio(s)
-            if tipo == "puzzle":
-                return self._dica_do_puzzle(s)
-            return self._dica_do_jogo(s)
+                resposta = self._dica_do_exercicio(s)
+            elif tipo == "puzzle":
+                resposta = self._dica_do_puzzle(s)
+            else:
+                resposta = self._dica_do_jogo(s)
+            self._salvar(s)
+            return resposta
 
     @staticmethod
     def _resposta_modelo(s: Sessao) -> chess.Move:

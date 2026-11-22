@@ -67,9 +67,10 @@ export function textoObjetivo(objetivo) {
   }[objetivo.tipo] || '';
 }
 
-// "Lance 3 de 15"
+// "Lance 3 de 15": o lance da vez; depois de uma falha, o lance em que ela aconteceu (não há lance da vez)
 export function textoContagem(jogo) {
-  return `Lance ${Math.min(jogo.lances + 1, jogo.limite)} de ${jogo.limite}`;
+  const numero = jogo.falhou ? jogo.lances : jogo.lances + 1;
+  return `Lance ${Math.max(1, Math.min(numero, jogo.limite))} de ${jogo.limite}`;
 }
 
 // Setas e destaques do conteúdo no formato do chessground (setAutoShapes)
