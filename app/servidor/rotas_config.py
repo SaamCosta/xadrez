@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from . import ia
 from .analise import PROFUNDIDADE_PADRAO
-from .config import atualizar_config, carregar_config
+from .config import TAMANHOS_FONTE, atualizar_config, carregar_config, fonte_valida
 from .importacao_partidas import publico_config
 from .partidas import ErroPartida
 
@@ -36,6 +36,10 @@ class MudancaAnalise(BaseModel):
     profundidade: int | None = None
 
 
+class MudancaInterface(BaseModel):
+    fonte: str
+
+
 class PedidoTeste(BaseModel):
     provedor: str
     chave: str | None = None  # a chave digitada e ainda não salva (opcional)
@@ -57,7 +61,8 @@ def criar_rotas_config(arquivo_config: Path, cliente: ia.ClienteIA) -> APIRouter
 
     def tudo(config: dict) -> dict:
         return {"ia": ia.publico(config.get("ia")), "analise": _analise_publica(config.get("analise") or {}),
-                "importacao": publico_config(config.get("importacao"))}
+                "importacao": publico_config(config.get("importacao")),
+                "interface": {"fonte": fonte_valida(config), "tamanhos": TAMANHOS_FONTE}}
 
     @rotas.get("")
     def ver() -> dict:
@@ -91,6 +96,20 @@ def criar_rotas_config(arquivo_config: Path, cliente: ia.ClienteIA) -> APIRouter
                 config["analise"]["automatica"] = pedido.automatica
             if pedido.profundidade is not None:
                 config["analise"]["profundidade"] = pedido.profundidade
+        return tudo(atualizar_config(arquivo_config, mudar))
+
+    @rotas.get("/interface")
+    def ver_interface() -> dict:
+        # Pedido leve, feito por toda tela ao abrir o app (sem ler a IA nem as contas)
+        return {"fonte": fonte_valida(carregar_config(arquivo_config)), "tamanhos": TAMANHOS_FONTE}
+
+    @rotas.post("/interface")
+    def mudar_interface(pedido: MudancaInterface) -> dict:
+        if pedido.fonte not in TAMANHOS_FONTE:
+            raise ErroPartida("Tamanho de letra inválido.")
+
+        def mudar(config: dict) -> None:
+            config.setdefault("interface", {})["fonte"] = pedido.fonte
         return tudo(atualizar_config(arquivo_config, mudar))
 
     return rotas

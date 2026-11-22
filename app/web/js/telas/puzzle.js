@@ -359,6 +359,12 @@ export function montar(raiz, parametros) {
 
   function aoTeclar(evento) {
     if (escolhendoPromocao || estado !== 'fim') return;
+    // Enter no fim = "Próximo puzzle" (como o Continuar das lições), a não ser num botão ou no chat
+    if (evento.key === 'Enter' && !['BUTTON', 'A', 'INPUT', 'TEXTAREA', 'SELECT'].includes(evento.target.tagName)) {
+      evento.preventDefault();
+      carregar();
+      return;
+    }
     const alvo = teclaDeNavegacao(evento);
     if (alvo) {
       evento.preventDefault();

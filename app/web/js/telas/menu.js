@@ -9,7 +9,7 @@ const CARTOES = [
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução, os erros que mais se repetem e o que estudar hoje.', rota: '/progresso' },
-  { titulo: 'Configurações', icone: '⚙', texto: 'A IA opcional, a análise e seus usuários do Lichess e do Chess.com.', rota: '/configuracoes' },
+  { titulo: 'Configurações', icone: '⚙', texto: 'O tamanho das letras, a IA opcional, a análise, seus usuários do Lichess e do Chess.com e os backups.', rota: '/configuracoes' },
 ];
 
 function criarCartao({ titulo, icone, texto, rota }) {

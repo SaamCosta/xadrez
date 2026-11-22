@@ -452,7 +452,7 @@ class Progresso:
         nivel = NIVEIS[n]
         if rating["jogos"]:
             texto = (f"Seu rating estimado em partidas é {rating['valor']}{'?' if rating['provisorio'] else ''}: "
-                     f"o nível {n} (Elo {nivel.elo}) é um bom desafio.")
+                     f"o nível {n} (rating {nivel.elo}) é um bom desafio.")
         else:
             texto = "Para começar, o nível 1 erra como um iniciante: dá para pegar o jeito de novo."
         partida = {"tipo": "partida", "grupo": "partida", "prioridade": 0,

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from . import VERSAO, aberturas, finais, licoes, stockfish
+from . import VERSAO, aberturas, backup, finais, licoes, stockfish
 from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
@@ -35,6 +35,7 @@ from .progresso_licoes import ProgressoLicoes
 from .progresso_puzzles import ProgressoPuzzles
 from .rotas_aberturas import criar_rotas_aberturas
 from .rotas_analise import criar_rotas_analise
+from .rotas_backup import criar_rotas_backup
 from .rotas_chat import criar_rotas_chat
 from .rotas_config import criar_rotas_config
 from .rotas_finais import criar_rotas_finais
@@ -93,7 +94,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               pasta_aberturas: Path = aberturas.PASTA, pasta_finais: Path = finais.PASTA,
               transporte_ia: httpx.BaseTransport | None = None,
               transporte_importacao: httpx.BaseTransport | None = None,
-              abrir_no_navegador: Callable[[str], object] | None = None) -> FastAPI:
+              abrir_no_navegador: Callable[[str], object] | None = None,
+              abrir_pasta: Callable[[Path], object] | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -102,7 +104,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `pasta_finais`: onde estão os finais (idem).
     `transporte_ia`: troca a rede dos provedores de IA por uma falsa (os testes não usam a internet).
     `transporte_importacao`: o mesmo para o Lichess e o Chess.com (importar partidas).
-    `abrir_no_navegador`: troca o "Ver no site" (navegador do sistema) por uma função falsa."""
+    `abrir_no_navegador`: troca o "Ver no site" (navegador do sistema) por uma função falsa.
+    `abrir_pasta`: troca o "Abrir a pasta dos backups" (Explorador do Windows) por uma função falsa."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -145,12 +148,15 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         for linha in recentes:
             analisador.agendar(linha["id"])
 
+    servico_backup = backup.ServicoBackup(dados, agora=agora)
+
     importador_partidas = ImportadorPartidas(partidas, arquivos["config"], transporte=transporte_importacao,
                                              ao_importar=analisar_importadas)
 
     # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
     # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco
-    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, importador_partidas.encerrar,
+    ao_encerrar: list[Callable[[], None]] = [servico_backup.encerrar, partidas.salvar_abertas,
+                                             importador_partidas.encerrar,
                                              analisador.encerrar, importador.encerrar,
                                              motor.encerrar, partidas.fechar, progresso_puzzles.fechar,
                                              progresso_licoes.fechar, progresso_aberturas.fechar,
@@ -160,8 +166,12 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     async def ciclo_de_vida(app: FastAPI):
         configurar_logs(arquivos["logs"])
         log.info("Iniciando o servidor do Xadrez %s", VERSAO)
+        # Antes de uma migração nova, uma cópia do banco como estava (é pequeno: poucos ms)
+        backup.antes_de_atualizar(dados, agora)
         app.state.versao_esquema = preparar_banco(arquivos["banco"])
         info_stockfish.iniciar()
+        # O backup do dia roda numa thread: não atrasa a janela
+        servico_backup.iniciar()
         yield
         log.info("Encerrando o servidor")
         for funcao in ao_encerrar:
@@ -185,6 +195,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.chat = chat
     app.state.importador_partidas = importador_partidas
     app.state.progresso = progresso
+    app.state.backup = servico_backup
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -245,5 +256,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
                         criar_rotas_importacao(importador_partidas, partidas, arquivos["config"], abrir_no_navegador))
     app.include_router(rotas_importacao)
     app.include_router(criar_rotas_progresso(progresso))
+    app.include_router(criar_rotas_backup(servico_backup, abrir_pasta))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

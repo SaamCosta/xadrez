@@ -28,7 +28,7 @@ import uvicorn  # noqa: E402
 
 from app.servidor.caminhos import DADOS, arquivos_de_dados  # noqa: E402
 from app.servidor.instancia import Trava, gravar_info, ler_info, mensagem, trazer_para_frente  # noqa: E402
-from app.servidor.janela import abrir_janela  # noqa: E402
+from app.servidor.janela import abrir_janela, registrar_tempo_de_abertura  # noqa: E402
 from app.servidor.logs import configurar_logs  # noqa: E402
 from app.servidor.main import criar_app  # noqa: E402
 
@@ -99,6 +99,7 @@ def main() -> int:
         gravar_info(arquivos["instancia"], porta)
         url = f"http://127.0.0.1:{porta}/"
         log.info("Servidor em %s", url)
+        registrar_tempo_de_abertura("Servidor pronto")
         abrir_janela(url, arquivos)
         log.info("Janela fechada")
         return 0

@@ -7,10 +7,14 @@ async function pedir(caminho, opcoes) {
   try {
     resposta = await fetch(caminho, opcoes);
   } catch {
-    throw new ErroApi('Não foi possível falar com o servidor do app.');
+    throw new ErroApi('Não foi possível falar com o app. Feche a janela e abra de novo pelo atalho.');
   }
   const corpo = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new ErroApi(corpo.erro || `Erro ${resposta.status} ao acessar ${caminho}.`);
+  // Sem a mensagem do servidor, nada de código técnico na tela (o caminho e o código vão para o console)
+  if (!resposta.ok) {
+    if (!corpo.erro) console.error(`Erro ${resposta.status} em ${caminho}`);
+    throw new ErroApi(corpo.erro || 'O app não conseguiu fazer isso agora. Tente de novo.');
+  }
   return corpo;
 }
 

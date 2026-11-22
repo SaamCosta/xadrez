@@ -1,7 +1,8 @@
 // Roteador simples por hash: cada tela é um módulo com montar(raiz, parametros) que devolve uma função de limpeza.
 // Ex.: #/partida?id=3 abre a tela '/partida' com parametros.get('id') === '3'.
-import { avisar } from './api.js';
+import { avisar, obter } from './api.js';
 import { fecharModais } from './componentes/modal.js';
+import { aplicarFonte } from './config-comum.js';
 
 const TELAS = {
   '/': () => import('./telas/menu.js'),
@@ -47,6 +48,17 @@ async function mostrarTela() {
   }
 }
 
+// Tamanho das letras de todas as telas (6.1): a preferência vem do config.json, pelo servidor
+async function carregarFonte() {
+  try {
+    const r = await obter('/api/config/interface');
+    aplicarFonte(document, r.fonte, r.tamanhos);
+  } catch {
+    // Sem a preferência, fica o tamanho normal do CSS
+  }
+}
+
 window.addEventListener('hashchange', mostrarTela);
 window.addEventListener('error', (evento) => console.error(evento.error || evento.message));
-mostrarTela();
+// A fonte antes da primeira tela, para ela não "pular" de tamanho (o pedido é local: poucos ms)
+carregarFonte().finally(mostrarTela);

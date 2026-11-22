@@ -92,3 +92,20 @@ def trazer_para_frente(pid: int, titulo: str = "Xadrez") -> bool:
 def mensagem(texto: str, titulo: str = "Xadrez", erro: bool = False) -> None:
     MB_ICONINFORMATION, MB_ICONERROR = 0x40, 0x10
     ctypes.windll.user32.MessageBoxW(None, texto, titulo, MB_ICONERROR if erro else MB_ICONINFORMATION)
+
+
+def inicio_do_processo() -> float | None:
+    """Quando o Windows criou este processo (segundos desde 1970), para medir o tempo de abertura
+    desde o clique no atalho (inclui o Python carregando). None se não der para saber."""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32")  # instância própria: os argtypes não mudam o ctypes.windll
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        criacao, saida, kernel, usuario = (wintypes.FILETIME() for _ in range(4))
+        if not kernel32.GetProcessTimes(kernel32.GetCurrentProcess(), ctypes.byref(criacao), ctypes.byref(saida),
+                                        ctypes.byref(kernel), ctypes.byref(usuario)):
+            return None
+        intervalos = (criacao.dwHighDateTime << 32) | criacao.dwLowDateTime  # 100 ns desde 1601
+        return (intervalos - 116_444_736_000_000_000) / 10_000_000
+    except (AttributeError, OSError, ctypes.ArgumentError):
+        return None

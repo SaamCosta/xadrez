@@ -11,12 +11,13 @@ import logging
 import os
 import subprocess
 import threading
+import time
 import winreg
 from pathlib import Path
 
 from .caminhos import WEB
 from .config import carregar_config, salvar_config
-from .instancia import encontrar_janela
+from .instancia import encontrar_janela, inicio_do_processo
 
 log = logging.getLogger(__name__)
 
@@ -157,6 +158,13 @@ def aplicar_icone(titulo: str = TITULO) -> None:
             user32.SendMessageW(hwnd, WM_SETICON, tipo, hicon)
 
 
+def registrar_tempo_de_abertura(rotulo: str) -> None:
+    """Grava no log quanto tempo passou desde que o processo abriu (o clique no atalho)."""
+    inicio = inicio_do_processo()
+    if inicio is not None:
+        log.info("%s %.2f s depois de abrir o processo", rotulo, time.time() - inicio)
+
+
 def abrir_pywebview(url: str, arquivos: dict) -> None:
     import webview  # importado só aqui: carregar o pythonnet é lento
 
@@ -186,6 +194,9 @@ def abrir_pywebview(url: str, arquivos: dict) -> None:
     janela.events.moved += geometria.ao_mover
     janela.events.closing += geometria.salvar
     janela.events.shown += lambda: threading.Timer(0.3, aplicar_icone).start()
+    janela.events.shown += lambda: registrar_tempo_de_abertura("Janela visível")
+    # "loaded" = a página (index.html e os módulos) carregou: a partir daqui a tela inicial se desenha
+    janela.events.loaded += lambda: registrar_tempo_de_abertura("Janela pronta (página carregada)")
 
     # private_mode=False só para a pasta do WebView2 ficar em dados/webview (e não no %TEMP%).
     # O app não guarda nada importante no navegador: tudo fica no banco e no config.json.

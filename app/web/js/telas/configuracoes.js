@@ -3,7 +3,9 @@
 // (automática e profundidade). Tudo é gravado em dados/config.json pelo servidor.
 // Subfase 5.3: os nomes de usuário do Lichess e do Chess.com, para "Importar novas partidas" (Minhas partidas).
 // A chave digitada vai só para o servidor local; a tela nunca recebe a chave de volta.
+// Subfase 6.1: o tamanho das letras (vale para todas as telas, na hora) e os backups ("Fazer backup agora").
 import { avisar, enviar, obter } from '../api.js';
+import { aplicarFonte, opcoesFonte, resumoBackups, textoDataBackup, textoTamanho } from '../config-comum.js';
 import { moverNaOrdem, textoChave, textoProfundidade } from '../ia-comum.js';
 import { textoConta } from '../partidas-comum.js';
 import { escaparHtml } from '../revisao-comum.js';
@@ -42,6 +44,12 @@ export function montar(raiz) {
       <h2>Configurações</h2>
       <p class="painel-dica config-carregando">Carregando…</p>
       <div class="config-corpo" hidden>
+        <section class="config-bloco" aria-labelledby="titulo-fonte">
+          <h3 id="titulo-fonte">Tamanho das letras</h3>
+          <p class="campo-dica">Vale para todas as telas do app e muda na hora.</p>
+          <div class="config-fontes" role="radiogroup" aria-labelledby="titulo-fonte"></div>
+          <span class="config-salvo" aria-live="polite"></span>
+        </section>
         <section class="config-bloco" aria-labelledby="titulo-ia">
           <h3 id="titulo-ia">IA para explicar os lances (opcional)</h3>
           <p class="campo-dica">Na revisão das partidas, a IA escreve a explicação de um lance como um professor e faz o
@@ -93,6 +101,23 @@ export function montar(raiz) {
             <button type="button" class="botao" data-salvar="contas">Salvar os usuários</button>
           </div>
         </section>
+        <section class="config-bloco" aria-labelledby="titulo-backup">
+          <h3 id="titulo-backup">Backups</h3>
+          <p class="campo-dica">Uma vez por dia, ao abrir, o app guarda sozinho uma cópia das suas partidas, do progresso
+            e das configurações na pasta <code>dados\\backups</code> (ficam as 7 últimas, e também as 7 últimas feitas
+            por você). A cópia leva o <code>config.json</code> <strong>com as chaves de IA</strong>: não envie os
+            backups para ninguém. O banco de puzzles não entra (é baixado de novo pela tela de Puzzles).</p>
+          <p class="config-backup-resumo"></p>
+          <ul class="config-backups"></ul>
+          <p class="campo-dica">Para <strong>restaurar</strong> um backup, feche o app e abra o arquivo
+            <code>restaurar_backup.bat</code> na pasta do app: ele mostra a lista, pergunta qual e guarda antes uma cópia
+            do estado atual.</p>
+          <div class="formulario-acoes">
+            <span class="config-salvo" aria-live="polite"></span>
+            <button type="button" class="botao botao-secundario" data-backup="pasta">Abrir a pasta dos backups</button>
+            <button type="button" class="botao" data-backup="agora">Fazer backup agora</button>
+          </div>
+        </section>
       </div>
     </section>`;
 
@@ -102,6 +127,8 @@ export function montar(raiz) {
   const blocoIa = raiz.querySelector('[aria-labelledby="titulo-ia"]');
   const blocoAnalise = raiz.querySelector('[aria-labelledby="titulo-analise"]');
   const blocoContas = raiz.querySelector('[aria-labelledby="titulo-contas"]');
+  const blocoFonte = raiz.querySelector('[aria-labelledby="titulo-fonte"]');
+  const blocoBackup = raiz.querySelector('[aria-labelledby="titulo-backup"]');
   let config = null;
   let ordem = [];
   let desmontado = false;
@@ -166,6 +193,69 @@ export function montar(raiz) {
     }
   }
 
+  // Tamanho das letras (6.1): um botão por tamanho; a escolha vale na hora e é gravada no config.json
+  function desenharFonte() {
+    const { fonte, tamanhos } = config.interface;
+    blocoFonte.querySelector('.config-fontes').innerHTML = opcoesFonte(tamanhos).map((o) => `
+      <label class="config-fonte ${o.id === fonte ? 'config-fonte-atual' : ''}">
+        <input type="radio" name="fonte" value="${o.id}" ${o.id === fonte ? 'checked' : ''}>
+        <span style="font-size: ${o.px}px">${o.nome}</span></label>`).join('');
+  }
+
+  async function mudarFonte(nome) {
+    const anterior = config.interface.fonte;
+    aplicarFonte(document, nome, config.interface.tamanhos);
+    try {
+      const r = await enviar('/api/config/interface', { fonte: nome });
+      if (desmontado) return;
+      config.interface = r.interface;
+      desenharFonte();
+      mostrarSalvo(blocoFonte, 'Salvo.');
+    } catch (erro) {
+      aplicarFonte(document, anterior, config.interface.tamanhos);
+      if (!desmontado) {
+        desenharFonte();
+        mostrarSalvo(blocoFonte, erro.message, false);
+      }
+    }
+  }
+
+  function desenharBackups(situacao) {
+    blocoBackup.querySelector('.config-backup-resumo').textContent = resumoBackups(situacao);
+    blocoBackup.querySelector('.config-backups').innerHTML = situacao.backups.slice(0, 5).map((b) => `
+      <li>${escaparHtml(textoDataBackup(b.data))} · ${escaparHtml(b.nome_tipo)} · ${escaparHtml(textoTamanho(b.tamanho))}</li>`).join('')
+      + (situacao.backups.length > 5 ? `<li>… e mais ${situacao.backups.length - 5} na pasta.</li>` : '');
+    if (situacao.erro_diario) mostrarSalvo(blocoBackup, `O backup de hoje falhou: ${situacao.erro_diario}`, false);
+  }
+
+  async function carregarBackups() {
+    try {
+      const situacao = await obter('/api/backups');
+      if (!desmontado) desenharBackups(situacao);
+    } catch (erro) {
+      if (!desmontado) mostrarSalvo(blocoBackup, erro.message, false);
+    }
+  }
+
+  async function acaoBackup(botao) {
+    botao.disabled = true;
+    try {
+      if (botao.dataset.backup === 'pasta') {
+        await enviar('/api/backups/abrir-pasta');
+        return;
+      }
+      mostrarSalvo(blocoBackup, 'Fazendo o backup…');
+      const situacao = await enviar('/api/backups');
+      if (desmontado) return;
+      desenharBackups(situacao);
+      mostrarSalvo(blocoBackup, `Backup feito: ${situacao.criado.nome} (${textoTamanho(situacao.criado.tamanho)}).`);
+    } catch (erro) {
+      if (!desmontado) mostrarSalvo(blocoBackup, erro.message, false);
+    } finally {
+      botao.disabled = false;
+    }
+  }
+
   async function carregar() {
     try {
       config = await obter('/api/config');
@@ -175,7 +265,9 @@ export function montar(raiz) {
     }
     if (desmontado) return;
     desenhar();
+    desenharFonte();
     desenharContas(config.importacao);
+    carregarBackups();
   }
 
   async function salvarContas(botao) {
@@ -283,8 +375,17 @@ export function montar(raiz) {
     }
   }
 
+  raiz.addEventListener('change', (e) => {
+    if (config && e.target.name === 'fonte') mudarFonte(e.target.value);
+  });
+
   raiz.addEventListener('click', (e) => {
     if (!config) return;
+    const botaoBackup = e.target.closest('[data-backup]');
+    if (botaoBackup) {
+      acaoBackup(botaoBackup);
+      return;
+    }
     const salvar = e.target.closest('[data-salvar]');
     if (salvar) {
       if (salvar.dataset.salvar === 'ia') salvarIa(salvar);

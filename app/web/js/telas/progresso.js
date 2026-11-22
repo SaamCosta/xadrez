@@ -59,8 +59,9 @@ function notaForaDoRating(rp) {
   const partes = [];
   if (rp.fora.posicao) partes.push(`${plural(rp.fora.posicao, 'começou', 'começaram')} a partir de uma posição`);
   if (rp.fora.curta) partes.push(`${plural(rp.fora.curta, 'foi curta demais', 'foram curtas demais')}`);
-  const base = 'O rating é calculado pelos seus resultados contra os níveis do computador (o "Elo aprox." de cada '
-    + 'um), como o rating dos puzzles. As partidas importadas ficam de fora: o rating dos sites é de outra escala.';
+  const base = 'O rating é a pontuação de força (começa em 800; sobe quando você vence e desce quando perde). Ele é '
+    + 'calculado pelos seus resultados contra os níveis do computador (pelo rating aproximado de cada nível, o mesmo '
+    + 'da tela Nova partida), como o rating dos puzzles. As partidas importadas ficam de fora: o rating dos sites é de outra escala.';
   return partes.length ? `${base} Não contam: ${partes.join('; ')} (menos de 5 lances de cada lado, sem mate).` : base;
 }
 

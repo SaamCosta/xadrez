@@ -12,9 +12,14 @@ from .ia import PADRAO_IA
 
 log = logging.getLogger(__name__)
 
+# Tamanho do texto de todas as telas (subfase 6.1): nome → tamanho da fonte base, em px.
+# Fica aqui, e não no navegador; a tela de Configurações muda e a interface aplica ao abrir.
+TAMANHOS_FONTE: dict[str, int] = {"pequena": 14, "normal": 16, "grande": 18, "muito_grande": 20}
+
 PADRAO: dict = {
     "janela": {"largura": None, "altura": None, "x": None, "y": None, "maximizada": False},
     # Última escolha da tela "Nova partida", para já vir marcada na próxima vez
+    "interface": {"fonte": "normal"},
     "nova_partida": {"nivel": 1, "cor": "brancas", "modo": "treino", "relogio": None},
     # Análise das partidas (subfase 2.1): analisar sozinho quando a partida termina; profundidade
     # fixa do Stockfish ou, se tempo_por_lance_s tiver um número, tempo fixo por posição
@@ -73,3 +78,9 @@ def atualizar_config(arquivo: Path, mudar: Callable[[dict], None]) -> dict:
         mudar(config)
         salvar_config(arquivo, config)
         return config
+
+
+def fonte_valida(config: dict) -> str:
+    """O nome do tamanho de fonte gravado, ou "normal" se for desconhecido."""
+    fonte = (config.get("interface") or {}).get("fonte")
+    return fonte if fonte in TAMANHOS_FONTE else "normal"

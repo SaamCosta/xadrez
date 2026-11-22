@@ -59,7 +59,7 @@ export function montar(raiz, parametros = new URLSearchParams()) {
       <form class="formulario">
         <fieldset>
           <legend>Contra qual nível?</legend>
-          <p class="campo-dica">O número ao lado do nome é o rating aproximado. Na dúvida, comece pelo 1 e vá subindo.</p>
+          <p class="campo-dica">O número ao lado do nome é o rating aproximado do nível (a pontuação de força usada no xadrez: quanto maior, mais forte). Na dúvida, comece pelo 1 e vá subindo.</p>
           <div class="niveis">
             ${niveis.map((n) => opcao('nivel', n.numero, `
               <span class="nivel-topo"><span class="nivel-numero">${n.numero}</span>
