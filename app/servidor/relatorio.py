@@ -34,6 +34,7 @@ from . import VERSAO, puzzles, sobre, stockfish
 from .banco import versao_esquema
 from .caminhos import RAIZ, arquivos_de_dados
 from .config import carregar_config
+from .pacote import python_embutido
 
 log = logging.getLogger(__name__)
 
@@ -216,7 +217,8 @@ def coletar(dados: Path, exe_stockfish: Path, versao_banco: int | None, agora: d
     return {
         "app": {"versao": VERSAO, "versao_banco_do_app": versao_banco, "gerado_em": agora.isoformat(timespec="seconds"),
                 "pasta_gravavel": _gravavel(dados), "espaco_livre_gb": livre,
-                "python": sys.version.split()[0], "venv": sys.prefix != sys.base_prefix},
+                "python": sys.version.split()[0], "venv": sys.prefix != sys.base_prefix,
+                "python_embutido": python_embutido()},
         "windows": _windows(),
         "tela": _tela(),
         "stockfish": {"encontrado": exe_stockfish.is_file(), "responde": nome_motor is not None, "nome": nome_motor},
@@ -240,7 +242,7 @@ def _texto(info: dict) -> str:
         "Não tem: config.json, chaves de IA, o banco com as partidas, nomes de usuário do Lichess/Chess.com.",
         "",
         f"App: versão {app['versao']} · banco na versão {s(bd.get('versao_esquema'))} (o app espera a {s(app['versao_banco_do_app'])})",
-        f"Python {app['python']} · pasta de dados gravável: {s(app['pasta_gravavel'])} · espaço livre: {s(app['espaco_livre_gb'])} GB",
+        f"Python {app['python']} ({'embutido do pacote' if app.get('python_embutido') else 'venv' if app.get('venv') else 'instalado'}) · pasta de dados gravável: {s(app['pasta_gravavel'])} · espaço livre: {s(app['espaco_livre_gb'])} GB",
         f"Windows: {w['sistema']} ({s(w.get('edicao'))}, {w['arquitetura']})",
         f"Tela: {s(tela.get('largura_px'))}×{s(tela.get('altura_px'))} px, escala {s(tela.get('escala'))}, "
         f"área útil {s(tela.get('area_util_logica'))}, monitores: {s(tela.get('monitores'))}",

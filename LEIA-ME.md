@@ -4,10 +4,43 @@ Um app de xadrez para **voltar a jogar e aprender**, que roda só neste computad
 revisa as partidas com dicas, resolve puzzles, faz lições e treina aberturas e finais. Tudo fica salvo **nesta
 pasta** (em `dados\`): nada vai para o navegador nem para a nuvem.
 
-A internet só é usada para os downloads da instalação, para baixar os puzzles (uma vez), para a IA (opcional) e
-para importar as suas partidas do Lichess e do Chess.com. Sem internet, o resto funciona normalmente.
+A internet só é usada para a IA (opcional) e para importar as suas partidas do Lichess e do Chess.com. Sem internet,
+o resto funciona normalmente. O app não precisa de administrador nem de nada instalado no Windows: o Python, o
+Stockfish e os 100 mil puzzles já vêm dentro da pasta.
 
 ---
+
+## Como instalar (recebeu o arquivo Xadrez-<versão>.zip)
+
+1. **Extraia o .zip** numa pasta sua, de preferência **Documentos**: clique com o botão direito no arquivo →
+   **Extrair tudo…** → escolha `Documentos` → **Extrair**. Fica uma pasta `Documentos\Xadrez`.
+   - **Não** extraia em `Arquivos de Programas` (`C:\Program Files`): lá o app não consegue gravar as suas partidas.
+   - Não abra os arquivos de dentro do .zip sem extrair: o app não funciona de dentro do .zip.
+2. Na pasta `Xadrez`, dê dois cliques em **`instalar.bat`**. Ele não usa a internet e não pede administrador:
+   confere a pasta, prepara os arquivos, confere a janela do app (o *WebView2*, veja abaixo), testa o Stockfish,
+   deixa os puzzles prontos e cria o ícone **Xadrez** na área de trabalho. No fim aparece "Pronto!"; aperte uma tecla
+   para fechar.
+3. Abra o app pelo ícone **Xadrez** da área de trabalho.
+
+**"O Windows protegeu o computador"** (tela azul do SmartScreen) ao abrir o `instalar.bat`: o app não é "assinado"
+por uma empresa, por isso o Windows desconfia. Clique em **Mais informações** → **Executar assim mesmo**. Se aparecer
+"Aviso de segurança — Não foi possível verificar o fornecedor", clique em **Executar**. Isso só acontece na instalação.
+
+**O antivírus prendeu o `stockfish.exe`** (o `instalar.bat` avisa "o Stockfish não respondeu"): é um engano comum com
+programas de xadrez. Abra a **Segurança do Windows** → **Proteção contra vírus e ameaças** → **Histórico de proteção**,
+escolha o item do `stockfish.exe` → **Ações** → **Restaurar** (ou "Permitir no dispositivo") e rode o `instalar.bat` de
+novo. Em outro antivírus, procure a "quarentena" e restaure o arquivo.
+
+**Falta o WebView2** (o `instalar.bat` avisa): o WebView2 é uma peça grátis da Microsoft que desenha a janela do app
+(o Windows 10 e 11 quase sempre já têm). Sem ele o app abre assim mesmo, numa janela do Microsoft Edge. Para a janela
+certa, baixe o **"Evergreen Bootstrapper"** em <https://developer.microsoft.com/microsoft-edge/webview2/>, instale
+(não precisa de administrador) e abra o app de novo.
+
+Se o ícone sumir, se mudar a pasta `Xadrez` de lugar ou se o app não abrir, rode o `instalar.bat` de novo:
+**ele não mexe nos seus dados** (a pasta `dados` fica como está).
+
+**Fixar na barra de tarefas:** com o app aberto, clique com o botão direito no ícone dele na barra de tarefas →
+**Fixar na barra de tarefas**.
 
 ## Como abrir
 
@@ -15,17 +48,20 @@ para importar as suas partidas do Lichess e do Chess.com. Sem internet, o resto 
 - Se o app já estiver aberto, o ícone só traz a janela para a frente (o app abre uma vez só).
 - Para fechar, feche a janela. Uma partida no meio fica salva e o app pergunta se você quer continuar na próxima vez.
 
-## Como instalar de novo (ou consertar)
+## Para quem desenvolve o app (pasta do código, sem o Python embutido)
 
-Dê dois cliques em **`instalar.bat`**, nesta pasta. Ele:
+Na pasta de desenvolvimento (a do git, sem a pasta `python`), o **`instalar.bat`** faz a instalação de
+desenvolvimento:
 
 1. cria o ambiente do Python na pasta `.venv` (precisa do **Python 3.13** instalado no Windows);
 2. instala as bibliotecas;
 3. baixa o **Stockfish** (o "cérebro" de xadrez do app) para a pasta `engines`;
 4. cria de novo o ícone **Xadrez** na área de trabalho.
 
-Precisa de internet. **Ele não mexe nos seus dados** (a pasta `dados` fica como está). Use-o se o ícone sumir, se o
-rodapé da tela inicial disser "Stockfish não encontrado" ou se o app não abrir depois de uma atualização do Windows.
+Precisa de internet e não mexe nos dados. Para gerar o pacote dos amigos (`dist\Xadrez-<versão>.zip`, com o Python
+embutido, o Stockfish e os puzzles): `.venv\Scripts\python.exe ferramentas\gerar_pacote.py` (na primeira vez,
+com `--baixar`, que baixa o Python embutido de 11 MB do python.org). Ele usa o último commit do git e confere no
+fim que nada pessoal entrou no .zip.
 
 ## Onde ficam os seus dados
 
@@ -35,7 +71,7 @@ Tudo fica na pasta **`dados`**, dentro da pasta do app:
 |---|---|
 | `xadrez.db` | Suas partidas, as análises, as conversas com o professor e todo o progresso (puzzles, lições, aberturas, finais) |
 | `config.json` | Suas preferências (tamanho das letras, análise, nível da última partida, usuários do Lichess e do Chess.com) **e as chaves de IA** |
-| `puzzles.db` | O banco com 100 mil puzzles do Lichess (baixado pela tela de Puzzles; dá para baixar de novo) |
+| `puzzles.db` | O banco com 100 mil puzzles do Lichess (vem pronto no pacote; dá para baixar de novo pela tela de Puzzles) |
 | `backups\` | As cópias de segurança (veja abaixo) |
 | `logs\app.log` | O registro do que o app fez, útil quando algo dá errado |
 
@@ -215,7 +251,8 @@ hora e fica guardado no `config.json`.
 
 ## Quando algo dá errado
 
-- **"Stockfish não encontrado"** no rodapé da tela inicial: rode o `instalar.bat`.
+- **"Stockfish não encontrado"** no rodapé da tela inicial: rode o `instalar.bat` (se ele disser que o Stockfish
+  não respondeu, veja "O antivírus prendeu o `stockfish.exe`" em "Como instalar").
 - **A IA não responde**: confira a internet e a chave ("Testar conexão" em Configurações). A revisão continua com a
   explicação automática.
 - **A importação falhou**: sem internet, nome de usuário errado ou o site fora do ar; tente mais tarde.

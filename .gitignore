@@ -3,6 +3,9 @@
 engines/
 downloads/
 
+# Pacote para os amigos (ferramentas/gerar_pacote.py)
+dist/
+
 # Dados do usuário: nunca vão para o git
 dados/
 

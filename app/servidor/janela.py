@@ -74,15 +74,21 @@ class Geometria:
         self.y = janela.get("y")
         self.maximizada = bool(janela.get("maximizada"))
         self.minimizada = False
+        self.minimo = TAMANHO_MINIMO
 
     def ajustar_a_tela(self, telas: list, area: tuple[int, int, int, int]) -> None:
         """Define um tamanho confortável na primeira vez, cabendo na área útil da tela
-        (sem a barra de tarefas), e centraliza a janela se a posição salva não estiver visível."""
+        (sem a barra de tarefas), e centraliza a janela se a posição salva não estiver visível.
+
+        O tamanho mínimo também cabe na área útil: num notebook de 1366×768 com escala de 125% a área útil
+        tem ~1093×582 pixels lógicos (com 150%, ~911×485), menos que os 620 de altura do mínimo; sem isso a
+        parte de baixo da janela ficaria fora da tela (7.2)."""
         ax, ay, alargura, aaltura = area
+        self.minimo = (min(TAMANHO_MINIMO[0], alargura), min(TAMANHO_MINIMO[1], aaltura))
         if not self.largura or not self.altura:
             self.largura, self.altura = 1240, 860
-        self.largura = max(min(self.largura, alargura), TAMANHO_MINIMO[0])
-        self.altura = max(min(self.altura, aaltura), TAMANHO_MINIMO[1])
+        self.largura = max(min(self.largura, alargura), self.minimo[0])
+        self.altura = max(min(self.altura, aaltura), self.minimo[1])
         if self.x is not None and self.y is not None:
             visivel = any(
                 t.x <= self.x + 100 <= t.x + t.width and t.y <= self.y + 20 <= t.y + t.height for t in telas
@@ -182,7 +188,7 @@ def abrir_pywebview(url: str, arquivos: dict) -> None:
         height=geometria.altura,
         x=geometria.x,
         y=geometria.y,
-        min_size=TAMANHO_MINIMO,
+        min_size=geometria.minimo,
         maximized=geometria.maximizada,
         background_color="#F4F1EA",
         text_select=False,

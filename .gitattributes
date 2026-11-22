@@ -3,3 +3,8 @@
 *.ps1 text eol=crlf
 *.ico binary
 *.png binary
+
+# Fora do pacote dos amigos (git archive): o roadmap é do desenvolvimento e tem caminhos desta máquina
+ROADMAP.md export-ignore
+# Os testes ficam de fora (têm chaves falsas de propósito, e o amigo não roda testes)
+testes/** export-ignore

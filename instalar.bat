@@ -9,6 +9,10 @@ echo   Instalação do Xadrez
 echo ============================================
 echo.
 
+rem Pacote dos amigos (7.2): a pasta já tem o Python embutido em python\ e não precisa de internet.
+rem Sem ele, é a instalação de desenvolvimento: cria a .venv, instala as dependências e baixa o Stockfish.
+if exist "python\python.exe" goto :pacote
+
 rem 1. Python: usa o lançador "py" (3.13) se existir; senão o "python" do PATH
 set "PYTHON="
 py -3.13 --version >nul 2>&1 && set "PYTHON=py -3.13"
@@ -43,6 +47,20 @@ echo Pronto! Abra o app pelo ícone "Xadrez" na área de trabalho.
 echo.
 if not "%1"=="/silencioso" pause
 exit /b 0
+
+:pacote
+"python\python.exe" ferramentas\instalar_pacote.py %*
+if errorlevel 1 goto :falha_pacote
+echo.
+if not "%1"=="/silencioso" pause
+exit /b 0
+
+:falha_pacote
+echo.
+echo Se não conseguir resolver, mande uma foto desta janela para quem te passou o app.
+echo.
+if not "%1"=="/silencioso" pause
+exit /b 1
 
 :falha
 echo.

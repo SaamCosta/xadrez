@@ -34,3 +34,17 @@ def test_tamanho_minimo_e_salvo(tmp_path):
     g.salvar()
     salvo = Geometria(arquivo)
     assert (salvo.largura, salvo.altura, salvo.x, salvo.y, salvo.maximizada) == (1100, 700, 10, 20, True)
+
+
+def test_tela_pequena_com_escala_alta_cabe_inteira(tmp_path):
+    """1366×768 com escala de 125% e de 150%: a área útil em pixels lógicos é menor que o mínimo (7.2)."""
+    for area in ((0, 0, 1093, 582), (0, 0, 911, 485)):
+        g = Geometria(tmp_path / "config.json")
+        g.ajustar_a_tela([SimpleNamespace(x=0, y=0, width=area[2], height=area[3] + 30)], area)
+        assert g.largura <= area[2] and g.altura <= area[3]
+        assert g.minimo[0] <= area[2] and g.minimo[1] <= area[3]
+        assert g.y >= 0 and g.y + g.altura <= area[3]
+    # Numa tela grande o mínimo continua o de sempre
+    g = Geometria(tmp_path / "config.json")
+    g.ajustar_a_tela([TELA], AREA)
+    assert g.minimo == TAMANHO_MINIMO
