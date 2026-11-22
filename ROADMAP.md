@@ -48,6 +48,7 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
   - IA opcional (OpenRouter, NVIDIA e Groq) para explicar lances como um professor e para conversar.
   - Importar partidas do Lichess e do Chess.com.
   - Painel de progresso.
+- **Público novo (22/11/2026, depois da 6.1):** o usuário vai distribuir o app para amigos. Uns vão **jogar casualmente** (não são técnicos: não têm Python, não sabem o que é `.venv`); outros são **professores de xadrez**, como ele, e podem usar o app nas aulas (projetor, exercícios impressos, posições próprias). Por isso vieram as fases 7 (distribuir) e 8 (professores). Cada amigo usa a própria cópia, com os próprios dados e as próprias chaves de IA.
 - **Não pedido (não fazer, salvo se o usuário pedir):** sons e temas visuais elaborados, exportação de PGN como funcionalidade de destaque, múltiplos perfis, modo de dois jogadores (existe só como ferramenta interna de teste).
 
 ---
@@ -87,6 +88,13 @@ Legenda de status: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏸️
 | **5.3** | Importar partidas do Lichess e do Chess.com | ✅ |
 | **5.4** | Painel de progresso e plano de estudo | ✅ |
 | **6.1** | Polimento: backup, desempenho, guia de uso, revisão geral | ✅ |
+| **7.1** | Antes de distribuir: correções, conferências à mão, relatório de problema, "Sobre" e licenças | ⬜ |
+| **7.2** | Pacote para distribuir: Python embutido, sem instalar nada, testado num Windows limpo | ⬜ |
+| **7.3** | Primeiro uso e atualizações: boas-vindas, versão nova sem perder os dados, guia para os amigos | ⬜ |
+| **8.1** | Professores: tabuleiro de análise e de aula, posições salvas, PGN (abrir e exportar) | ⬜ |
+| **8.2** | Professores: fichas de exercícios para imprimir (com gabarito) | ⬜ |
+| **8.3** | Perfis: vários jogadores na mesma instalação (opcional, confirmar com o usuário) | ⬜ |
+| **8.4** | Professores: lições e listas de exercícios próprias, compartilhadas como arquivo (opcional) | ⬜ |
 
 ---
 
@@ -477,20 +485,94 @@ xadrez/
 
 ---
 
-## 6. O roadmap terminou
+### FASE 7 — Distribuir para os amigos
 
-Todas as subfases (1.1 a 6.1) estão ✅. O app está completo para o uso do dia a dia: jogar contra o computador em 8 níveis, revisar com análise e explicações, puzzles, lições, aberturas, finais, IA opcional, importação do Lichess e do Chess.com, painel de progresso com o "O que fazer hoje", backup diário e o guia `LEIA-ME.md`. Os dados de teste foram apagados a pedido do usuário (o backup com eles é o `dados/backups/manual-2026-11-22-115113.zip`).
+> Ordem: corrigir antes de empacotar (7.1), empacotar (7.2) e só então cuidar da primeira abertura e das versões novas (7.3), que precisam do pacote para serem testadas. A fase 8 vem depois: os amigos casuais já podem usar o app, e os recursos de professor chegam a eles pela atualização da 7.3.
 
-Não há próxima subfase. Se o usuário quiser continuar, estas ideias da seção 8 são as mais úteis para pedir depois (cada uma cabe num chat, seguindo o protocolo da seção 0 como uma subfase nova, ex.: "7.1"):
+#### 7.1 Antes de distribuir
+**Objetivo:** o que outras pessoas vão encontrar primeiro está corrigido e conferido, e um amigo consegue mandar um relatório quando algo der errado.
 
-- **Primeiro uso da IA de verdade:** colar uma chave, conferir as explicações, o resumo e o chat com cada modelo sugerido e ajustar o conferidor ou o prompt.
-- **Recalibrar os níveis** com as partidas reais do usuário (o Progresso mostra os resultados contra cada nível).
-- **Gravar as sessões dos treinos** (lição, linha de abertura, final) para fechar o app no meio sem perder nada.
-- **Mais detectores** de motivos táticos (desvio, atração, sobrecarga, raio-X, xeque perpétuo), que melhoram as frases e os "erros mais comuns".
-- **Mais conteúdo:** aberturas (Siciliana, Caro-Kann), finais (dama contra peão, torre contra peão, mais Lucena/Philidor) e o livro do computador seguindo o repertório.
-- **Importação:** "Trazer partidas mais antigas", importar ao abrir o app e mostrar a abertura (ECO) das importadas.
-- **Comodidades:** pausa nas partidas com relógio, "Explicar com IA" também nos treinos, restaurar um backup por um botão no app, AppUserModelID no atalho (para fixar na barra de tarefas).
-- **Adversário Maia** (lc0), ainda mais humano — mais pesado de instalar.
+- **Sessões dos treinos no banco** (migração 10, só acrescenta): o passo atual da lição (e os erros e dicas até ali), a tentativa do final e a linha do Praticar das aberturas. Fechar o app no meio continua de onde parou. É o problema conhecido que mais vai aparecer para quem não sabe que ele existe.
+- **Conferências à mão que nunca foram feitas** (Registro da 6.1): promoção com escolha da peça contra o computador, num puzzle, numa lição e no "Tentar de novo"; empate aceito pelo computador; afogamento, repetição tripla e regra dos 50 lances pela interface. Corrigir o que aparecer.
+- **Pequenos bugs de aparência** da seção 8: a contagem "Lance N de M" do "jogar até" depois de uma falha; o tabuleiro do passo de puzzle sem o banco.
+- **"Gerar relatório de problema"** (Configurações): um .zip na área de trabalho com os logs, a versão do app e do banco, o Windows, a tela e se o Stockfish e o WebView2 respondem — **sem o `config.json`, sem as chaves, sem o banco** (conferido por teste). O LEIA-ME explica como mandar.
+- **"Sobre"** (Configurações): versão, créditos e licenças: Stockfish (GPL-3), chessground (GPL-3), python-chess (GPL-3), chess.js (BSD-2), puzzles do Lichess (CC0), pywebview, FastAPI. Como o app junta código GPL-3, ele mesmo deve ser distribuído como **GPL-3** com o código-fonte junto (o pacote já leva os fontes Python e JS); **confirmar com o usuário** e criar o `LICENSE`.
+- **IA com uma chave de verdade:** o usuário cola uma chave pela tela (nunca no chat); conferir explicação, resumo e chat com cada modelo sugerido e ajustar o conferidor ou o prompt (pendência "IA (primeiro uso de verdade)").
+- **Pronto quando:** fechar no meio de uma lição/final/linha e reabrir continua do mesmo ponto; as conferências à mão estão feitas e registradas; o relatório é gerado sem nada pessoal; a tela "Sobre" existe; o `pytest` passa.
+
+#### 7.2 Pacote para distribuir
+**Objetivo:** um amigo baixa um .zip, extrai, dá dois cliques e joga — sem instalar Python e sem saber o que é terminal.
+
+- **Python embutido** dentro da pasta (`python/`, a distribuição *embeddable* oficial do python.org, 3.13 x64), com as dependências instaladas nele; o `.venv` deixa de ser necessário para o usuário final (continua para o desenvolvimento). Conferir que o pywebview/pythonnet carrega no Python embutido; se não carregar, decidir entre corrigir, PyInstaller "uma pasta" (mais alarmes de antivírus) ou exigir o Python, e registrar na seção 4.
+- **`ferramentas/gerar_pacote.py`**: monta `dist/Xadrez-<versão>.zip` a partir do `git archive` (só o que está no git: nada de `dados/`, `.git`, `.claude`, `.venv`, chaves) + o Python embutido com as dependências + o Stockfish (com o `Copying.txt` e o link do código) + **o `puzzles.db` já pronto** (49 MB, CC0: o amigo não precisa do download de 300 MB, que já levou 22 min). Um teste confere que o pacote não tem `config.json`, `xadrez.db`, nome de usuário, e-mail nem nada parecido com chave.
+- **`instalar.bat` para o amigo**: sem internet e sem Python; confere o WebView2 (e explica o que fazer se faltar), testa o Stockfish e cria o atalho. O app continua sem precisar de administrador.
+- **Onde extrair:** recomendar `Documentos\Xadrez` (em `Arquivos de Programas` o app não consegue gravar `dados/`); o instalar.bat avisa se a pasta não for gravável.
+- **SmartScreen e antivírus:** o .bat e o Python não são assinados; o guia mostra o "Mais informações → Executar assim mesmo" e o que fazer se o antivírus prender o `stockfish.exe`.
+- **Teste num Windows limpo:** Windows Sandbox (o Windows 10 Pro tem; ativar exige o usuário) ou outra conta de usuário; caminho com espaço e acento (`C:\Users\João Silva\Documents\Xadrez`), área de trabalho no OneDrive, tela 1366×768, escala 125%/150%, sem internet.
+- **Pronto quando:** o .zip gerado, extraído num Windows sem Python, abre o app pelo atalho com os puzzles prontos, e nada pessoal está dentro dele.
+
+#### 7.3 Primeiro uso e atualizações
+**Objetivo:** o amigo entende o app na primeira abertura e recebe as versões novas sem perder nada.
+
+- **Boas-vindas** na primeira abertura (sem partidas e sem progresso): 2 ou 3 perguntas simples (sabe as regras? já jogou em clube/online?) que escolhem o ponto de partida (trilha do começo, puzzles ou uma partida no nível indicado), o tamanho das letras e um aviso de que a IA e a importação são opcionais. Tudo gravado no `config.json`; dá para pular e para rever em Configurações.
+- **Versão nova sem perder os dados:** o pacote nunca leva `dados/`. `atualizar.bat` (ou "extraia o .zip novo por cima"): backup antes, troca os arquivos do app, mantém `dados/`, recria o atalho; o banco migra sozinho ao abrir (o backup `antes-de-atualizar` já existe). Na primeira abertura depois de atualizar, uma janela "Novidades da versão X" (de um `NOVIDADES.md`).
+- **Guia para os amigos:** um "Guia rápido" de uma página (instalar, primeiros passos, versão nova, mandar um relatório) além do LEIA-ME completo; o LEIA-ME separa o que é do jogador do que é do professor.
+- **Pronto quando:** num Windows limpo, instalar a versão N, jogar, instalar a N+1 por cima e conferir que partidas, progresso e configurações continuaram, com as Novidades na tela.
+
+---
+
+### FASE 8 — Para professores
+
+#### 8.1 Tabuleiro de análise e de aula
+**Objetivo:** o professor monta, mostra e discute posições na aula (no projetor ou na tela do aluno).
+
+- O "Tabuleiro livre (teste)" vira o **Tabuleiro de análise** (cartão próprio no menu): **montar posição** (paleta de peças, vez, roque, colar/copiar FEN, posição inicial, limpar), **abrir ou colar PGN** (linha principal; as variantes podem ficar para depois), andar pelos lances, **desenhar setas e círculos** com o botão direito (o chessground já tem), **avaliação e melhor lance do computador só quando pedir** (escondidos por padrão, para não entregar a resposta na aula) e o chat do professor (IA) sobre a posição.
+- **Modo apresentação:** tela cheia, tabuleiro o maior possível, painel recolhível, letras grandes, sem distrações (para o projetor).
+- **Minhas posições:** salvar a posição com título e anotação, em pastas/temas simples (migração), para reabrir na aula; abrir no Tabuleiro de análise ou "Jogar daqui".
+- **PGN:** exportar qualquer partida (copiar ou salvar arquivo, pelo servidor) e importar um arquivo PGN para Minhas partidas (origem nova `pgn`), com análise e revisão como as outras. A seção 1 dizia "exportação de PGN não é destaque": para professores passa a ser útil.
+- **Pronto quando:** dá para montar uma posição do zero, desenhar setas, mostrar em tela cheia, salvar, reabrir, importar e exportar um PGN.
+
+#### 8.2 Fichas de exercícios para imprimir
+**Objetivo:** o professor leva exercícios em papel (ou PDF) para a aula.
+
+- Escolher a origem (puzzles do banco por tema, faixa de rating e quantidade; ou "Minhas posições"), quem joga e o título → uma página A4 com 6 a 12 diagramas numerados (SVG próprio, coordenadas, "Brancas jogam"), espaço para a resposta e o **gabarito** em página separada (lances em português).
+- Imprimir ou salvar em PDF (conferir se o WebView2 imprime pela janela; senão, abrir a página no navegador do sistema). Cada ficha tem um código: gerar de novo dá a mesma ficha.
+- **Pronto quando:** uma ficha de 8 garfos de rating 600–900 sai impressa (ou em PDF) com o gabarito certo, conferido com o banco.
+
+#### 8.3 Perfis (opcional — confirmar com o usuário)
+**Objetivo:** vários jogadores na mesma instalação (a família, ou o computador da sala), cada um com o próprio progresso.
+
+- **Muda uma decisão da seção 1** ("usuário único: sem tela de perfis"): só fazer se o usuário confirmar no início da subfase.
+- Cada perfil numa pasta (`dados/perfis/<id>/` com o seu `xadrez.db` e as suas preferências); o `puzzles.db`, a janela e as chaves de IA ficam compartilhados (decidir com o usuário). O servidor já recebe a pasta de dados como parâmetro (`criar_app(dados=...)`), o que deixa a mudança contida. Escolher o perfil ao abrir (lembrando o último) e trocar pelo menu; o backup leva todos os perfis; migração do usuário atual para o primeiro perfil sem perder nada.
+
+#### 8.4 Lições e listas do professor (opcional)
+**Objetivo:** o professor cria o próprio material e passa para os alunos.
+
+- Um editor simples: a partir de "Minhas posições", montar uma lista de exercícios (posição, resposta(s), texto, dica, retorno de erro comum) e salvar como arquivo (`.json` validado pelo mesmo `licoes.py`). O aluno importa o arquivo e faz como uma lição da trilha (estrelas, dicas), numa seção "Lições dos professores". Cada resposta é conferida com o Stockfish ao salvar (o mesmo critério do `test_licoes_conteudo.py`), para não ir lance errado para os alunos.
+
+---
+
+## 6. Prompt da próxima subfase
+
+> As fases 1 a 6 terminaram (o app completo para um usuário). Em 22/11/2026 o usuário decidiu distribuí-lo para amigos (jogadores casuais e professores): vieram as fases 7 e 8 (seção 5). Copie o texto abaixo e cole num chat novo, aberto na pasta `C:\Users\User\Desktop\xadrez`.
+
+```
+Estamos construindo um app de xadrez local para Windows nesta pasta. Leia o arquivo ROADMAP.md inteiro antes de qualquer coisa: ele tem o protocolo de trabalho (seção 0), o perfil do usuário (seção 1, que agora inclui o público novo: amigos que jogam casualmente e professores de xadrez), as regras do projeto, as decisões técnicas (seção 4, até a 6.1), o detalhamento de todas as fases (seção 5, com as fases novas 7 e 8) e o Registro de execução das subfases 1.1 a 6.1 (seção 7), que explica o que já existe — inclusive a "Lista final de bugs e limitações conhecidas" no Registro da 6.1.
+
+Sua tarefa neste chat é executar SOMENTE a subfase 7.1 (Antes de distribuir: correções, conferências à mão, relatório de problema, "Sobre" e licenças), seguindo o que está descrito no ROADMAP.md.
+
+Lembretes importantes:
+- Confira que a 1.1 a 6.1 estão ✅. Marque a 7.1 como 🔄 na tabela de status ao começar e como ✅ ao terminar.
+- Tudo dentro desta pasta: .venv local, Stockfish em engines/, dados em dados/. Nada instalado globalmente e nada salvo no navegador (nem localStorage). Front-end em JS puro com módulos ES, sem build e sem CDN.
+- O dados/xadrez.db foi zerado na 6.1 (o usuário começou do zero; o backup com os dados de teste é dados/backups/manual-2026-11-22-115113.zip). Agora ele tem os dados do próprio usuário: não apague nada. Para testes que geram dados, use uma pasta de dados separada (criar_app(dados=...) ou um servidor de ensaio) sempre que possível; se precisar testar pelo app aberto pelo atalho, diga ao usuário o que vai ficar gravado e apague só o que você criou (com backup antes).
+- Sessões dos treinos no banco: migração 10, só acrescenta (nunca apaga dados). Lição: o passo atual, os erros e as dicas até ali (e os puzzles sorteados no passo, se houver); final: a posição, os lances e o estado da dica; abertura (Praticar e Revisão): a linha e as posições já respondidas. Fechar o app no meio e reabrir continua do mesmo ponto; "Recomeçar" continua descartando. Decida o que fazer com uma sessão salva cujo conteúdo mudou numa versão nova (lição/final/linha alterada ou removida) e registre na seção 4. Testes com a data e o processo "reiniciados" (um app novo sobre a mesma pasta de dados).
+- Conferências à mão pela interface (o app aberto pelo atalho ou um servidor de ensaio no painel do navegador interno): promoção com escolha da peça contra o computador, num puzzle, numa lição e no "Tentar de novo"; empate aceito pelo computador (depois do lance 20, posição equilibrada); afogamento, repetição tripla e regra dos 50 lances. Para chegar a essas posições sem jogar uma partida inteira, use o "Jogar daqui" / POST /api/partidas com fen numa pasta de dados de ensaio. Registre cada conferência e corrija o que aparecer. Também os bugs de aparência da seção 8 ("Lance N de M" depois de uma falha; tabuleiro do passo de puzzle sem o banco).
+- "Gerar relatório de problema" em Configurações: um .zip na área de trabalho (GetFolderPath, que respeita o OneDrive) com os logs, a versão do app e do banco, a versão do Windows, a tela/escala, se o Stockfish e o WebView2 respondem e as contagens das tabelas — SEM o config.json, SEM as chaves, SEM o banco e SEM os nomes de usuário do Lichess/Chess.com (um teste confere procurando as chaves e os nomes num config falso). O LEIA-ME explica como gerar e mandar.
+- "Sobre" em Configurações: versão, créditos e licenças (Stockfish GPL-3, chessground GPL-3, python-chess GPL-3, chess.js BSD-2, puzzles do Lichess CC0, pywebview, FastAPI/uvicorn, httpx, zstandard), com os textos das licenças acessíveis (os arquivos já estão em app/web/vendor e engines/stockfish). Como o app junta código GPL-3, PERGUNTE ao usuário antes de criar o LICENSE do app (o natural é GPL-3, com o código-fonte junto no pacote) e registre a decisão na seção 4.
+- IA com uma chave de verdade: peça ao usuário que cole uma chave pela tela de Configurações (nunca no chat) e confira as explicações, o resumo e o chat com cada modelo sugerido (perguntas com e sem lance citado, e uma pedindo a resposta no "Tentar de novo"). Se ele preferir não colar agora, deixe registrado na seção 8 e siga. Nunca grave a chave em código, log, teste ou commit.
+- Testes (pytest, sem internet): as sessões salvas e retomadas (lição, final, abertura), a migração 10 em test_banco.py, o relatório sem nada pessoal, a tela "Sobre" e o que mais mudar. A suíte leva ~6 min; `pytest -m "not lento"` pula os testes de conteúdo com o Stockfish no dia a dia, mas rode a suíte inteira no fim.
+- Ao terminar: preencha o Registro de execução (seção 7), atualize a lista de bugs conhecidos e as Pendências (seção 8), faça o commit local e escreva na seção 6 o prompt da próxima subfase (7.2), entregando esse mesmo prompt aqui no chat.
+```
 
 ---
 
@@ -1031,6 +1113,8 @@ Não há próxima subfase. Se o usuário quiser continuar, estas ideias da seç�
 ## 8. Pendências e ideias
 
 - (anotar aqui o que surgir fora do escopo de cada subfase)
+- **Fases 7 e 8 (22/11/2026):** várias pendências abaixo viraram itens da seção 5 — sessões dos treinos, conferências à mão, IA com chave de verdade e "Lance N de M" (7.1); AppUserModelID do atalho e o download de 300 MB dos puzzles (7.2, o pacote leva o puzzles.db); botão de restaurar no app e versão nova sem perder dados (7.3); exportar PGN e importar arquivos PGN (8.1). As outras continuam valendo como ideias para pedir depois.
+- **Decisões a confirmar com o usuário nas fases novas:** a licença do app (GPL-3 natural, por causa do Stockfish, do chessground e do python-chess — 7.1); Python embutido × PyInstaller × exigir o Python (7.2, depois de medir); perfis (8.3, muda a decisão "usuário único"); o que os perfis compartilham (chaves de IA, preferências).
 - **IA (primeiro uso de verdade):** nenhuma explicação nem resposta do chat foi gerada por um modelo de verdade na 5.1 e na 5.2 (sem chave). Quando o usuário colar uma chave pela tela, conferir a qualidade e o tempo das explicações, do resumo e do chat (perguntas com e sem lance citado, e uma no "Tentar de novo" pedindo a resposta) com cada modelo sugerido; se um modelo sugerido sair do ar, o "Testar conexão" diz "não encontrou o modelo" e basta trocar a sugestão em `ia.PROVEDORES`. Se o conferidor cortar demais (ou de menos), ajustar `CASA_DEPOIS_DE` e `PROPORCAO_MINIMA`; se o chat demorar, baixar `PROFUNDIDADE`/`MULTIPV` em `chat_professor.py`.
 - **Chat (5.2):** o conferidor só olha lances; uma frase sem lance ("a torre está presa") não é conferida, nem uma casa depois de preposição ("ir para e5"). No modo sem a resposta, o modelo pode adivinhar a solução por conta própria; se ela vier escrita como lance, a frase sai (o lance não está nos DADOS), mas uma dica em palavras ("pense no cavalo") passa. Nos treinos a conversa some ao sair da tela (decisão na seção 4); se o usuário pedir, dá para gravar numa tabela própria (migração 8).
 - **Importação (5.3):** a primeira importação traz só as 50 mais recentes de cada site (`PRIMEIRA_VEZ`) e o `desde` só anda para a frente: se o usuário quiser as antigas, um botão "Trazer partidas mais antigas" (o `until` do Lichess e os meses anteriores do Chess.com). Uma partida por correspondência que começou antes da última importada e terminou depois não vem (o `since` do Lichess é pela data de criação). O Chess.com às vezes responde 502 com HTML (Cloudflare) para usuário inexistente: aparece como "fora do ar".
