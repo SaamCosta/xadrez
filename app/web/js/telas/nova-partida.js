@@ -31,7 +31,8 @@ function opcao(nome, valor, conteudo, marcada) {
     </label>`;
 }
 
-export function montar(raiz) {
+// `#/nova-partida?nivel=3` (o plano de estudo) já vem com o nível escolhido
+export function montar(raiz, parametros = new URLSearchParams()) {
   raiz.innerHTML = `
     <section class="nova-partida">
       <h2>Nova partida</h2>
@@ -42,7 +43,9 @@ export function montar(raiz) {
 
   obter('/api/niveis')
     .then(({ niveis, ultima_escolha: ultima, relogios }) => {
-      if (ativo) desenhar(niveis, ultima, relogios);
+      const pedido = Number(parametros.get('nivel'));
+      const nivel = niveis.some((n) => n.numero === pedido) ? pedido : ultima.nivel;
+      if (ativo) desenhar(niveis, { ...ultima, nivel }, relogios);
     })
     .catch((erro) => {
       if (!ativo) return;

@@ -233,9 +233,39 @@ ALTER TABLE partidas ADD COLUMN ritmo TEXT;
 CREATE INDEX idx_partidas_origem ON partidas (origem, iniciada_em);
 """
 
+# Subfase 5.4: os dias em que o jogador estudou lições, aberturas e finais (para a sequência de dias do painel
+# de progresso). As tabelas de progresso dessas três guardam só a última data, e refazer uma lição apagaria o
+# dia anterior; as partidas e os puzzles já têm o histórico inteiro (partidas.iniciada_em e
+# puzzles_tentativas.data). `vezes` = quantas coisas o jogador fez naquele dia. As datas que já estão gravadas
+# entram como ponto de partida. O índice por classificação serve aos "erros mais comuns" (só erros e capivaradas).
+MIGRACAO_9 = """
+CREATE TABLE dias_de_estudo (
+    data    TEXT NOT NULL,
+    tipo    TEXT NOT NULL CHECK (tipo IN ('licao', 'abertura', 'final')),
+    vezes   INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (data, tipo)
+);
+INSERT OR IGNORE INTO dias_de_estudo (data, tipo)
+    SELECT substr(iniciada_em, 1, 10), 'licao' FROM licoes_progresso WHERE iniciada_em IS NOT NULL
+    UNION SELECT substr(concluida_em, 1, 10), 'licao' FROM licoes_progresso WHERE concluida_em IS NOT NULL
+    UNION SELECT substr(ultimo_em, 1, 10), 'abertura' FROM aberturas_posicoes WHERE ultimo_em IS NOT NULL
+    UNION SELECT substr(vista_em, 1, 10), 'abertura' FROM aberturas_linhas WHERE vista_em IS NOT NULL
+    UNION SELECT substr(praticada_em, 1, 10), 'abertura' FROM aberturas_linhas WHERE praticada_em IS NOT NULL
+    UNION SELECT substr(ultimo_em, 1, 10), 'abertura' FROM aberturas_progresso WHERE ultimo_em IS NOT NULL
+    UNION SELECT substr(ultimo_em, 1, 10), 'final' FROM finais_progresso WHERE ultimo_em IS NOT NULL;
+CREATE INDEX idx_analises_lances_classe ON analises_lances (classificacao, partida_id);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
 MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
-                        MIGRACAO_8]
+                        MIGRACAO_8, MIGRACAO_9]
+
+
+def marcar_dia(conexao: sqlite3.Connection, tipo: str, quando: str) -> None:
+    """Conta mais uma atividade de `tipo` (licao, abertura, final) no dia de `quando` (ISO, hora local).
+    Chamado dentro da transação de quem grava o progresso."""
+    conexao.execute("INSERT INTO dias_de_estudo (data, tipo) VALUES (?, ?) "
+                    "ON CONFLICT (data, tipo) DO UPDATE SET vezes = vezes + 1", (quando[:10], tipo))
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

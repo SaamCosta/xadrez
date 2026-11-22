@@ -28,6 +28,7 @@ from .importacao_puzzles import ImportadorPuzzles
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
+from .progresso import Progresso
 from .progresso_aberturas import ProgressoAberturas
 from .progresso_finais import ProgressoFinais
 from .progresso_licoes import ProgressoLicoes
@@ -41,6 +42,7 @@ from .rotas_ia import criar_rotas_ia
 from .rotas_importacao import criar_rotas_importacao
 from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
+from .rotas_progresso import criar_rotas_progresso
 from .rotas_puzzles import criar_rotas_puzzles
 from .treino_aberturas import TreinoAberturas
 from .treino_finais import TreinoFinais
@@ -124,6 +126,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
     treino_finais = TreinoFinais(progresso_finais, motor, pasta_finais, titulos_licoes=lambda: {
         licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()})
+    progresso = Progresso(partidas, progresso_puzzles, treino_licoes, treino_aberturas, treino_finais,
+                          arquivos["puzzles"], agora=agora)
     chat = ChatProfessor(partidas, cliente_ia, motor, treinos={
         "puzzle": treino, "licao": treino_licoes, "abertura": treino_aberturas, "final": treino_finais})
 
@@ -180,6 +184,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.cliente_ia = cliente_ia
     app.state.chat = chat
     app.state.importador_partidas = importador_partidas
+    app.state.progresso = progresso
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -239,5 +244,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
                         if abrir_no_navegador is None else
                         criar_rotas_importacao(importador_partidas, partidas, arquivos["config"], abrir_no_navegador))
     app.include_router(rotas_importacao)
+    app.include_router(criar_rotas_progresso(progresso))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

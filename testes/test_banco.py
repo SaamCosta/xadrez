@@ -177,7 +177,7 @@ def test_migracao_8_partidas_importadas_sem_mexer_no_resto(tmp_path):
     conexao.execute("INSERT INTO partidas (id, iniciada_em, modo, nivel, cor_jogador, pgn, lances)"
                     " VALUES (1, '2026-11-20', 'treino', 3, 'brancas', '1. e4 *', 1)")
     conexao.commit()
-    assert banco.migrar(conexao) == 8
+    assert banco.migrar(conexao) == ULTIMA
     linha = conexao.execute("SELECT * FROM partidas WHERE id = 1").fetchone()
     assert (linha["nivel"], linha["pgn"], linha["adversario"], linha["link"]) == (3, "1. e4 *", None, None)
     colunas = {l["name"] for l in conexao.execute("PRAGMA table_info(partidas)")}
@@ -186,4 +186,25 @@ def test_migracao_8_partidas_importadas_sem_mexer_no_resto(tmp_path):
     conexao.execute("INSERT INTO partidas (iniciada_em, modo, origem, id_externo) VALUES ('x', 'importada', 'lichess', 'abc')")
     assert conexao.execute("INSERT OR IGNORE INTO partidas (iniciada_em, modo, origem, id_externo)"
                            " VALUES ('y', 'importada', 'lichess', 'abc')").rowcount == 0
+    conexao.close()
+
+
+def test_migracao_9_dias_de_estudo_com_as_datas_que_ja_existiam(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:8]) + "PRAGMA user_version = 8;COMMIT;")
+    conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas, iniciada_em, concluida_em, tentativas)"
+                    " VALUES ('m1-xeque', 'concluida', 2, '2026-11-10T06:31:21', '2026-11-11T07:00:00', 1)")
+    conexao.execute("INSERT INTO aberturas_posicoes (abertura, posicao, ultimo_em) VALUES ('italiana', 'x', '2026-11-12T10:00:00')")
+    conexao.execute("INSERT INTO finais_progresso (id, status, ultimo_em) VALUES ('dama-e-rei', 'vencido', '2026-11-12 18:00:05')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 9
+    dias = {(l["data"], l["tipo"]) for l in conexao.execute("SELECT data, tipo FROM dias_de_estudo")}
+    assert dias == {("2026-11-10", "licao"), ("2026-11-11", "licao"), ("2026-11-12", "abertura"), ("2026-11-12", "final")}
+    # Os dados de antes ficam como estavam
+    assert conexao.execute("SELECT estrelas FROM licoes_progresso").fetchone()[0] == 2
+    banco.marcar_dia(conexao, "licao", "2026-11-10T09:00:00")
+    assert conexao.execute("SELECT vezes FROM dias_de_estudo WHERE data = '2026-11-10'").fetchone()[0] == 2
+    indices = {l["name"] for l in conexao.execute("PRAGMA index_list(analises_lances)")}
+    assert "idx_analises_lances_classe" in indices
     conexao.close()

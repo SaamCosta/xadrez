@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from .banco import conectar, migrar
+from .banco import conectar, marcar_dia, migrar
 
 
 class ProgressoLicoes:
@@ -58,6 +58,7 @@ class ProgressoLicoes:
                     "ON CONFLICT (id) DO UPDATE SET tentativas = tentativas + 1, "
                     "iniciada_em = COALESCE(iniciada_em, excluded.iniciada_em)",
                     (licao_id, self._quando()))
+                marcar_dia(conexao, "licao", self._quando())
 
     def concluir(self, licao_id: str, estrelas: int) -> dict:
         """Grava a conclusão e fica com o melhor número de estrelas. Devolve o antes e o depois."""
@@ -76,4 +77,5 @@ class ProgressoLicoes:
                     "ON CONFLICT (id) DO UPDATE SET status = 'concluida', estrelas = excluded.estrelas, "
                     "concluida_em = COALESCE(concluida_em, excluded.concluida_em)",
                     (licao_id, melhor, quando, quando))
+                marcar_dia(conexao, "licao", quando)
         return {"primeira_vez": primeira_vez, "estrelas_antes": estrelas_antes, "melhor": melhor}

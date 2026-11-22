@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.servidor import VERSAO
+from app.servidor import VERSAO, banco
 from app.servidor.caminhos import WEB
 from app.servidor.main import criar_app
 
@@ -13,7 +13,7 @@ def test_saude_sem_stockfish(tmp_path):
     corpo = resposta.json()
     assert corpo["versao"] == VERSAO
     assert corpo["stockfish"]["encontrado"] is False
-    assert corpo["banco"]["versao_esquema"] == 8
+    assert corpo["banco"]["versao_esquema"] == len(banco.MIGRACOES)
     assert (tmp_path / "dados" / "xadrez.db").exists()
     assert (tmp_path / "dados" / "logs" / "app.log").exists()
 

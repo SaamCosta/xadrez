@@ -798,3 +798,83 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .chat-treino .chat-mensagens { max-height: 34vh; min-height: 90px; }
 /* "Ver no Lichess/Chess.com" na revisão (5.3): um link na linha do resultado, sem aumentar a linha */
 .painel-info .botao-link-site { padding: 0 2px; font-size: inherit; line-height: inherit; vertical-align: baseline; border: none; min-height: 0; }
+
+/* Progresso e plano de estudo (5.4). Séries dos gráficos: azul (1) e laranja (2), conferidas para daltonismo */
+:root { --serie-1: #2a78d6; --serie-2: #eb6834; --grade: #ece6dc; --barra: #2a78d6; --barra-erro: #b85c2e; }
+.plano { background: var(--superficie); border: 1px solid var(--borda); border-left: 4px solid var(--destaque); border-radius: var(--raio); padding: 14px 18px; margin: 0 0 20px; }
+.plano-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.plano-topo h3 { margin: 0; font-size: 1.1rem; }
+.plano-dias { color: var(--texto-suave); font-size: 0.9rem; }
+.plano-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.plano-item { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--grade); }
+.plano-item:first-child { border-top: none; }
+.plano-icone { font-size: 1.5rem; color: var(--destaque); text-align: center; }
+.plano-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plano-texto { color: var(--texto-suave); font-size: 0.92rem; }
+.plano-botao { white-space: nowrap; }
+.plano-mais { display: inline-block; margin-top: 6px; font-size: 0.9rem; color: var(--destaque-escuro); }
+@media (max-width: 560px) { .plano-item { grid-template-columns: 28px 1fr; } .plano-botao { grid-column: 2; justify-self: start; } }
+
+.progresso { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.progresso h2 { margin-top: 0; }
+.progresso-placar { grid-template-columns: repeat(3, 1fr); margin-bottom: 20px; }
+.placar-link { color: inherit; text-decoration: none; }
+.placar-link:hover { border-color: var(--destaque); }
+@media (max-width: 700px) { .progresso-placar { grid-template-columns: 1fr 1fr; } }
+.progresso-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .progresso-grade { grid-template-columns: 1fr; } }
+.progresso-bloco { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 18px; min-width: 0; }
+.progresso-bloco h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.progresso-bloco h3 small { font-weight: 400; color: var(--texto-suave); font-size: 0.85rem; }
+.progresso-bloco h4 { margin: 14px 0 6px; font-size: 0.95rem; }
+.progresso-largo { grid-column: 1 / -1; }
+.progresso .vazio { color: var(--texto-suave); margin: 8px 0 12px; }
+.progresso .campo-dica { margin: 8px 0 0; font-size: 0.85rem; }
+.progresso-sites ul { margin: 0; padding-left: 18px; }
+.progresso-sites small { color: var(--texto-suave); }
+.progresso-tabela { margin-top: 10px; font-size: 0.9rem; }
+.progresso-tabela summary { cursor: pointer; color: var(--texto-suave); width: fit-content; }
+.progresso-tabela .tabela { max-height: 240px; }
+.tabela { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.tabela caption { text-align: left; color: var(--texto-suave); font-size: 0.85rem; padding-bottom: 4px; }
+.tabela th, .tabela td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--grade); }
+.tabela thead th { font-size: 0.82rem; color: var(--texto-suave); font-weight: 600; }
+.tabela-niveis td { text-align: center; width: 18%; }
+.tabela-niveis th small { color: var(--texto-suave); font-weight: 400; }
+
+.grafico-linhas { position: relative; line-height: 0; touch-action: none; }
+.grafico-linhas svg { display: block; overflow: visible; }
+.grafico-linhas svg:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.gl-grade { stroke: var(--grade); stroke-width: 1; }
+.gl-eixo { fill: var(--texto-suave); font-size: 11px; font-variant-numeric: tabular-nums; }
+.gl-guia { stroke: #a39a90; stroke-width: 1; }
+.gl-linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gl-linha.serie-1 { stroke: var(--serie-1); }
+.gl-linha.serie-2 { stroke: var(--serie-2); }
+.gl-ponto, .gl-destaque { stroke: var(--superficie); stroke-width: 2; }
+.gl-ponto.serie-1, .gl-destaque.serie-1 { fill: var(--serie-1); }
+.gl-ponto.serie-2, .gl-destaque.serie-2 { fill: var(--serie-2); }
+.grafico-caixinha { position: absolute; top: 4px; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / 10%); font-size: 0.82rem; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.grafico-caixinha strong { font-weight: 400; color: var(--texto-suave); }
+.gl-caixinha-linha { display: flex; align-items: center; gap: 6px; }
+.gl-marca { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.gl-marca.serie-1 { background: var(--serie-1); }
+.gl-marca.serie-2 { background: var(--serie-2); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.85rem; color: var(--texto-suave); margin-bottom: 6px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+
+.barra-fundo { display: block; height: 8px; background: var(--grade); border-radius: 4px; overflow: hidden; }
+.barra { display: block; height: 100%; background: var(--barra); border-radius: 4px; }
+.barra-erro { background: var(--barra-erro); }
+.temas-taxas, .erros-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tema-taxa { display: grid; grid-template-columns: 130px 1fr 92px 54px; align-items: center; gap: 10px; }
+.tema-poucos .barra { opacity: 0.45; }
+.tema-poucos .tema-taxa-numero b { font-weight: 500; }
+.tema-taxa-numero small, .erro-numero small { color: var(--texto-suave); }
+.tema-taxa-link { padding: 0 4px; min-height: 0; font-size: 0.85rem; }
+.erros-frase { font-size: 1.05rem; font-weight: 600; margin: 0 0 12px; }
+.erro-item { display: grid; grid-template-columns: 300px 1fr 210px; align-items: center; gap: 10px; }
+@media (max-width: 640px) {
+  .tema-taxa, .erro-item { grid-template-columns: 1fr auto; }
+  .tema-taxa .barra-fundo, .erro-item .barra-fundo { grid-column: 1 / -1; grid-row: 2; }
+}

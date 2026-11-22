@@ -1,13 +1,14 @@
 // Tela inicial: cartões para cada parte do app. O que ainda não existe aparece como "em breve".
 import { enviar, obter } from '../api.js';
 import { abrirModal } from '../componentes/modal.js';
+import { desenharPlano } from '../componentes/plano-estudo.js';
 
 const CARTOES = [
   { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: '/nova-partida' },
   { titulo: 'Minhas partidas', icone: '♜', texto: 'Suas partidas salvas e as do Lichess e do Chess.com, para rever ou continuar.', rota: '/partidas' },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
-  { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução e o que estudar hoje.', rota: null },
+  { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução, os erros que mais se repetem e o que estudar hoje.', rota: '/progresso' },
   { titulo: 'Configurações', icone: '⚙', texto: 'A IA opcional, a análise e seus usuários do Lichess e do Chess.com.', rota: '/configuracoes' },
 ];
 
@@ -33,6 +34,18 @@ async function mostrarSaude(rodape) {
     rodape.innerHTML = `${motor} · versão ${saude.versao}`;
   } catch (erro) {
     rodape.innerHTML = `<span class="falha">●</span> ${erro.message}`;
+  }
+}
+
+// "O que fazer hoje" (5.4): se falhar, a tela inicial continua só com os cartões
+async function mostrarPlano(el, estaAtivo) {
+  try {
+    const dados = await obter('/api/progresso/plano');
+    if (!estaAtivo()) return;
+    desenharPlano(el, dados);
+    el.hidden = false;
+  } catch {
+    el.hidden = true;
   }
 }
 
@@ -67,6 +80,7 @@ export function montar(raiz) {
   raiz.innerHTML = `
     <section class="menu">
       <p class="menu-boas-vindas">Bem-vindo de volta ao tabuleiro. O que vamos fazer hoje?</p>
+      <div class="plano-caixa" hidden></div>
       <div class="cartoes"></div>
       <div class="ferramentas">
         <a class="botao botao-secundario" href="#/teste">Tabuleiro livre (teste)</a>
@@ -75,6 +89,9 @@ export function montar(raiz) {
       <footer class="menu-rodape">Verificando o motor de xadrez…</footer>
     </section>`;
   raiz.querySelector('.cartoes').append(...CARTOES.map(criarCartao));
+  let ativo = true;
   mostrarSaude(raiz.querySelector('.menu-rodape'));
+  mostrarPlano(raiz.querySelector('.plano-caixa'), () => ativo);
   oferecerContinuar();
+  return () => { ativo = false; };
 }

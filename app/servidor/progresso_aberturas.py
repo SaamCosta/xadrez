@@ -20,7 +20,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from .banco import conectar, migrar
+from .banco import conectar, marcar_dia, migrar
 
 INTERVALOS_DIAS = (1, 3, 7, 14)
 STATUS_POR_ESTRELAS = {0: "iniciada", 1: "aprendida", 2: "praticada", 3: "dominada"}
@@ -104,6 +104,7 @@ class ProgressoAberturas:
                     "acertos = acertos + excluded.acertos, erros = erros + excluded.erros",
                     (abertura, self._quando(), int(acertou), int(not acertou)))
                 self._atualizar_proxima(conexao, abertura)
+                marcar_dia(conexao, "abertura", self._quando())
         return {
             "nova": linha is None, "vencida": vencida, "intervalo": intervalo,
             "proxima": proxima.isoformat() if proxima else None,
@@ -162,6 +163,7 @@ class ProgressoAberturas:
                     "INSERT INTO aberturas_linhas (abertura, linha, vista_em) VALUES (?, ?, ?) "
                     "ON CONFLICT (abertura, linha) DO UPDATE SET vista_em = COALESCE(vista_em, excluded.vista_em)",
                     (abertura, linha, self._quando()))
+                marcar_dia(conexao, "abertura", self._quando())
 
     def registrar_pratica(self, abertura: str, linha: str, sem_erro: bool) -> None:
         with self._trava:
@@ -172,6 +174,7 @@ class ProgressoAberturas:
                     "VALUES (?, ?, ?, 1, ?) ON CONFLICT (abertura, linha) DO UPDATE SET "
                     "praticada_em = excluded.praticada_em, praticas = praticas + 1, "
                     "sem_erro = sem_erro + excluded.sem_erro", (abertura, linha, self._quando(), int(sem_erro)))
+                marcar_dia(conexao, "abertura", self._quando())
 
     # ---- Resumo de cada abertura -------------------------------------------------------------------
 

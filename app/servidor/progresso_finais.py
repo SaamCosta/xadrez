@@ -19,7 +19,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from .banco import conectar, migrar
+from .banco import conectar, marcar_dia, migrar
 
 SUCESSOS_PARA_DOMINAR = 3
 
@@ -85,6 +85,7 @@ class ProgressoFinais:
                     "ON CONFLICT (id) DO UPDATE SET tentativas = tentativas + 1, ultimo_em = excluded.ultimo_em, "
                     "status = CASE WHEN status = 'novo' THEN 'tentado' ELSE status END",
                     (final_id, self._quando()))
+                marcar_dia(conexao, "final", self._quando())
 
     def registrar(self, final_id: str, sucesso: bool, com_seta: bool = False) -> dict:
         """Grava o resultado de uma tentativa e devolve o antes e o depois."""
@@ -101,6 +102,7 @@ class ProgressoFinais:
                     "ON CONFLICT (id) DO UPDATE SET status = excluded.status, estrelas = excluded.estrelas, "
                     "ultimo_em = excluded.ultimo_em, sucessos_seguidos = excluded.sucessos_seguidos",
                     (final_id, status, estrelas, self._quando(), seguidos))
+                marcar_dia(conexao, "final", self._quando())
         return {
             "sucesso": sucesso, "com_seta": com_seta, "sucessos_seguidos": seguidos,
             "sucessos_antes": antes["sucessos_seguidos"],
