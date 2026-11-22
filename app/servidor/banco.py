@@ -189,8 +189,14 @@ CREATE TABLE aberturas_linhas (
 );
 """
 
+# Subfase 5.1: o "Resumo da partida" feito pela IA (JSON com a chave dos dados usados), guardado com a
+# análise para não gastar a cota pedindo de novo. As explicações por lance usam analises_lances.explicacao_ia.
+MIGRACAO_6 = """
+ALTER TABLE analises_partidas ADD COLUMN resumo_ia TEXT;
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

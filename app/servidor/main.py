@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -19,6 +20,8 @@ from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
 from .config import carregar_config
+from .explicacoes_ia import ExplicacoesIA
+from .ia import ClienteIA
 from .importacao_puzzles import ImportadorPuzzles
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
@@ -29,7 +32,9 @@ from .progresso_licoes import ProgressoLicoes
 from .progresso_puzzles import ProgressoPuzzles
 from .rotas_aberturas import criar_rotas_aberturas
 from .rotas_analise import criar_rotas_analise
+from .rotas_config import criar_rotas_config
 from .rotas_finais import criar_rotas_finais
+from .rotas_ia import criar_rotas_ia
 from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
 from .rotas_puzzles import criar_rotas_puzzles
@@ -79,13 +84,15 @@ class InfoStockfish:
 def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True,
               importador: ImportadorPuzzles | None = None,
               agora: Callable[[], datetime] = datetime.now, pasta_licoes: Path = licoes.PASTA,
-              pasta_aberturas: Path = aberturas.PASTA, pasta_finais: Path = finais.PASTA) -> FastAPI:
+              pasta_aberturas: Path = aberturas.PASTA, pasta_finais: Path = finais.PASTA,
+              transporte_ia: httpx.BaseTransport | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
     `pasta_licoes`: onde estão as lições (os testes usam um conteúdo pequeno).
     `pasta_aberturas`: onde está o repertório de aberturas (idem).
-    `pasta_finais`: onde estão os finais (idem)."""
+    `pasta_finais`: onde estão os finais (idem).
+    `transporte_ia`: troca a rede dos provedores de IA por uma falsa (os testes não usam a internet)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -96,6 +103,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         return carregar_config(arquivos["config"])["analise"]
 
     analisador = Analisador(motor, partidas, config_analise)
+    cliente_ia = ClienteIA(lambda: carregar_config(arquivos["config"])["ia"], transporte=transporte_ia)
+    explicacoes_ia = ExplicacoesIA(partidas, cliente_ia)
     importador = importador or ImportadorPuzzles(dados)
     progresso_puzzles = ProgressoPuzzles(arquivos["banco"], agora=agora)
     treino = TreinoPuzzles(arquivos["puzzles"], progresso_puzzles, motor)
@@ -144,6 +153,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.treino_licoes = treino_licoes
     app.state.treino_aberturas = treino_aberturas
     app.state.treino_finais = treino_finais
+    app.state.cliente_ia = cliente_ia
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -163,7 +173,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
 
     @app.exception_handler(RequestValidationError)
     async def pedido_invalido(request: Request, erro: RequestValidationError):
-        log.warning("Pedido inválido em %s: %s", request.url.path, erro.errors())
+        # Só onde e por quê: o valor recebido pode ser uma chave de API (tela de Configurações)
+        problemas = [{"onde": e.get("loc"), "tipo": e.get("type")} for e in erro.errors()]
+        log.warning("Pedido inválido em %s: %s", request.url.path, problemas)
         return JSONResponse(status_code=422, content={"erro": "Pedido inválido."})
 
     @app.exception_handler(HTTPException)
@@ -194,5 +206,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_licoes(treino_licoes))
     app.include_router(criar_rotas_aberturas(treino_aberturas))
     app.include_router(criar_rotas_finais(treino_finais))
+    app.include_router(criar_rotas_config(arquivos["config"], cliente_ia))
+    app.include_router(criar_rotas_ia(explicacoes_ia))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

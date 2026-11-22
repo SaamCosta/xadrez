@@ -8,7 +8,7 @@ const CARTOES = [
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução e o que estudar hoje.', rota: null },
-  { titulo: 'Configurações', icone: '⚙', texto: 'Preferências e a IA opcional.', rota: null },
+  { titulo: 'Configurações', icone: '⚙', texto: 'A IA opcional e a análise das partidas.', rota: '/configuracoes' },
 ];
 
 function criarCartao({ titulo, icone, texto, rota }) {

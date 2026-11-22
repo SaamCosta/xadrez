@@ -4,7 +4,11 @@ import copy
 import json
 import logging
 import os
+import threading
+from collections.abc import Callable
 from pathlib import Path
+
+from .ia import PADRAO_IA
 
 log = logging.getLogger(__name__)
 
@@ -15,7 +19,13 @@ PADRAO: dict = {
     # Análise das partidas (subfase 2.1): analisar sozinho quando a partida termina; profundidade
     # fixa do Stockfish ou, se tempo_por_lance_s tiver um número, tempo fixo por posição
     "analise": {"automatica": True, "profundidade": 16, "tempo_por_lance_s": None},
+    # IA opcional (subfase 5.1): ligada, ordem de prioridade, tempo limite e, por provedor, a chave
+    # (só aqui, nunca no log nem na tela) e o modelo. Ver ia.py.
+    "ia": PADRAO_IA,
 }
+
+# Quem lê, muda e grava o config.json usa esta trava (duas telas salvando ao mesmo tempo)
+TRAVA = threading.Lock()
 
 
 def _mesclar(base: dict, novo: dict) -> dict:
@@ -48,3 +58,12 @@ def salvar_config(arquivo: Path, config: dict) -> None:
     temporario = arquivo.with_suffix(".json.tmp")
     temporario.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(temporario, arquivo)
+
+
+def atualizar_config(arquivo: Path, mudar: Callable[[dict], None]) -> dict:
+    """Lê, aplica `mudar(config)` e grava de forma atômica, tudo sob a trava. Devolve o config novo."""
+    with TRAVA:
+        config = carregar_config(arquivo)
+        mudar(config)
+        salvar_config(arquivo, config)
+        return config

@@ -3,6 +3,8 @@
 // avaliação, setas do lance jogado (azul) e do melhor lance (verde) com a linha do computador,
 // "Próximo erro meu", "Tentar de novo" (mini-puzzle num erro) e "Jogar daqui".
 // Funciona também sem análise: mostra o progresso e se atualiza quando a análise termina.
+// Subfase 5.1: "Explicar com IA" no comentário de cada lance (junto da frase automática da 2.3, que
+// continua sendo o padrão) e "Resumo da partida" (os 3 principais aprendizados), com a IA opcional.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar, obter } from '../api.js';
@@ -11,6 +13,7 @@ import { criarGrafico } from '../componentes/grafico-avaliacao.js';
 import { abrirModal, haModalAberto } from '../componentes/modal.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
+import { avisoEstadoIa, rotuloOrigem, textoIaHtml } from '../ia-comum.js';
 import { formatarData } from '../partidas-comum.js';
 import {
   CLASSES, TENTAVEIS, descreverVantagem, escaparHtml, proximoErro, rotuloLance, temMotivo, textoAvaliacao, textoLinha,
@@ -64,6 +67,7 @@ export function montar(raiz, parametros) {
           <button type="button" class="botao botao-secundario" data-acao="proximo-erro">Próximo erro meu</button>
           <button type="button" class="botao botao-secundario" data-acao="tentar">Tentar de novo</button>
           <button type="button" class="botao botao-secundario" data-acao="jogar-daqui">Jogar daqui</button>
+          <button type="button" class="botao botao-secundario" data-acao="resumo">Resumo da partida</button>
         </div>
       </aside>
     </section>`;
@@ -87,6 +91,12 @@ export function montar(raiz, parametros) {
   let desmontado = false;
   let desmontarAnalise = () => {};
   let escolhendoPromocao = false;
+  // IA (5.1): o estado (ligada, provedores com chave), as explicações prontas por lance, os pedidos em
+  // andamento e a última mensagem de falha de cada lance
+  let iaEstado = null;
+  const iaLances = new Map();
+  const iaPedindo = new Set();
+  const iaFalhas = new Map();
 
   const cg = Chessground(elTabuleiro, {
     coordinates: true,
@@ -138,6 +148,22 @@ export function montar(raiz, parametros) {
     desenharLista();
     grafico.desenhar(winsDaPartida(nova.lances), nova.lances, (l) => rotuloLance(l.ply, l.san, partida.fen_inicial));
     atualizar();
+    carregarIa();
+  }
+
+  // As explicações da IA já guardadas (as que ainda valem para esta análise) e o estado da IA
+  async function carregarIa() {
+    let r;
+    try {
+      r = await obter(`/api/partidas/${id}/ia`);
+    } catch {
+      return; // sem IA a revisão continua igual
+    }
+    if (desmontado) return;
+    iaEstado = r.ia;
+    iaLances.clear();
+    for (const [ply, explicacao] of Object.entries(r.lances)) iaLances.set(Number(ply), explicacao);
+    if (!tentativa) desenharComentario();
   }
 
   function marcas() {
@@ -247,7 +273,85 @@ export function montar(raiz, parametros) {
     if (lance.pv_san) {
       linhas.push(`<p class="comentario-linha"><span>Linha do computador:</span> ${textoLinha(lance.pv_san, fens[visto - 1])}</p>`);
     }
+    linhas.push(htmlIa(visto));
     elComentario.innerHTML = linhas.join('');
+  }
+
+  // ---- IA (5.1) ------------------------------------------------------------------------------
+
+  const LINK_CONFIG = '<a href="#/configuracoes">Abrir Configurações</a>';
+
+  function htmlFalha(texto) {
+    const config = /desligada|chave/i.test(texto) ? ` ${LINK_CONFIG}` : '';
+    return `<p class="comentario-alerta">${escaparHtml(texto)}${config}</p>`;
+  }
+
+  function htmlIa(ply) {
+    const pronta = iaLances.get(ply);
+    const falha = iaFalhas.has(ply) ? htmlFalha(iaFalhas.get(ply)) : '';
+    if (iaPedindo.has(ply)) {
+      return '<p class="comentario-suave status-pensando comentario-ia-pensando">O professor (IA) está escrevendo…</p>';
+    }
+    if (pronta) {
+      const avisos = (pronta.avisos || []).map((a) => `<p class="comentario-ia-aviso">${escaparHtml(a)}</p>`).join('');
+      return `<div class="comentario-ia">
+        <p class="comentario-ia-rotulo">${escaparHtml(rotuloOrigem(pronta))}
+          <button type="button" class="botao-texto" data-ia="refazer" title="Pede outra explicação à IA (gasta a cota do provedor)">explicar de novo</button></p>
+        ${textoIaHtml(pronta.texto)}${avisos}</div>${falha}`;
+    }
+    const falta = avisoEstadoIa(iaEstado);
+    const dica = falta ? `${falta} Ligue em Configurações.`
+      : 'A IA explica este lance como um professor, a partir da análise do computador.';
+    return `${falha}<div class="acoes acoes-ia"><button type="button" class="botao botao-secundario" data-ia="explicar"
+      title="${escaparHtml(dica)}">✦ Explicar com IA</button></div>`;
+  }
+
+  async function explicarComIa(ply, refazer = false) {
+    if (iaPedindo.has(ply)) return;
+    iaPedindo.add(ply);
+    iaFalhas.delete(ply);
+    if (visto === ply && !tentativa) desenharComentario();
+    let r = null;
+    try {
+      r = await enviar(`/api/partidas/${id}/ia/explicar`, { ply, refazer });
+    } catch (erro) {
+      iaFalhas.set(ply, erro.message);
+    } finally {
+      iaPedindo.delete(ply);
+    }
+    if (desmontado) return;
+    if (r?.origem === 'ia') iaLances.set(ply, r);
+    else if (r) iaFalhas.set(ply, r.mensagem || 'A IA não respondeu agora.');
+    if (visto === ply && !tentativa) desenharComentario();
+  }
+
+  // "Resumo da partida": abre um modal e preenche quando a resposta chega
+  async function mostrarResumo() {
+    const caixa = document.createElement('div');
+    caixa.className = 'resumo-ia';
+    abrirModal({ titulo: 'Resumo da partida', conteudo: caixa, botoes: [{ texto: 'Fechar', valor: null }] });
+
+    async function preencher(refazer) {
+      caixa.innerHTML = '<p class="comentario-suave status-pensando">O professor está lendo a partida…</p>';
+      let r;
+      try {
+        r = await enviar(`/api/partidas/${id}/ia/resumo`, { refazer });
+      } catch (erro) {
+        caixa.innerHTML = htmlFalha(erro.message);
+        return;
+      }
+      const titulo = r.origem === 'ia' ? 'Os 3 principais aprendizados' : 'O que mais custou nesta partida';
+      const avisos = (r.avisos || []).map((a) => `<p class="comentario-ia-aviso">${escaparHtml(a)}</p>`).join('');
+      caixa.innerHTML = `
+        <p class="comentario-ia-rotulo">${titulo} · ${escaparHtml(rotuloOrigem(r))}</p>
+        <div class="resumo-ia-texto">${textoIaHtml(r.texto)}</div>
+        ${avisos}${r.mensagem ? htmlFalha(r.mensagem) : ''}
+        ${r.origem === 'ia' ? '<button type="button" class="botao-texto" data-resumo="refazer" title="Pede outro resumo à IA (gasta a cota do provedor)">Fazer de novo</button>' : ''}`;
+    }
+    caixa.addEventListener('click', (e) => {
+      if (e.target.closest('[data-resumo="refazer"]')) preencher(true);
+    });
+    preencher(false);
   }
 
   function podeTentar() {
@@ -268,6 +372,9 @@ export function montar(raiz, parametros) {
     botoes['jogar-daqui'].disabled = terminou;
     botoes['jogar-daqui'].title = terminou ? 'Nesta posição a partida já acabou.'
       : 'Começa uma partida nova a partir da posição do tabuleiro.';
+    botoes.resumo.disabled = !analise;
+    botoes.resumo.title = !analise ? 'Precisa da análise da partida.'
+      : 'Os 3 principais aprendizados da partida (com a IA, se estiver ligada).';
   }
 
   function irPara(alvo) {
@@ -486,6 +593,8 @@ export function montar(raiz, parametros) {
     const acao = e.target.closest('button[data-tentativa]')?.dataset.tentativa;
     if (acao === 'revelar') revelar();
     if (acao === 'sair') irPara(tentativa?.ply ?? visto);
+    const ia = e.target.closest('button[data-ia]')?.dataset.ia;
+    if (ia && !tentativa) explicarComIa(visto, ia === 'refazer');
   });
   raiz.querySelector('.acoes-revisao').addEventListener('click', (e) => {
     const acao = e.target.closest('button[data-acao]')?.dataset.acao;
@@ -497,6 +606,7 @@ export function montar(raiz, parametros) {
     }
     if (acao === 'tentar') iniciarTentativa();
     if (acao === 'jogar-daqui') jogarDaqui(tentativa ? tentativa.ply - 1 : visto);
+    if (acao === 'resumo' && analise) mostrarResumo();
   });
 
   function aoTeclar(evento) {

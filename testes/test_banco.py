@@ -124,10 +124,26 @@ def test_migracao_5_mantem_o_progresso_antigo(tmp_path):
     conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas) VALUES ('m1-x', 'concluida', 3)")
     conexao.execute("INSERT INTO aberturas_progresso (id, status, acertos) VALUES ('italiana', 'iniciada', 7)")
     conexao.commit()
-    assert banco.migrar(conexao) == 5
+    assert banco.migrar(conexao) == ULTIMA
     assert tuple(conexao.execute("SELECT status, estrelas FROM licoes_progresso").fetchone()) == ("concluida", 3)
     assert conexao.execute("SELECT acertos FROM aberturas_progresso").fetchone()[0] == 7
     colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(aberturas_posicoes)")}
     assert {"abertura", "posicao", "proxima_revisao", "intervalo_dias"} <= colunas
     assert conexao.execute("SELECT COUNT(*) FROM aberturas_linhas").fetchone()[0] == 0
+    conexao.close()
+
+
+def test_migracao_6_mantem_a_analise_e_as_explicacoes(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript(f"BEGIN;{banco.MIGRACAO_1}{banco.MIGRACAO_2}{banco.MIGRACAO_3}{banco.MIGRACAO_4}"
+                          f"{banco.MIGRACAO_5}PRAGMA user_version = 5;COMMIT;")
+    conexao.execute("INSERT INTO partidas (id, iniciada_em, modo) VALUES (1, '2026-11-20', 'treino')")
+    conexao.execute("INSERT INTO analises_partidas (partida_id, analisada_em, precisao_brancas) VALUES (1, 'x', 81.5)")
+    conexao.execute("INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, explicacao_ia)"
+                    " VALUES (1, 1, 'fen', 'e2e4', 'e4', '{\"texto\": \"oi\"}')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 6
+    assert conexao.execute("SELECT precisao_brancas, resumo_ia FROM analises_partidas").fetchone()[:] == (81.5, None)
+    assert conexao.execute("SELECT explicacao_ia FROM analises_lances").fetchone()[0] == '{"texto": "oi"}'
     conexao.close()

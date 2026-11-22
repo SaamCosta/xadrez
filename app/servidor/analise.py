@@ -308,15 +308,27 @@ def gravar(partidas: Partidas, partida_id: int, analisados: list[LanceAnalisado]
     profundidade = limite.depth if limite.depth is not None else None
     tempo = limite.time if limite.depth is None else None
     with partidas.transacao() as conexao:
+        # Subfase 5.1: as explicações da IA sobrevivem ao "Analisar de novo". Cada uma guarda a chave
+        # dos dados que a IA recebeu; se a nova análise mudar esses dados, ela deixa de ser mostrada
+        # (explicacoes_ia.guardadas) e é refeita só quando o jogador pedir.
+        da_ia = conexao.execute("SELECT ply, explicacao_ia FROM analises_lances WHERE partida_id = ?"
+                                " AND explicacao_ia IS NOT NULL", (partida_id,)).fetchall()
         conexao.execute("DELETE FROM analises_lances WHERE partida_id = ?", (partida_id,))
         conexao.executemany(
             f"INSERT INTO analises_lances (partida_id, {', '.join(COLUNAS_LANCE)})"
             f" VALUES ({', '.join('?' * (len(COLUNAS_LANCE) + 1))})",
             linhas,
         )
+        conexao.executemany("UPDATE analises_lances SET explicacao_ia = ? WHERE partida_id = ? AND ply = ?",
+                            [(texto, partida_id, ply) for ply, texto in da_ia])
+        # O resumo da IA (resumo_ia, migração 6) também fica: o UPSERT só troca as colunas da análise
         conexao.execute(
-            "INSERT OR REPLACE INTO analises_partidas (partida_id, analisada_em, profundidade, tempo_por_lance_s,"
-            " precisao_brancas, precisao_pretas, contagens) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO analises_partidas (partida_id, analisada_em, profundidade, tempo_por_lance_s,"
+            " precisao_brancas, precisao_pretas, contagens) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT (partida_id) DO UPDATE SET analisada_em = excluded.analisada_em,"
+            " profundidade = excluded.profundidade, tempo_por_lance_s = excluded.tempo_por_lance_s,"
+            " precisao_brancas = excluded.precisao_brancas, precisao_pretas = excluded.precisao_pretas,"
+            " contagens = excluded.contagens",
             (partida_id, agora_texto(), profundidade, tempo, resumo["precisao"]["brancas"],
              resumo["precisao"]["pretas"], json.dumps(resumo["contagens"])),
         )

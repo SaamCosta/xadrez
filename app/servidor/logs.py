@@ -21,4 +21,8 @@ def configurar_logs(pasta: Path, nivel: int = logging.INFO) -> Path:
     raiz.setLevel(nivel)
     # O log de cada requisição HTTP é ruído; só avisos e erros
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+    # O httpx registra cada pedido (e o httpcore, em DEBUG, os detalhes da conexão). Os pedidos à IA
+    # levam a chave no cabeçalho: nada disso vai para o log, só avisos e erros (sem cabeçalhos nem corpo)
+    for nome in ("httpx", "httpcore"):
+        logging.getLogger(nome).setLevel(logging.WARNING)
     return arquivo

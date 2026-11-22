@@ -518,7 +518,7 @@ a.cartao:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0 0 0
 .selo-classe.lance-erro { background: #fde5d2; color: #a64b10; }
 .selo-classe.lance-capivarada { background: #fbe9e7; color: var(--falha); }
 
-.acoes-revisao { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.acoes-revisao { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .acoes-revisao .botao { padding: 7px 4px; font-size: 0.88rem; text-align: center; }
 .painel-revisao .navegacao { grid-template-columns: repeat(4, 1fr) 44px; }
 .analise-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -707,3 +707,48 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .lances-final:empty { display: none; }
 .acoes-final .botao { flex: 1 1 45%; }
 .acoes-final [data-acao="dica"] { flex-basis: 100%; }
+
+/* IA (5.1): explicações na revisão */
+.acoes-ia .botao { padding: 5px 12px; font-size: 0.88rem; }
+.comentario-ia { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-left: 3px solid #5b6fa8; border-radius: 0 6px 6px 0; background: #eef1f8; }
+.comentario-ia p { margin: 0; }
+.comentario-ia-rotulo { font-size: 0.8rem; font-weight: 700; color: #3f4f7d; }
+.comentario-ia-rotulo .botao-texto { padding: 0; margin-left: 6px; font-size: 0.8rem; font-weight: 400; cursor: pointer; }
+.comentario-ia-aviso { font-size: 0.82rem; color: #8a5a0a; }
+.comentario-alerta a { color: inherit; font-weight: 600; }
+.resumo-ia { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; max-width: 520px; line-height: 1.45; }
+.resumo-ia p { margin: 0; }
+.resumo-ia-texto { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-left: 3px solid #5b6fa8; border-radius: 0 6px 6px 0; background: #eef1f8; }
+.resumo-ia .botao-texto { align-self: flex-start; padding: 0; cursor: pointer; }
+
+/* Configurações (5.1) */
+.configuracoes { max-width: 820px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.configuracoes h2 { margin: 0; }
+.config-corpo { display: flex; flex-direction: column; gap: 18px; }
+.config-bloco { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.config-bloco h3 { margin: 0; font-size: 1.15rem; }
+.config-bloco .campo-dica { margin: 0; line-height: 1.45; }
+.config-bloco code { font-size: 0.88em; background: #f4f1ea; padding: 1px 5px; border-radius: 4px; }
+.config-liga { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.config-liga input { width: 18px; height: 18px; accent-color: var(--destaque); }
+.config-provedores { display: flex; flex-direction: column; gap: 10px; }
+.provedor { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 8px; background: #fcfbf8; }
+.provedor-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.provedor-topo h4 { margin: 0; font-size: 1.05rem; }
+.provedor-topo .selo { position: static; margin: 0; }
+.selo-neutro { background: #ece6dc; color: var(--texto-suave); }
+.provedor-ordem { display: inline-grid; place-items: center; min-width: 30px; height: 26px; border-radius: 999px; background: var(--destaque); color: #fff; font-weight: 700; font-size: 0.85rem; }
+.provedor-mover { margin-left: auto; display: flex; gap: 4px; }
+.provedor-mover .botao-ajuda { padding: 2px 9px; }
+.campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; font-weight: 600; }
+.campo input, .campo select { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); }
+.campo-curto { max-width: 320px; }
+.provedor .botao-texto { padding: 0 0 0 6px; cursor: pointer; font-size: 0.88rem; }
+.provedor-acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.provedor-acoes .botao { padding: 6px 14px; font-size: 0.9rem; }
+.provedor-teste { font-size: 0.9rem; }
+.provedor-teste-ok { color: var(--ok); font-weight: 600; }
+.provedor-teste-erro { color: var(--falha); font-weight: 600; }
+.config-bloco .formulario-acoes { align-items: center; gap: 12px; }
+.config-salvo { color: var(--ok); font-size: 0.9rem; }
+.config-salvo-erro { color: var(--falha); }
