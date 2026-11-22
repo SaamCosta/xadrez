@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from . import ia
 from .analise import PROFUNDIDADE_PADRAO
 from .config import atualizar_config, carregar_config
+from .importacao_partidas import publico_config
 from .partidas import ErroPartida
 
 PROFUNDIDADES = (10, 12, 14, 16, 18, 20)
@@ -55,7 +56,8 @@ def criar_rotas_config(arquivo_config: Path, cliente: ia.ClienteIA) -> APIRouter
     rotas = APIRouter(prefix="/api/config")
 
     def tudo(config: dict) -> dict:
-        return {"ia": ia.publico(config.get("ia")), "analise": _analise_publica(config.get("analise") or {})}
+        return {"ia": ia.publico(config.get("ia")), "analise": _analise_publica(config.get("analise") or {}),
+                "importacao": publico_config(config.get("importacao"))}
 
     @rotas.get("")
     def ver() -> dict:

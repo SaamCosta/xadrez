@@ -7,6 +7,8 @@
 // continua sendo o padrão) e "Resumo da partida" (os 3 principais aprendizados), com a IA opcional.
 // Subfase 5.2: a aba "Professor" (chat sobre a posição mostrada, também no "Tentar de novo", em que o
 // professor só dá pistas). As perguntas e respostas ficam gravadas com a partida e voltam ao reabrir.
+// Subfase 5.3: partidas importadas do Lichess e do Chess.com: o adversário é uma pessoa (nome e rating, "Ver no
+// site"), as frases dizem "o adversário" e o "Jogar daqui" começa no nível da última Nova partida.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar, obter } from '../api.js';
@@ -18,7 +20,7 @@ import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
 import { avisoEstadoIa, rotuloOrigem, textoIaHtml } from '../ia-comum.js';
 import { chaveDaRevisao, tituloDaRevisao } from '../chat-comum.js';
-import { formatarData } from '../partidas-comum.js';
+import { NOME_RITMO, NOME_SITE, formatarData } from '../partidas-comum.js';
 import {
   CLASSES, TENTAVEIS, descreverVantagem, escaparHtml, proximoErro, rotuloLance, temMotivo, textoAvaliacao, textoLinha,
   winsDaPartida,
@@ -147,16 +149,30 @@ export function montar(raiz, parametros) {
     fens = [partida.fen_inicial, ...movimentos.map((m) => m.after)];
     visto = movimentos.length;
     cg.set({ orientation: partida.cor_jogador === 'brancas' ? 'white' : 'black' });
-    const n = partida.nivel;
     const fim = partida.fim ? `${partida.fim.titulo} (${partida.fim.motivo})` : 'Partida em andamento';
     const daqui = partida.fen_inicial === new Chess().fen() ? '' : ' · começou de uma posição';
-    elInfo.innerHTML = `${formatarData(partida.iniciada_em).slice(0, 10)} · Nível ${n.numero} (${n.nome}) · você de `
-      + `${partida.cor_jogador}${daqui}<br><strong>${fim}</strong>`;
+    const data = formatarData(partida.iniciada_em).slice(0, 10);
+    const a = partida.adversario;
+    if (a?.humano) {
+      const ritmo = a.ritmo ? ` ${escaparHtml(NOME_RITMO[a.ritmo] || a.ritmo)}` : '';
+      const rating = a.rating ? ` (${a.rating})` : '';
+      const link = a.link ? ` <button type="button" class="botao-texto botao-link-site" data-acao="abrir-link"
+        title="Abre a partida no navegador">Ver no ${escaparHtml(NOME_SITE[partida.origem])}</button>` : '';
+      // Duas linhas, como nas partidas do app (a cor do jogador já aparece no tabuleiro e na lista)
+      elInfo.innerHTML = `${data} · ${escaparHtml(NOME_SITE[partida.origem])}${ritmo} · contra `
+        + `<strong>${escaparHtml(a.nome)}</strong>${rating}${daqui}`
+        + `<br><strong>${escaparHtml(fim)}</strong>${link ? ` ·${link}` : ''}`;
+    } else {
+      const n = partida.nivel;
+      elInfo.innerHTML = `${data} · Nível ${n.numero} (${n.nome}) · você de `
+        + `${partida.cor_jogador}${daqui}<br><strong>${fim}</strong>`;
+    }
     desenharLista();
     atualizar();
     carregarChat();
     desmontarAnalise = montarAnalise(raiz.querySelector('.analise-bloco'),
-      { id, corJogador: partida.cor_jogador, terminada: Boolean(partida.fim) && partida.lances.length > 0 },
+      { id, corJogador: partida.cor_jogador, terminada: Boolean(partida.fim) && partida.lances.length > 0,
+        nomeAdversario: partida.adversario?.humano ? 'Adversário' : 'Computador' },
       aoMudarAnalise);
   }
 
@@ -317,7 +333,8 @@ export function montar(raiz, parametros) {
   }
 
   function quem(lance) {
-    return lance.cor === partida.cor_jogador ? 'Você' : 'O computador';
+    if (lance.cor === partida.cor_jogador) return 'Você';
+    return partida.adversario?.humano ? 'O adversário' : 'O computador';
   }
 
   function desenharComentario() {
@@ -626,13 +643,16 @@ export function montar(raiz, parametros) {
     const form = document.createElement('form');
     form.className = 'ajustes';
     const opcoes = (lista, atual) => lista.map(([valor, texto]) => `<option value="${valor}" ${valor === atual ? 'selected' : ''}>${texto}</option>`).join('');
+    // Numa partida importada não há nível nem modo: valem os da última Nova partida
+    const nivelInicial = partida.nivel?.numero ?? niveis.ultima_escolha?.nivel ?? 1;
+    const modoInicial = ['treino', 'livre'].includes(partida.modo) ? partida.modo : (niveis.ultima_escolha?.modo || 'treino');
     form.innerHTML = `
       <label class="ajuste"><span>Contra qual nível?</span>
-        <select name="nivel">${opcoes(niveis.niveis.map((n) => [n.numero, `${n.numero} · ${n.nome} (${n.elo})`]), partida.nivel.numero)}</select></label>
+        <select name="nivel">${opcoes(niveis.niveis.map((n) => [n.numero, `${n.numero} · ${n.nome} (${n.elo})`]), nivelInicial)}</select></label>
       <label class="ajuste"><span>Suas peças</span>
         <select name="cor">${opcoes([['brancas', 'Brancas'], ['pretas', 'Pretas']], partida.cor_jogador)}</select></label>
       <label class="ajuste"><span>Modo</span>
-        <select name="modo">${opcoes([['treino', 'Treino (com ajudas)'], ['livre', 'Livre (sem ajudas)']], partida.modo)}</select></label>
+        <select name="modo">${opcoes([['treino', 'Treino (com ajudas)'], ['livre', 'Livre (sem ajudas)']], modoInicial)}</select></label>
       <label class="ajuste"><span>Relógio</span>
         <select name="relogio">${opcoes([['', 'Sem relógio'], ...niveis.relogios.map((r) => [r, r])], '')}</select></label>`;
     const vez = new Chess(fen).turn();
@@ -665,6 +685,17 @@ export function montar(raiz, parametros) {
   }
 
   // ---- Eventos -----------------------------------------------------------------------------
+
+  // "Ver no Lichess/Chess.com" (5.3): o servidor abre o link gravado no navegador do sistema
+  elInfo.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-acao="abrir-link"]')) return;
+    try {
+      await enviar(`/api/partidas/${id}/abrir-link`);
+      avisar('A partida foi aberta no navegador.');
+    } catch (erro) {
+      avisar(erro.message);
+    }
+  });
 
   raiz.querySelector('.abas-painel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-aba]');

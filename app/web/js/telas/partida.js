@@ -135,6 +135,11 @@ export function montar(raiz, parametros) {
   }
 
   function aplicarEstado(novo) {
+    if (novo.modo === 'importada') {
+      // Uma partida importada (5.3) não se joga aqui: ela é só para revisar
+      location.replace(`#/revisar?id=${novo.id}`);
+      return;
+    }
     const primeiraVez = estado === null;
     estado = novo;
     recebidoEm = performance.now();

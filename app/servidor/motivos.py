@@ -726,7 +726,7 @@ def _primeiro(motivos: list[dict], lance: str, ordem: tuple[str, ...]) -> dict |
 
 
 def _frase_jogado(m: dict, suj: str, outro: str) -> str:
-    """O que deu errado. `suj`: quem jogou ('Você' ou 'O computador'); `outro`: o adversário."""
+    """O que deu errado. `suj`: quem jogou ('Você', 'O computador' ou 'O adversário'); `outro`: o outro lado."""
     tipo = m["tipo"]
     san = _pt(m.get("san"))
     suj_min = suj[0].lower() + suj[1:]
@@ -770,7 +770,7 @@ def _frase_jogado(m: dict, suj: str, outro: str) -> str:
     if tipo == "promocao":
         return f"Este lance deixava {outro} promover o peão com {san}."
     if tipo == "rei_exposto":
-        dono = "Seu rei" if suj == "Você" else "O rei do computador"
+        dono = "Seu rei" if suj == "Você" else f"O rei d{suj[0].lower()}{suj[1:]}"  # "O rei do computador"
         return f"{dono} ainda está no centro, sem roque, e a coluna {m['coluna']} está aberta: fica mais fácil atacá-lo."
     return ""
 
@@ -806,13 +806,16 @@ def _frase_melhor(m: dict, suj: str, feito: bool) -> str:
     return ""
 
 
-def frase(motivos: list[dict], classificacao: str, voce_jogou: bool, so_jogado: bool = False) -> str:
+def frase(motivos: list[dict], classificacao: str, voce_jogou: bool, so_jogado: bool = False,
+          adversario: str = "o computador") -> str:
     """A explicação do lance em uma ou duas frases curtas ("" se não houver motivo seguro).
 
-    `voce_jogou`: o lance é do jogador (senão, do computador). `so_jogado`: só o que deu errado,
+    `voce_jogou`: o lance é do jogador (senão, do adversário). `so_jogado`: só o que deu errado,
     sem contar o melhor lance (no "Tentar de novo", a resposta não pode aparecer antes da hora).
+    `adversario`: como chamar o outro lado, com o artigo: "o computador" (partidas do app) ou
+    "o adversário" (partidas importadas, contra uma pessoa).
     """
-    suj, outro = ("Você", "o computador") if voce_jogou else ("O computador", "você")
+    suj, outro = ("Você", adversario) if voce_jogou else (adversario[0].upper() + adversario[1:], "você")
     if classificacao == "melhor":
         m = _primeiro(motivos, "melhor", ORDEM_MELHOR)
         return _frase_melhor(m, suj, feito=True) if m else ""

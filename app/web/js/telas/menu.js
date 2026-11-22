@@ -4,11 +4,11 @@ import { abrirModal } from '../componentes/modal.js';
 
 const CARTOES = [
   { titulo: 'Jogar', icone: '♞', texto: 'Partidas contra o computador, do nível 1 ao 8.', rota: '/nova-partida' },
-  { titulo: 'Minhas partidas', icone: '♜', texto: 'Todas as suas partidas salvas, para rever ou continuar.', rota: '/partidas' },
+  { titulo: 'Minhas partidas', icone: '♜', texto: 'Suas partidas salvas e as do Lichess e do Chess.com, para rever ou continuar.', rota: '/partidas' },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução e o que estudar hoje.', rota: null },
-  { titulo: 'Configurações', icone: '⚙', texto: 'A IA opcional e a análise das partidas.', rota: '/configuracoes' },
+  { titulo: 'Configurações', icone: '⚙', texto: 'A IA opcional, a análise e seus usuários do Lichess e do Chess.com.', rota: '/configuracoes' },
 ];
 
 function criarCartao({ titulo, icone, texto, rota }) {

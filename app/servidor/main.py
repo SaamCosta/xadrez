@@ -23,6 +23,7 @@ from .chat_professor import ChatProfessor
 from .config import carregar_config
 from .explicacoes_ia import ExplicacoesIA
 from .ia import ClienteIA
+from .importacao_partidas import ANALISAR_AO_IMPORTAR, ImportadorPartidas
 from .importacao_puzzles import ImportadorPuzzles
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
@@ -37,6 +38,7 @@ from .rotas_chat import criar_rotas_chat
 from .rotas_config import criar_rotas_config
 from .rotas_finais import criar_rotas_finais
 from .rotas_ia import criar_rotas_ia
+from .rotas_importacao import criar_rotas_importacao
 from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
 from .rotas_puzzles import criar_rotas_puzzles
@@ -87,14 +89,18 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               importador: ImportadorPuzzles | None = None,
               agora: Callable[[], datetime] = datetime.now, pasta_licoes: Path = licoes.PASTA,
               pasta_aberturas: Path = aberturas.PASTA, pasta_finais: Path = finais.PASTA,
-              transporte_ia: httpx.BaseTransport | None = None) -> FastAPI:
+              transporte_ia: httpx.BaseTransport | None = None,
+              transporte_importacao: httpx.BaseTransport | None = None,
+              abrir_no_navegador: Callable[[str], object] | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
     `pasta_licoes`: onde estão as lições (os testes usam um conteúdo pequeno).
     `pasta_aberturas`: onde está o repertório de aberturas (idem).
     `pasta_finais`: onde estão os finais (idem).
-    `transporte_ia`: troca a rede dos provedores de IA por uma falsa (os testes não usam a internet)."""
+    `transporte_ia`: troca a rede dos provedores de IA por uma falsa (os testes não usam a internet).
+    `transporte_importacao`: o mesmo para o Lichess e o Chess.com (importar partidas).
+    `abrir_no_navegador`: troca o "Ver no site" (navegador do sistema) por uma função falsa."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -125,9 +131,23 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         if config_analise().get("automatica", True):
             analisador.agendar(partida_id)
 
+    def analisar_importadas(ids: list[int]) -> None:
+        """Partidas importadas podem ser centenas: com a análise automática ligada, só as mais recentes."""
+        if not config_analise().get("automatica", True):
+            return
+        recentes = partidas.consultar(
+            f"SELECT id FROM partidas WHERE id IN ({', '.join('?' * len(ids))}) ORDER BY iniciada_em DESC LIMIT ?",
+            (*ids, ANALISAR_AO_IMPORTAR))
+        for linha in recentes:
+            analisador.agendar(linha["id"])
+
+    importador_partidas = ImportadorPartidas(partidas, arquivos["config"], transporte=transporte_importacao,
+                                             ao_importar=analisar_importadas)
+
     # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
     # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco
-    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, analisador.encerrar, importador.encerrar,
+    ao_encerrar: list[Callable[[], None]] = [partidas.salvar_abertas, importador_partidas.encerrar,
+                                             analisador.encerrar, importador.encerrar,
                                              motor.encerrar, partidas.fechar, progresso_puzzles.fechar,
                                              progresso_licoes.fechar, progresso_aberturas.fechar,
                                              progresso_finais.fechar]
@@ -159,6 +179,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.treino_finais = treino_finais
     app.state.cliente_ia = cliente_ia
     app.state.chat = chat
+    app.state.importador_partidas = importador_partidas
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -214,5 +235,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_config(arquivos["config"], cliente_ia))
     app.include_router(criar_rotas_ia(explicacoes_ia))
     app.include_router(criar_rotas_chat(chat))
+    rotas_importacao = (criar_rotas_importacao(importador_partidas, partidas, arquivos["config"])
+                        if abrir_no_navegador is None else
+                        criar_rotas_importacao(importador_partidas, partidas, arquivos["config"], abrir_no_navegador))
+    app.include_router(rotas_importacao)
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

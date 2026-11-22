@@ -24,11 +24,13 @@ from . import motivos as mo
 from .adversario import win_pct
 from .ia import ClienteIA, IAIndisponivel, RespostaRejeitada, normalizar
 from .notacao import san_para_pt, texto_lances_pt
-from .partidas import ErroPartida, Partidas, agora_texto
+from .partidas import NOME_ORIGEM, ErroPartida, Partidas, agora_texto, texto_ritmo
 
 log = logging.getLogger(__name__)
 
-VERSAO_PROMPT = 1  # aumentar quando o prompt mudar: as explicações guardadas são refeitas ao pedir
+# Aumentar quando o prompt mudar: as explicações guardadas são refeitas ao pedir.
+# 2 (subfase 5.3): nas partidas importadas o adversário é uma pessoa (sem nível).
+VERSAO_PROMPT = 2
 PROPORCAO_MINIMA = 0.5  # se o conferidor tirar mais da metade do texto, a resposta é recusada
 MAX_MOMENTOS = 6  # lances do jogador mandados no resumo da partida
 
@@ -145,9 +147,34 @@ def chave_das(mensagens: list[dict]) -> str:
 
 # ---- Um lance ---------------------------------------------------------------------------------
 
-def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color) -> dict:
+def _humano(lados: dict | None) -> bool:
+    return bool(lados and lados.get("humano"))
+
+
+def descricao_adversario(lados: dict | None) -> str:
+    """O adversário para os DADOS: o computador do app (com o nível) ou uma pessoa, de uma partida importada.
+    O nome do adversário e a conta do aluno nunca vão para a IA (só o site, o ritmo e os ratings)."""
+    if not _humano(lados):
+        nivel = lados.get("nivel") if lados else None
+        return f"contra o computador no nível {nivel} (de 1 a 8)" if nivel else "contra o computador"
+    site = NOME_ORIGEM.get(lados.get("origem"), "um site de xadrez")
+    partes = [f"contra outra pessoa, numa partida jogada no {site}"]
+    ritmo = texto_ritmo(lados.get("ritmo"), lados.get("tempo_base_s"), lados.get("incremento_s"))
+    extras = [f"ritmo {ritmo}"] if ritmo else []
+    if lados.get("jogador_rating"):
+        extras.append(f"rating do aluno {lados['jogador_rating']}")
+    if lados.get("adversario_rating"):
+        extras.append(f"rating do adversário {lados['adversario_rating']}")
+    if extras:
+        partes.append(f"({'; '.join(extras)})")
+    return " ".join(partes)
+
+
+def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color,
+                   lados: dict | None = None) -> dict:
     """Os DADOS de um lance analisado (uma lista de linhas "- …"), os lances que eles citam (SAN inglês),
-    a frase da 2.3 e a classificação. Usado na explicação do lance e no chat com o professor (5.2)."""
+    a frase da 2.3 e a classificação. Usado na explicação do lance e no chat com o professor (5.2).
+    `lados` (partidas.lados_da_partida): numa partida importada, o adversário é uma pessoa."""
     linha = linhas[i]
     fen = linha["fen_antes"]
     board = chess.Board(fen)
@@ -165,9 +192,11 @@ def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
     resposta = _sans_da_linha(depois.fen(), seguinte["pv_san"]) if seguinte else []
     do_aluno = quem == cor_jogador
     cor = "brancas" if quem == chess.WHITE else "pretas"
+    humano = _humano(lados)
+    adversario = "o adversário do aluno (uma pessoa)" if humano else "o computador, adversário do aluno"
 
     dados = [
-        f"- Quem jogou: {'o aluno (fale com ele usando você)' if do_aluno else 'o computador, adversário do aluno'}, com as {cor}.",
+        f"- Quem jogou: {'o aluno (fale com ele usando você)' if do_aluno else adversario}, com as {cor}.",
         f"- Lance jogado: {_rotulo(fen, linha['lance_san'])}. O computador classificou como {NOMES_CLASSE.get(classe, classe)}.",
     ]
     if melhor_san and classe != "melhor":
@@ -182,7 +211,7 @@ def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
         dados.append("- Havia um xeque-mate forçado para quem jogou, e ele escapou com este lance.")
     if linha["mate_permitido"]:
         dados.append("- Este lance deixou o adversário com um xeque-mate forçado.")
-    frase = mo.frase(motivos, classe, voce_jogou=do_aluno)
+    frase = mo.frase(motivos, classe, voce_jogou=do_aluno, adversario="o adversário" if humano else "o computador")
     if frase:
         dados.append(f"- O que o detector de táticas do app encontrou: {frase}")
     if motivos:
@@ -194,9 +223,10 @@ def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
             "classe": classe}
 
 
-def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color) -> dict:
+def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color,
+                   lados: dict | None = None) -> dict:
     """As mensagens para a IA, os lances permitidos no texto (SAN inglês) e a posição, de um lance."""
-    fatos = fatos_do_lance(linhas, i, motivos, cor_jogador)
+    fatos = fatos_do_lance(linhas, i, motivos, cor_jogador, lados)
     dados, classe = fatos["dados"], fatos["classe"]
     if classe in ("melhor", "bom"):
         pedido = ("Explique em 3 a 5 frases, num parágrafo só, por que este lance é bom e qual ideia ele "
@@ -221,16 +251,20 @@ def _momentos(linhas: list, motivos: list[list[dict]], cor_jogador: chess.Color)
 
 
 def dados_do_resumo(partida, linhas: list, motivos: list[list[dict]], cor_jogador: chess.Color,
-                    precisao: dict) -> dict:
+                    precisao: dict, lados: dict | None = None) -> dict:
     cor = "brancas" if cor_jogador == chess.WHITE else "pretas"
+    humano = _humano(lados)
+    outro = "o adversário" if humano else "o computador"
     resultado = partida["resultado"]
     venceu = {"1-0": chess.WHITE, "0-1": chess.BLACK}.get(resultado)
     fim = ("empate" if resultado == "1/2-1/2" else "o aluno venceu" if venceu == cor_jogador
-           else "o computador venceu" if venceu is not None else "partida sem resultado")
+           else f"{outro} venceu" if venceu is not None else "partida sem resultado")
     sans = [l["lance_san"] for l in linhas]
     inicial = chess.Board(linhas[0]["fen_antes"]) if linhas else chess.Board()
+    contra = (descricao_adversario(lados) if humano
+              else f"contra o computador no nível {partida['nivel']} (de 1 a 8)")
     dados = [
-        f"- O aluno jogou com as {cor} contra o computador no nível {partida['nivel']} (de 1 a 8).",
+        f"- O aluno jogou com as {cor} {contra}.",
         f"- Resultado: {fim}{f' ({partida['motivo_fim']})' if partida['motivo_fim'] else ''}.",
         f"- Lances da partida: {texto_lances_pt(sans, inicial.fullmove_number, inicial.turn == chess.WHITE)}",
     ]
@@ -251,12 +285,12 @@ def dados_do_resumo(partida, linhas: list, motivos: list[list[dict]], cor_jogado
                 melhor_san = board.san(melhor)
                 item += f"; o melhor era {san_para_pt(melhor_san)}"
                 permitidos.append(melhor_san)
-        frase = mo.frase(motivos[i], l["classificacao"], voce_jogou=True)
+        frase = mo.frase(motivos[i], l["classificacao"], voce_jogou=True, adversario=outro)
         if frase:
             item += f". Detector de táticas: {frase}"
             permitidos.extend(_sans_dos_motivos(motivos[i]))
         if l["mate_permitido"]:
-            item += ". Este lance deixou o computador com um xeque-mate forçado"
+            item += f". Este lance deixou {outro} com um xeque-mate forçado"
         if l["mate_perdido"]:
             item += ". Havia um xeque-mate forçado, e ele escapou"
         dados.append(item + ".")
@@ -272,7 +306,8 @@ def dados_do_resumo(partida, linhas: list, motivos: list[list[dict]], cor_jogado
             "chave": chave_das(mensagens)}
 
 
-def resumo_automatico(linhas: list, motivos: list[list[dict]], momentos: list[int]) -> str:
+def resumo_automatico(linhas: list, motivos: list[list[dict]], momentos: list[int],
+                      adversario: str = "o computador") -> str:
     """O resumo sem IA, a partir das frases da 2.3 (quando a IA está desligada ou não responde)."""
     if not momentos:
         return "1. Você não cometeu erros graves nesta partida. Continue conferindo as peças atacadas antes de cada lance."
@@ -280,7 +315,7 @@ def resumo_automatico(linhas: list, motivos: list[list[dict]], momentos: list[in
     itens = []
     for n, i in enumerate(sorted(piores), 1):
         l = linhas[i]
-        frase = mo.frase(motivos[i], l["classificacao"], voce_jogou=True)
+        frase = mo.frase(motivos[i], l["classificacao"], voce_jogou=True, adversario=adversario)
         if not frase and l["melhor_uci"]:
             board = chess.Board(l["fen_antes"])
             melhor = chess.Move.from_uci(l["melhor_uci"])
@@ -342,13 +377,14 @@ class ExplicacoesIA:
         self.partidas = partidas
         self.cliente = cliente
 
-    def _analise(self, partida_id: int) -> tuple[list, list[list[dict]], chess.Color]:
+    def _analise(self, partida_id: int) -> tuple[list, list[list[dict]], dict]:
+        """As linhas da análise, os motivos de cada lance e quem é quem (`lados`: a cor do aluno e o adversário)."""
         linhas = self.partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply",
                                          (partida_id,))
         if not linhas:
             raise ErroPartida("Esta partida ainda não foi analisada. Analise a partida primeiro.", 404)
         motivos = an.motivos_gravados(self.partidas, partida_id, linhas)
-        return linhas, motivos, an._cor_do_jogador(self.partidas, partida_id)
+        return linhas, motivos, an._lados(self.partidas, partida_id)
 
     def _estado_ia(self) -> dict:
         ia = normalizar(self.cliente.config())
@@ -362,22 +398,22 @@ class ExplicacoesIA:
         if not linhas:
             return resposta
         motivos = an.motivos_gravados(self.partidas, partida_id, linhas)
-        cor = an._cor_do_jogador(self.partidas, partida_id)
+        lados = an._lados(self.partidas, partida_id)
         for i, linha in enumerate(linhas):
             guardada = _ler_json(linha["explicacao_ia"])
-            if guardada and guardada.get("chave") == dados_do_lance(linhas, i, motivos[i], cor)["chave"]:
+            if guardada and guardada.get("chave") == dados_do_lance(linhas, i, motivos[i], lados["cor"], lados)["chave"]:
                 resposta["lances"][linha["ply"]] = _publico(guardada, linha["ply"])
-        resumo = self._resumo_guardado(partida_id, linhas, motivos, cor)
+        resumo = self._resumo_guardado(partida_id, linhas, motivos, lados)
         if resumo:
             resposta["resumo"] = _publico(resumo)
         return resposta
 
     def explicar(self, partida_id: int, ply: int, refazer: bool = False) -> dict:
-        linhas, motivos, cor = self._analise(partida_id)
+        linhas, motivos, lados = self._analise(partida_id)
         indice = next((i for i, l in enumerate(linhas) if l["ply"] == ply), None)
         if indice is None:
             raise ErroPartida("Esse lance não foi analisado.", 404)
-        dados = dados_do_lance(linhas, indice, motivos[indice], cor)
+        dados = dados_do_lance(linhas, indice, motivos[indice], lados["cor"], lados)
         guardada = _ler_json(linhas[indice]["explicacao_ia"])
         if guardada and guardada.get("chave") == dados["chave"] and not refazer:
             return _publico(guardada, ply)
@@ -392,14 +428,14 @@ class ExplicacoesIA:
         return _publico(texto, ply) | {"guardada": False}
 
     def resumir(self, partida_id: int, refazer: bool = False) -> dict:
-        linhas, motivos, cor = self._analise(partida_id)
-        partida, precisao = self._partida(partida_id, cor)
-        dados = dados_do_resumo(partida, linhas, motivos, cor, precisao)
+        linhas, motivos, lados = self._analise(partida_id)
+        partida, precisao = self._partida(partida_id)
+        dados = dados_do_resumo(partida, linhas, motivos, lados["cor"], precisao, lados)
         guardado = _ler_json(self._resumo_cru(partida_id))
         if guardado and guardado.get("chave") == dados["chave"] and not refazer:
             return _publico(guardado)
-        automatica = {"origem": "automatica", "texto": resumo_automatico(linhas, motivos, dados["momentos"]),
-                      "avisos": [], "guardada": False}
+        automatica = {"origem": "automatica", "avisos": [], "guardada": False,
+                      "texto": resumo_automatico(linhas, motivos, dados["momentos"], lados["adversario"])}
         texto = self._pedir(dados, automatica, max_tokens=1600, sufixo="Acima, o resumo automático do app.")
         if texto is None:
             return automatica
@@ -427,7 +463,7 @@ class ExplicacoesIA:
                 "provedor": resposta.provedor, "nome": resposta.nome, "modelo": resposta.modelo,
                 "avisos": list(avisos), "criada_em": agora_texto()}
 
-    def _partida(self, partida_id: int, cor: chess.Color) -> tuple:
+    def _partida(self, partida_id: int) -> tuple:
         partida = self.partidas.consultar("SELECT * FROM partidas WHERE id = ?", (partida_id,))
         if not partida:
             raise ErroPartida("Partida não encontrada.", 404)
@@ -440,9 +476,10 @@ class ExplicacoesIA:
         linha = self.partidas.consultar("SELECT resumo_ia FROM analises_partidas WHERE partida_id = ?", (partida_id,))
         return linha[0]["resumo_ia"] if linha else None
 
-    def _resumo_guardado(self, partida_id: int, linhas: list, motivos: list[list[dict]], cor: chess.Color) -> dict | None:
+    def _resumo_guardado(self, partida_id: int, linhas: list, motivos: list[list[dict]], lados: dict) -> dict | None:
         guardado = _ler_json(self._resumo_cru(partida_id))
         if not guardado:
             return None
-        partida, precisao = self._partida(partida_id, cor)
-        return guardado if guardado.get("chave") == dados_do_resumo(partida, linhas, motivos, cor, precisao)["chave"] else None
+        partida, precisao = self._partida(partida_id)
+        chave = dados_do_resumo(partida, linhas, motivos, lados["cor"], precisao, lados)["chave"]
+        return guardado if guardado.get("chave") == chave else None

@@ -156,7 +156,7 @@ def test_migracao_7_cria_o_chat_sem_mexer_no_resto(tmp_path):
     conexao.execute("INSERT INTO partidas (id, iniciada_em, modo) VALUES (1, '2026-11-20', 'treino')")
     conexao.execute("INSERT INTO analises_partidas (partida_id, analisada_em, resumo_ia) VALUES (1, 'x', 'r')")
     conexao.commit()
-    assert banco.migrar(conexao) == 7
+    assert banco.migrar(conexao) == ULTIMA
     assert conexao.execute("SELECT resumo_ia FROM analises_partidas").fetchone()[0] == "r"
     colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(chat_professor)")}
     assert {"partida_id", "ply", "tentativa", "fen", "pergunta", "resposta", "nome", "avisos", "citados"} <= colunas
@@ -167,4 +167,23 @@ def test_migracao_7_cria_o_chat_sem_mexer_no_resto(tmp_path):
     assert conexao.execute("SELECT COUNT(*) FROM chat_professor").fetchone()[0] == 1
     conexao.execute("DELETE FROM partidas WHERE id = 1")
     assert conexao.execute("SELECT COUNT(*) FROM chat_professor").fetchone()[0] == 0
+    conexao.close()
+
+
+def test_migracao_8_partidas_importadas_sem_mexer_no_resto(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:7]) + "PRAGMA user_version = 7;COMMIT;")
+    conexao.execute("INSERT INTO partidas (id, iniciada_em, modo, nivel, cor_jogador, pgn, lances)"
+                    " VALUES (1, '2026-11-20', 'treino', 3, 'brancas', '1. e4 *', 1)")
+    conexao.commit()
+    assert banco.migrar(conexao) == 8
+    linha = conexao.execute("SELECT * FROM partidas WHERE id = 1").fetchone()
+    assert (linha["nivel"], linha["pgn"], linha["adversario"], linha["link"]) == (3, "1. e4 *", None, None)
+    colunas = {l["name"] for l in conexao.execute("PRAGMA table_info(partidas)")}
+    assert {"adversario", "adversario_rating", "jogador_rating", "conta", "link", "ritmo"} <= colunas
+    # O índice único (origem, id_externo) da migração 1 continua impedindo a partida repetida
+    conexao.execute("INSERT INTO partidas (iniciada_em, modo, origem, id_externo) VALUES ('x', 'importada', 'lichess', 'abc')")
+    assert conexao.execute("INSERT OR IGNORE INTO partidas (iniciada_em, modo, origem, id_externo)"
+                           " VALUES ('y', 'importada', 'lichess', 'abc')").rowcount == 0
     conexao.close()

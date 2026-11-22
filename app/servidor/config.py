@@ -22,6 +22,12 @@ PADRAO: dict = {
     # IA opcional (subfase 5.1): ligada, ordem de prioridade, tempo limite e, por provedor, a chave
     # (só aqui, nunca no log nem na tela) e o modelo. Ver ia.py.
     "ia": PADRAO_IA,
+    # Importar partidas (subfase 5.3): por site, o nome de usuário, até onde já se importou ("desde": createdAt
+    # em ms no Lichess, end_time em s no Chess.com) e a data da última importação. Ver importacao_partidas.py.
+    "importacao": {
+        "lichess": {"usuario": "", "desde": None, "ultima_em": None},
+        "chesscom": {"usuario": "", "desde": None, "ultima_em": None},
+    },
 }
 
 # Quem lê, muda e grava o config.json usa esta trava (duas telas salvando ao mesmo tempo)

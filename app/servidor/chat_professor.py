@@ -36,11 +36,11 @@ from . import analise as an
 from . import conferidor
 from . import motivos as mo
 from .explicacoes_ia import (NOMES_CLASSE, SISTEMA, _aceitar, _avaliacao, _linha_pt, _pecas, _sans_dos_motivos,
-                             fatos_do_lance, limpar_markdown)
+                             descricao_adversario, fatos_do_lance, limpar_markdown)
 from .ia import ClienteIA, IAIndisponivel, normalizar
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .notacao import pt_para_san, san_para_pt
-from .partidas import ErroPartida, Partidas, agora_texto, fim_pelas_regras, ler_pgn
+from .partidas import ErroPartida, Partidas, agora_texto, fim_pelas_regras, lados_da_partida, ler_pgn
 from .temas import nome_do_tema
 
 log = logging.getLogger(__name__)
@@ -315,9 +315,10 @@ def _fim_em_palavras(board: chess.Board) -> str | None:
 
 
 def analisar_citado(calc: Calculadora, board: chess.Board, lance: chess.Move, melhores: list[Linha],
-                    cor_aluno: chess.Color | None) -> tuple[list[str], list[str], dict]:
+                    cor_aluno: chess.Color | None,
+                    adversario: str = "o computador") -> tuple[list[str], list[str], dict]:
     """Confere um lance citado que é legal em `board`: as linhas de DADOS, os lances permitidos e o
-    resumo para a tela."""
+    resumo para a tela. `adversario`: como a frase da 2.3 chama o outro lado."""
     quem = board.turn
     san = board.san(lance)
     pt = san_para_pt(san)
@@ -362,7 +363,8 @@ def analisar_citado(calc: Calculadora, board: chess.Board, lance: chess.Move, me
         mate_contra = linha_depois.score.pov(not quem).mate()
         motivos = mo.motivos_da_tentativa(board.fen(), lance.uci(), linha_depois.pv, c.classe, c.mate_permitido,
                                           mate_contra if mate_contra and mate_contra > 0 else None)
-        frase = mo.frase(motivos, c.classe, voce_jogou=(cor_aluno is None or quem == cor_aluno), so_jogado=True)
+        frase = mo.frase(motivos, c.classe, voce_jogou=(cor_aluno is None or quem == cor_aluno), so_jogado=True,
+                         adversario=adversario)
         if frase:
             dados.append(f"    - O detector de táticas do app diz: {frase}")
             permitidos += _sans_dos_motivos(motivos)
@@ -371,7 +373,8 @@ def analisar_citado(calc: Calculadora, board: chess.Board, lance: chess.Move, me
 
 def montar_contexto(calc: Calculadora, board: chess.Board, pergunta: str, *, cor_aluno: chess.Color | None,
                     descricao: list[str], esconder: bool = False, anterior: chess.Board | None = None,
-                    ultimo: chess.Move | None = None, citados_antes: list[str] = ()) -> Contexto:
+                    ultimo: chess.Move | None = None, citados_antes: list[str] = (),
+                    adversario: str = "o computador") -> Contexto:
     """Os DADOS de uma pergunta sobre `board`.
 
     `descricao`: linhas sobre onde o aluno está (a partida, o treino). `anterior`/`ultimo`: a posição de
@@ -410,7 +413,7 @@ def montar_contexto(calc: Calculadora, board: chess.Board, pergunta: str, *, cor
         lances = interpretar(board, texto)
         if lances and not fim:
             for lance in lances[:2]:
-                dados, permitidos, resumo = analisar_citado(calc, board, lance, melhores, cor_aluno)
+                dados, permitidos, resumo = analisar_citado(calc, board, lance, melhores, cor_aluno, adversario)
                 ctx.dados += dados
                 ctx.permitidos += permitidos
                 ctx.citados.append(resumo)
@@ -432,7 +435,8 @@ def montar_contexto(calc: Calculadora, board: chess.Board, pergunta: str, *, cor
                 ctx.dados.append(f"  * {san_para_pt(anterior.san(lance))} não pode ser jogado agora, mas podia ser "
                                  f"jogado no lugar do último lance ({san_para_pt(anterior.san(ultimo))}), na posição "
                                  "de antes dele:")
-                dados, permitidos, resumo = analisar_citado(calc, anterior, lance, calc.melhores(anterior), cor_aluno)
+                dados, permitidos, resumo = analisar_citado(calc, anterior, lance, calc.melhores(anterior), cor_aluno,
+                                                            adversario)
                 ctx.dados += dados
                 ctx.permitidos += permitidos
                 ctx.citados.append(resumo | {"no_lugar": True})
@@ -572,6 +576,7 @@ class ChatProfessor:
             posicoes.append(b)
         board = posicoes[ply]
         cor_aluno = _cor(partida["cor_jogador"]) if partida["cor_jogador"] else chess.WHITE
+        lados = lados_da_partida(partida)
         anteriores = self.partidas.consultar(
             "SELECT pergunta, resposta FROM chat_professor WHERE partida_id = ? AND ply = ? AND tentativa = ?"
             " ORDER BY id DESC LIMIT ?", (partida_id, ply, int(tentativa), MAX_HISTORICO))
@@ -579,12 +584,12 @@ class ChatProfessor:
 
         def montar() -> Contexto:
             descricao, permitidos = self._descricao_partida(partida, partida_id, ply, tentativa, posicoes, lances,
-                                                            cor_aluno)
+                                                            cor_aluno, lados)
             citados_antes = [c for par in historico for c in citados_na(par["pergunta"])]
             ultimo = lances[ply - 1] if ply > 0 and not tentativa else None
             ctx = montar_contexto(self.calc, board, pergunta, cor_aluno=cor_aluno, descricao=descricao,
                                   esconder=tentativa, anterior=posicoes[ply - 1] if ultimo else None, ultimo=ultimo,
-                                  citados_antes=citados_antes)
+                                  citados_antes=citados_antes, adversario=lados["adversario"])
             ctx.permitidos += permitidos
             return ctx
 
@@ -603,10 +608,15 @@ class ChatProfessor:
         return {"ok": True, "conversa": _publico(linha)}
 
     def _descricao_partida(self, partida, partida_id: int, ply: int, tentativa: bool, posicoes: list,
-                           lances: list, cor_aluno: chess.Color) -> tuple[list[str], list[str]]:
-        """As linhas sobre a partida e o lance que levou à posição (a análise gravada, se houver)."""
-        nivel = f" no nível {partida['nivel']} (de 1 a 8)" if partida["nivel"] else ""
-        descricao = [f"- O aluno joga com as {COR[cor_aluno]} contra o computador{nivel}. Ele está revendo a partida."]
+                           lances: list, cor_aluno: chess.Color, lados: dict) -> tuple[list[str], list[str]]:
+        """As linhas sobre a partida e o lance que levou à posição (a análise gravada, se houver).
+        Numa partida importada (5.3) o adversário é uma pessoa (sem nível; o nome não vai para a IA)."""
+        if lados["humano"]:
+            descricao = [f"- O aluno jogou com as {COR[cor_aluno]} {descricao_adversario(lados)}. "
+                         "Ele está revendo a partida."]
+        else:
+            nivel = f" no nível {partida['nivel']} (de 1 a 8)" if partida["nivel"] else ""
+            descricao = [f"- O aluno joga com as {COR[cor_aluno]} contra o computador{nivel}. Ele está revendo a partida."]
         permitidos: list[str] = []
         analisadas = self.partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply",
                                              (partida_id,))
@@ -621,7 +631,8 @@ class ChatProfessor:
                              f"jogou na partida{classe}. Ele está tentando achar um lance melhor.")
             permitidos.append(jogado)
             if linha:
-                frase = mo.frase(motivos[ply], linha["classificacao"], voce_jogou=True, so_jogado=True)
+                frase = mo.frase(motivos[ply], linha["classificacao"], voce_jogou=True, so_jogado=True,
+                                 adversario=lados["adversario"])
                 if frase:
                     descricao.append(f"- O que o detector de táticas viu no lance da partida: {frase}")
                     permitidos += [s for m in motivos[ply] if m.get("lance") == "jogado"
@@ -631,11 +642,12 @@ class ChatProfessor:
             descricao.append("- Posição mostrada: a posição inicial da partida, antes do primeiro lance.")
             return descricao, permitidos
         san = posicoes[ply - 1].san(lances[ply - 1])
-        quem = "do aluno" if posicoes[ply - 1].turn == cor_aluno else "do computador"
+        quem = "do aluno" if posicoes[ply - 1].turn == cor_aluno else (
+            "do adversário" if lados["humano"] else "do computador")
         descricao.append(f"- Posição mostrada: depois do lance {san_para_pt(san)} ({quem}). O último lance foi este.")
         permitidos.append(san)
         if analisadas:
-            fatos = fatos_do_lance(analisadas, ply - 1, motivos[ply - 1], cor_aluno)
+            fatos = fatos_do_lance(analisadas, ply - 1, motivos[ply - 1], cor_aluno, lados)
             descricao.append("- A análise da partida sobre esse último lance:")
             descricao += ["  " + d for d in fatos["dados"] if not d.startswith(("- Peças", "- Posição antes"))]
             permitidos += fatos["permitidos"]

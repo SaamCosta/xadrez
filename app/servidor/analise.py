@@ -300,10 +300,10 @@ def gravar(partidas: Partidas, partida_id: int, analisados: list[LanceAnalisado]
             "mate_permitido": int(c.mate_permitido),
         })
     # Subfase 2.3: os motivos e a frase são refeitos junto com a análise ("Analisar de novo")
-    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    lados = _lados(partidas, partida_id)
     for registro, motivos in zip(registros, mo.motivos_da_partida(registros)):
         registro["motivos"] = mo.para_json(motivos)
-        registro["explicacao"] = _explicacao(registro, motivos, cor_jogador)
+        registro["explicacao"] = _explicacao(registro, motivos, lados["cor"], lados["adversario"])
     linhas = [(partida_id, *(r[k] for k in COLUNAS_LANCE)) for r in registros]
     profundidade = limite.depth if limite.depth is not None else None
     tempo = limite.time if limite.depth is None else None
@@ -340,9 +340,17 @@ def _cor_do_jogador(partidas: Partidas, partida_id: int) -> chess.Color:
     return chess.BLACK if linha and linha[0]["cor_jogador"] == "pretas" else chess.WHITE
 
 
-def _explicacao(linha, motivos: list[dict], cor_jogador: chess.Color) -> str:
+def _lados(partidas: Partidas, partida_id: int) -> dict:
+    """A cor do jogador e como chamar o adversário nas frases ("o computador" ou, nas importadas, "o adversário")."""
+    try:
+        return partidas.lados(partida_id)
+    except ErroPartida:
+        return {"cor": chess.WHITE, "adversario": "o computador", "humano": False}
+
+
+def _explicacao(linha, motivos: list[dict], cor_jogador: chess.Color, adversario: str = "o computador") -> str:
     quem = chess.Board(linha["fen_antes"]).turn
-    return mo.frase(motivos, linha["classificacao"], voce_jogou=quem == cor_jogador)
+    return mo.frase(motivos, linha["classificacao"], voce_jogou=quem == cor_jogador, adversario=adversario)
 
 
 def motivos_gravados(partidas: Partidas, partida_id: int, linhas: list) -> list[list[dict]]:
@@ -352,11 +360,11 @@ def motivos_gravados(partidas: Partidas, partida_id: int, linhas: list) -> list[
     if all(m is not None for m in motivos):
         return motivos
     motivos = mo.motivos_da_partida(linhas)
-    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    lados = _lados(partidas, partida_id)
     with partidas.transacao() as conexao:
         conexao.executemany(
             "UPDATE analises_lances SET motivos = ?, explicacao = ? WHERE partida_id = ? AND ply = ?",
-            [(mo.para_json(m), _explicacao(linha, m, cor_jogador), partida_id, linha["ply"])
+            [(mo.para_json(m), _explicacao(linha, m, lados["cor"], lados["adversario"]), partida_id, linha["ply"])
              for linha, m in zip(linhas, motivos)],
         )
     log.info("Motivos calculados para a partida %d", partida_id)
@@ -375,7 +383,7 @@ def ler(partidas: Partidas, partida_id: int) -> dict | None:
     r = resumo[0]
     lances = []
     linhas = partidas.consultar("SELECT * FROM analises_lances WHERE partida_id = ? ORDER BY ply", (partida_id,))
-    cor_jogador = _cor_do_jogador(partidas, partida_id)
+    lados = _lados(partidas, partida_id)
     for linha, motivos in zip(linhas, motivos_gravados(partidas, partida_id, linhas)):
         board = chess.Board(linha["fen_antes"])
         quem = board.turn
@@ -402,7 +410,7 @@ def ler(partidas: Partidas, partida_id: int) -> dict | None:
             "win_depois": round(win_do_score(depois.white()), 1),
             # Subfase 2.3: motivos táticos e a frase (refeita a partir deles, sempre com o texto atual)
             "motivos": motivos,
-            "explicacao": _explicacao(linha, motivos, cor_jogador),
+            "explicacao": _explicacao(linha, motivos, lados["cor"], lados["adversario"]),
         })
     return {
         "analisada_em": r["analisada_em"],
@@ -463,7 +471,8 @@ def conferir_tentativa(motor: Motor, partidas: Partidas, partida_id: int, ply: i
             mate_contra = posicao.score.pov(not cor).mate()
             motivos = mo.motivos_da_tentativa(linha["fen_antes"], uci, posicao.pv, c.classe, c.mate_permitido,
                                               mate_contra if mate_contra and mate_contra > 0 else None)
-            resposta.update(motivos=motivos, explicacao=mo.frase(motivos, c.classe, voce_jogou=True, so_jogado=True))
+            resposta.update(motivos=motivos, explicacao=mo.frase(motivos, c.classe, voce_jogou=True, so_jogado=True,
+                                                                 adversario=_lados(partidas, partida_id)["adversario"]))
         resposta.update(classificacao=c.classe, perda=round(c.perda, 1), mate_perdido=c.mate_perdido,
                         mate_permitido=c.mate_permitido)
     resposta["acertou"] = (resposta["classificacao"] in ("melhor", "bom") and not resposta["mate_perdido"]

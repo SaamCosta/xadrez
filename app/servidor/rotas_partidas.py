@@ -132,8 +132,8 @@ def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: 
         return estado(partida)
 
     @rotas.get("/partidas")
-    def listar_partidas(resultado: str = "", nivel: int | None = None, modo: str = "") -> dict:
-        return {"partidas": partidas.listar(resultado, nivel, modo)}
+    def listar_partidas(resultado: str = "", nivel: int | None = None, modo: str = "", origem: str = "") -> dict:
+        return {"partidas": partidas.listar(resultado, nivel, modo, origem=origem)}
 
     @rotas.get("/partidas/em-andamento")
     def partida_em_andamento() -> dict:

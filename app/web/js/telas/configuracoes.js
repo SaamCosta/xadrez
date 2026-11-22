@@ -1,9 +1,11 @@
 // Tela de Configurações (subfase 5.1): a IA opcional (OpenRouter, NVIDIA e Groq: chave, modelo,
 // "Testar conexão", ordem de prioridade, liga/desliga, tempo de espera) e a análise das partidas
 // (automática e profundidade). Tudo é gravado em dados/config.json pelo servidor.
+// Subfase 5.3: os nomes de usuário do Lichess e do Chess.com, para "Importar novas partidas" (Minhas partidas).
 // A chave digitada vai só para o servidor local; a tela nunca recebe a chave de volta.
 import { avisar, enviar, obter } from '../api.js';
 import { moverNaOrdem, textoChave, textoProfundidade } from '../ia-comum.js';
+import { textoConta } from '../partidas-comum.js';
 import { escaparHtml } from '../revisao-comum.js';
 
 function htmlProvedor(p, posicao, total) {
@@ -73,6 +75,24 @@ export function montar(raiz) {
             <button type="button" class="botao" data-salvar="analise">Salvar a análise</button>
           </div>
         </section>
+        <section class="config-bloco" aria-labelledby="titulo-contas">
+          <h3 id="titulo-contas">Suas partidas no Lichess e no Chess.com</h3>
+          <p class="campo-dica">Com o seu nome de usuário, o botão "Importar novas partidas" (em Minhas partidas) traz as
+            partidas que você jogou nesses sites, para revisar e analisar aqui. Basta o nome público do perfil: o app não
+            pede senha. Precisa de internet só na hora de importar.</p>
+          <label class="campo campo-curto"><span>Usuário no Lichess</span>
+            <input type="text" name="lichess" spellcheck="false" autocomplete="off" maxlength="30" placeholder="ex.: seu_nome"></label>
+          <p class="campo-dica config-conta" data-conta="lichess"></p>
+          <label class="campo campo-curto"><span>Usuário no Chess.com</span>
+            <input type="text" name="chesscom" spellcheck="false" autocomplete="off" maxlength="30" placeholder="ex.: seu_nome"></label>
+          <p class="campo-dica config-conta" data-conta="chesscom"></p>
+          <p class="campo-dica">Deixe vazio o site em que você não joga. Trocar o nome faz a próxima importação começar do
+            zero para aquele site (as partidas já importadas continuam).</p>
+          <div class="formulario-acoes">
+            <span class="config-salvo" aria-live="polite"></span>
+            <button type="button" class="botao" data-salvar="contas">Salvar os usuários</button>
+          </div>
+        </section>
       </div>
     </section>`;
 
@@ -81,6 +101,7 @@ export function montar(raiz) {
   const elProvedores = raiz.querySelector('.config-provedores');
   const blocoIa = raiz.querySelector('[aria-labelledby="titulo-ia"]');
   const blocoAnalise = raiz.querySelector('[aria-labelledby="titulo-analise"]');
+  const blocoContas = raiz.querySelector('[aria-labelledby="titulo-contas"]');
   let config = null;
   let ordem = [];
   let desmontado = false;
@@ -137,6 +158,14 @@ export function montar(raiz) {
       ? `Hoje o config.json pede tempo fixo de ${analise.tempo_por_lance_s} s por posição; enquanto isso, a profundidade não é usada.` : '';
   }
 
+  // Os nomes de usuário (5.3): desenhados só ao carregar e ao salvar, para não perder o que foi digitado
+  function desenharContas(contas) {
+    for (const [site, conta] of Object.entries(contas)) {
+      blocoContas.querySelector(`[name=${site}]`).value = conta.usuario;
+      blocoContas.querySelector(`[data-conta=${site}]`).textContent = textoConta(conta);
+    }
+  }
+
   async function carregar() {
     try {
       config = await obter('/api/config');
@@ -144,7 +173,29 @@ export function montar(raiz) {
       if (!desmontado) elCarregando.textContent = erro.message;
       return;
     }
-    if (!desmontado) desenhar();
+    if (desmontado) return;
+    desenhar();
+    desenharContas(config.importacao);
+  }
+
+  async function salvarContas(botao) {
+    botao.disabled = true;
+    mostrarSalvo(blocoContas, 'Salvando…');
+    try {
+      const r = await enviar('/api/config/importacao', {
+        lichess: blocoContas.querySelector('[name=lichess]').value.trim(),
+        chesscom: blocoContas.querySelector('[name=chesscom]').value.trim(),
+      });
+      if (desmontado) return;
+      config.importacao = r.contas;
+      desenharContas(r.contas);
+      const algum = Object.values(r.contas).some((c) => c.usuario);
+      mostrarSalvo(blocoContas, algum ? 'Salvo. Importe as partidas em Minhas partidas.' : 'Salvo (nenhum usuário).');
+    } catch (erro) {
+      mostrarSalvo(blocoContas, erro.message, false);
+    } finally {
+      botao.disabled = false;
+    }
   }
 
   function mostrarSalvo(bloco, texto, ok = true) {
@@ -237,6 +288,7 @@ export function montar(raiz) {
     const salvar = e.target.closest('[data-salvar]');
     if (salvar) {
       if (salvar.dataset.salvar === 'ia') salvarIa(salvar);
+      else if (salvar.dataset.salvar === 'contas') salvarContas(salvar);
       else salvarAnalise(salvar);
       return;
     }

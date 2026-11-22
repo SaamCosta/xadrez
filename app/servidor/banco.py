@@ -219,8 +219,23 @@ CREATE TABLE chat_professor (
 CREATE INDEX idx_chat_professor_partida ON chat_professor (partida_id, ply, tentativa);
 """
 
+# Subfase 5.3: partidas importadas do Lichess e do Chess.com (modo 'importada', origem 'lichess'/'chesscom',
+# id_externo = o id da partida no site). O adversário é uma pessoa: nome e rating dele, o rating do jogador
+# naquela partida, a conta do jogador no site (`conta`), o link da partida e o ritmo do site
+# (bullet, blitz, rapid, classical, daily, correspondence). As partidas do app deixam tudo vazio.
+MIGRACAO_8 = """
+ALTER TABLE partidas ADD COLUMN adversario TEXT;
+ALTER TABLE partidas ADD COLUMN adversario_rating INTEGER;
+ALTER TABLE partidas ADD COLUMN jogador_rating INTEGER;
+ALTER TABLE partidas ADD COLUMN conta TEXT;
+ALTER TABLE partidas ADD COLUMN link TEXT;
+ALTER TABLE partidas ADD COLUMN ritmo TEXT;
+CREATE INDEX idx_partidas_origem ON partidas (origem, iniciada_em);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
+                        MIGRACAO_8]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

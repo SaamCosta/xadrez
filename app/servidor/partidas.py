@@ -75,6 +75,38 @@ TEXTOS_FIM = {
 # Valor da tag Termination do PGN (padrão usado por Lichess e Chess.com)
 TERMINACAO_PGN = {"tempo": "time forfeit"}
 
+# Partidas importadas (subfase 5.3): o adversário é uma pessoa
+TITULOS_IMPORTADA = {"jogador": "Você venceu!", "computador": "O adversário venceu", None: "Empate"}
+
+TEXTOS_FIM_IMPORTADA = {
+    ("xeque-mate", "jogador"): "Xeque-mate! O rei do adversário ficou atacado sem nenhuma saída.",
+    ("xeque-mate", "computador"): "Xeque-mate: seu rei ficou atacado sem nenhuma saída.",
+    ("desistência", "jogador"): "O adversário desistiu.",
+    ("desistência", "computador"): "Você desistiu.",
+    ("empate combinado", None): "Os dois combinaram o empate.",
+    ("tempo", "computador"): "Seu tempo acabou.",
+    ("tempo", "jogador"): "O tempo do adversário acabou.",
+    ("abandono", "jogador"): "O adversário abandonou a partida (saiu ou não voltou a jogar).",
+    ("abandono", "computador"): "Você abandonou a partida (saiu ou não voltou a jogar).",
+}
+
+# Nome de cada site de onde vêm as partidas
+NOME_ORIGEM = {"app": "este app", "lichess": "Lichess", "chesscom": "Chess.com"}
+ORIGENS = tuple(NOME_ORIGEM)
+# O ritmo que o site dá à partida (speed do Lichess, time_class do Chess.com), em português
+NOME_RITMO = {"ultraBullet": "ultrabullet", "bullet": "bullet", "blitz": "blitz", "rapid": "rápida",
+              "classical": "clássica", "daily": "diária", "correspondence": "por correspondência"}
+
+
+def texto_ritmo(ritmo: str | None, base_s: int | None, incremento_s: int | None) -> str:
+    """"blitz 3+2", "rápida 10+0", "diária" (sem relógio de partida: dias por lance)."""
+    nome = NOME_RITMO.get(ritmo or "", ritmo or "")
+    if base_s is None:
+        return nome
+    minutos = base_s / 60
+    relogio = f"{minutos:g}+{incremento_s or 0}" if minutos >= 1 else f"{base_s}s+{incremento_s or 0}"
+    return f"{nome} {relogio}".strip()
+
 
 def fim_pelas_regras(board: chess.Board) -> tuple[str, str] | None:
     """(resultado, motivo) se a posição encerra a partida pelas regras; senão None.
@@ -123,7 +155,7 @@ def posicao_inicial(fen: str | None) -> chess.Board:
 @dataclass
 class Partida:
     id: int
-    nivel: int
+    nivel: int | None  # None nas partidas importadas (o adversário é uma pessoa)
     cor_jogador: chess.Color
     modo: str
     board: chess.Board = field(default_factory=chess.Board)
@@ -136,9 +168,11 @@ class Partida:
     trava: threading.Lock = field(default_factory=threading.Lock)
     # Contas do Stockfish já feitas nesta partida (ajudas), por posição
     cache: dict = field(default_factory=dict, repr=False)
+    # Partida importada (5.3): origem, adversário, ratings, conta, link, ritmo e o PGN original do site
+    externa: dict | None = None
 
     def __post_init__(self):
-        if not self.ajudas:
+        if not self.ajudas and self.externa is None:
             self.ajudas = aj.padrao(self.nivel, self.modo)
 
     @property
@@ -163,12 +197,17 @@ class Partida:
         vencedor = self._vencedor(resultado)
         if self.relogio:
             self.relogio.parar()
+        if self.externa:
+            texto = TEXTOS_FIM_IMPORTADA.get((motivo, vencedor)) or (
+                TEXTOS_FIM.get((motivo, None), "") if vencedor is None else "")
+        else:
+            texto = TEXTOS_FIM.get((motivo, vencedor), "")
         self.fim = {
             "resultado": resultado,
             "motivo": motivo,
             "vencedor": vencedor,
-            "titulo": TITULOS[vencedor],
-            "texto": TEXTOS_FIM.get((motivo, vencedor), ""),
+            "titulo": (TITULOS_IMPORTADA if self.externa else TITULOS)[vencedor],
+            "texto": texto,
             "terminada_em": terminada_em or agora_texto(),
         }
 
@@ -278,6 +317,9 @@ class Partida:
         self.registrar_uso("desfazer")
 
     def resumo_ajudas(self) -> dict:
+        if self.externa:
+            return {"ativas": False, "config": {}, "padrao": {}, "usadas": {}, "restantes": {},
+                    "desfazer_bloqueado": True, "pode_desfazer": False}
         treino = self.modo == "treino"
         return {
             "ativas": treino,
@@ -306,11 +348,12 @@ class Partida:
         return lista
 
     def estado(self) -> dict:
-        n = obter_nivel(self.nivel)
         return {
             "id": self.id,
-            "nivel": {"numero": n.numero, "nome": n.nome, "elo": n.elo},
+            "nivel": _nivel_publico(self.nivel),
             "modo": self.modo,
+            "origem": self.externa["origem"] if self.externa else "app",
+            "adversario": adversario_publico(self.externa, self.nivel),
             "cor_jogador": NOME_COR[self.cor_jogador],
             "iniciada_em": self.iniciada_em,
             "fen_inicial": self.board.root().fen(),
@@ -338,6 +381,8 @@ class Partida:
         return ", ".join(partes) or "nenhuma"
 
     def pgn(self) -> str:
+        if self.externa:
+            return self.externa["pgn"]  # o PGN do site, como veio (com os relógios e as tags de lá)
         jogo = chess.pgn.Game.from_board(self.board)
         h = jogo.headers
         h["Event"] = f"Partida contra o computador ({'Treino' if self.modo == 'treino' else 'Livre'})"
@@ -358,6 +403,46 @@ class Partida:
             for no, ms in zip(jogo.mainline(), self.relogio.historico_ms):
                 no.set_clock(ms / 1000)
         return str(jogo)
+
+
+def _nivel_publico(nivel: int | None) -> dict | None:
+    if nivel is None:
+        return None
+    n = obter_nivel(nivel)
+    return {"numero": n.numero, "nome": n.nome, "elo": n.elo}
+
+
+def adversario_publico(externa: dict | None, nivel: int | None) -> dict:
+    """Quem jogou contra o usuário, para as telas: o computador (nível) ou uma pessoa (nome e rating)."""
+    if not externa:
+        n = obter_nivel(nivel) if nivel is not None else None
+        return {"humano": False, "nome": f"Computador nível {n.numero} ({n.nome})" if n else "Computador",
+                "rating": None, "jogador_rating": None, "site": None, "link": None, "ritmo": None, "conta": None}
+    return {"humano": True, "nome": externa.get("adversario") or "Adversário",
+            "rating": externa.get("adversario_rating"), "jogador_rating": externa.get("jogador_rating"),
+            "site": NOME_ORIGEM.get(externa["origem"], externa["origem"]), "link": externa.get("link"),
+            "ritmo": externa.get("ritmo"), "conta": externa.get("conta")}
+
+
+def _externa_da_linha(linha) -> dict | None:
+    if linha["modo"] != "importada":
+        return None
+    return {"origem": linha["origem"], "adversario": linha["adversario"],
+            "adversario_rating": linha["adversario_rating"], "jogador_rating": linha["jogador_rating"],
+            "conta": linha["conta"], "link": linha["link"], "ritmo": linha["ritmo"], "pgn": linha["pgn"]}
+
+
+def lados_da_partida(linha) -> dict:
+    """Quem é quem numa partida (para a análise, as frases e a IA): a cor do jogador e, do adversário, o texto
+    que as frases usam ("o computador" ou "o adversário") e se é uma pessoa. `linha`: a linha de `partidas`."""
+    cor = chess.BLACK if linha["cor_jogador"] == "pretas" else chess.WHITE
+    humano = linha["modo"] == "importada"
+    return {"cor": cor, "humano": humano, "adversario": "o adversário" if humano else "o computador",
+            "origem": linha["origem"], "nivel": linha["nivel"],
+            "adversario_rating": linha["adversario_rating"] if humano else None,
+            "jogador_rating": linha["jogador_rating"] if humano else None,
+            "ritmo": linha["ritmo"] if humano else None,
+            "tempo_base_s": linha["tempo_base_s"], "incremento_s": linha["incremento_s"]}
 
 
 def ler_pgn(pgn: str, fen_inicial: str | None) -> chess.Board:
@@ -478,8 +563,8 @@ class Partidas:
             partida = self._abertas.get(partida_id)
         if partida is not None:
             return partida
-        linhas = self.consultar("SELECT * FROM partidas WHERE id = ? AND origem = 'app' AND modo IN ('treino', 'livre')",
-                                 (partida_id,))
+        linhas = self.consultar("SELECT * FROM partidas WHERE id = ? AND ((origem = 'app' AND modo IN ('treino', 'livre'))"
+                                " OR modo = 'importada')", (partida_id,))
         if not linhas:
             raise ErroPartida("Partida não encontrada.", 404)
         partida = self._de_linha(linhas[0])
@@ -497,10 +582,14 @@ class Partidas:
         elif linha["tempo_base_s"]:
             relogio = Relogio(linha["tempo_base_s"], linha["incremento_s"] or 0, agora=self.agora)
         dados_ajudas = json.loads(linha["ajudas"]) if linha["ajudas"] else {}
+        externa = _externa_da_linha(linha)
+        if externa:
+            relogio = None  # o relógio de uma partida importada é o do site (fica nos comentários do PGN)
         partida = Partida(
             linha["id"], linha["nivel"], CORES[linha["cor_jogador"]], linha["modo"], board=board,
             iniciada_em=linha["iniciada_em"], relogio=relogio,
             ajudas=dados_ajudas.get("config") or {}, usadas={**USADAS_ZERO, **dados_ajudas.get("usadas", {})},
+            externa=externa,
         )
         if linha["resultado"] != "*":
             partida.encerrar(linha["resultado"], linha["motivo_fim"] or "", linha["terminada_em"])
@@ -548,9 +637,17 @@ class Partidas:
 
     # ---- Listas -------------------------------------------------------------------------------
 
-    def listar(self, resultado: str = "", nivel: int | None = None, modo: str = "", limite: int = 500) -> list[dict]:
-        condicoes = ["origem = 'app'", "modo IN ('treino', 'livre')", "lances > 0"]
+    def listar(self, resultado: str = "", nivel: int | None = None, modo: str = "", limite: int = 500,
+               origem: str = "") -> list[dict]:
+        """`origem`: "app" (só as jogadas aqui), "lichess", "chesscom" ou "" (todas).
+        Os filtros de nível e de modo só existem nas partidas do app."""
+        condicoes = ["((origem = 'app' AND modo IN ('treino', 'livre')) OR modo = 'importada')", "lances > 0"]
         parametros: list = []
+        if origem:
+            if origem not in ORIGENS:
+                raise ErroPartida("Filtro de origem inválido.")
+            condicoes.append("origem = ?")
+            parametros.append(origem)
         if resultado:
             if resultado not in FILTROS_RESULTADO:
                 raise ErroPartida("Filtro de resultado inválido.")
@@ -565,7 +662,8 @@ class Partidas:
             parametros.append(modo)
         linhas = self.consultar(
             f"SELECT id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, resultado,"
-            f" motivo_fim, lances, precisao_brancas, precisao_pretas FROM partidas"
+            f" motivo_fim, lances, precisao_brancas, precisao_pretas, origem, adversario, adversario_rating,"
+            f" jogador_rating, conta, link, ritmo, '' AS pgn FROM partidas"
             f" LEFT JOIN analises_partidas ON analises_partidas.partida_id = partidas.id"
             f" WHERE {' AND '.join(condicoes)} ORDER BY iniciada_em DESC, id DESC LIMIT ?",
             (*parametros, limite),
@@ -574,12 +672,11 @@ class Partidas:
 
     def em_andamento(self) -> dict | None:
         """A partida em andamento mais recente (para "Continuar partida em andamento?")."""
-        linhas = self.listar(resultado="andamento", limite=1)
+        linhas = self.listar(resultado="andamento", limite=1, origem="app")
         return linhas[0] if linhas else None
 
     @staticmethod
     def _resumo(linha: sqlite3.Row) -> dict:
-        n = obter_nivel(linha["nivel"])
         cor = CORES[linha["cor_jogador"]]
         resultado = linha["resultado"]
         if resultado == "*":
@@ -595,7 +692,9 @@ class Partidas:
             "iniciada_em": linha["iniciada_em"],
             "terminada_em": linha["terminada_em"],
             "modo": linha["modo"],
-            "nivel": {"numero": n.numero, "nome": n.nome, "elo": n.elo},
+            "nivel": _nivel_publico(linha["nivel"]),
+            "origem": linha["origem"],
+            "adversario": adversario_publico(_externa_da_linha(linha), linha["nivel"]),
             "cor_jogador": linha["cor_jogador"],
             "relogio": f"{base // 60}+{linha['incremento_s'] or 0}" if base else None,
             "resultado": resultado,
@@ -606,6 +705,42 @@ class Partidas:
             # Precisão do jogador na análise (subfase 2.1); None = ainda não analisada
             "precisao": round(precisao, 1) if precisao is not None else None,
         }
+
+    # ---- Partidas importadas (subfase 5.3) -------------------------------------------------------
+
+    COLUNAS_IMPORTADA = ("iniciada_em", "terminada_em", "cor_jogador", "tempo_base_s", "incremento_s", "resultado",
+                         "motivo_fim", "fen_inicial", "pgn", "lances", "origem", "id_externo", "adversario",
+                         "adversario_rating", "jogador_rating", "conta", "link", "ritmo")
+
+    def gravar_importada(self, dados: dict) -> int | None:
+        """Grava uma partida importada. Devolve o id novo, ou None se ela já estava no banco
+        (o índice único (origem, id_externo) impede a partida repetida)."""
+        colunas = self.COLUNAS_IMPORTADA
+        cursor = self.executar(
+            f"INSERT OR IGNORE INTO partidas (modo, nivel, analisada, atualizada_em, {', '.join(colunas)})"
+            f" VALUES ('importada', NULL, 0, ?, {', '.join('?' * len(colunas))})",
+            (agora_texto(), *(dados.get(c) for c in colunas)),
+        )
+        return cursor.lastrowid if cursor.rowcount else None
+
+    def ids_externos(self, origem: str, ids: list[str]) -> set[str]:
+        """Quais destes ids do site já estão no banco."""
+        if not ids:
+            return set()
+        achados: set[str] = set()
+        for inicio in range(0, len(ids), 500):
+            parte = ids[inicio:inicio + 500]
+            linhas = self.consultar(f"SELECT id_externo FROM partidas WHERE origem = ? AND id_externo IN"
+                                    f" ({', '.join('?' * len(parte))})", (origem, *parte))
+            achados |= {linha["id_externo"] for linha in linhas}
+        return achados
+
+    def lados(self, partida_id: int) -> dict:
+        """Quem é quem na partida (ver `lados_da_partida`)."""
+        linhas = self.consultar("SELECT * FROM partidas WHERE id = ?", (partida_id,))
+        if not linhas:
+            raise ErroPartida("Partida não encontrada.", 404)
+        return lados_da_partida(linhas[0])
 
     def para_analise(self, partida_id: int) -> sqlite3.Row:
         """Os dados de uma partida terminada que a análise precisa (PGN, posição inicial e cores)."""

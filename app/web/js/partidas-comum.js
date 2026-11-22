@@ -44,3 +44,70 @@ export function resumoAjudas(a) {
   const ultima = partes.pop();
   return `No Treino, este nível ${partes.length ? `${partes.join(', ')} e ${ultima}` : ultima}.`;
 }
+
+// ---- Partidas importadas do Lichess e do Chess.com (subfase 5.3) --------------------------------
+
+export const NOME_SITE = { app: 'Este app', lichess: 'Lichess', chesscom: 'Chess.com' };
+export const NOME_RITMO = {
+  ultraBullet: 'ultrabullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rápida', classical: 'clássica',
+  daily: 'diária', correspondence: 'correspondência',
+};
+
+export const MOTIVOS_FIM = {
+  'xeque-mate': 'xeque-mate', afogamento: 'afogamento', 'material insuficiente': 'material insuficiente',
+  repetição: 'repetição', '50 lances': 'regra dos 50 lances', desistência: 'desistência',
+  'empate combinado': 'empate combinado', tempo: 'tempo', abandono: 'abandono', derrota: 'derrota',
+  'trapaça detectada': 'trapaça detectada',
+};
+
+// "Fulano (1450)" para uma pessoa; "Nível 3 · Aprendiz" para o computador do app
+export function textoAdversario(p) {
+  const a = p.adversario;
+  if (!a?.humano) return p.nivel ? `Nível ${p.nivel.numero} · ${p.nivel.nome}` : 'Computador';
+  return a.rating ? `${a.nome} (${a.rating})` : a.nome;
+}
+
+// O tempo da partida: "3+2", "Sem relógio" ou, numa importada sem relógio de partida, o ritmo ("diária")
+export function textoTempo(p) {
+  if (p.relogio) return p.relogio;
+  const ritmo = p.adversario?.ritmo;
+  return ritmo ? (NOME_RITMO[ritmo] || ritmo) : 'Sem relógio';
+}
+
+// Onde a partida foi jogada: "Treino"/"Livre" (no app) ou o site
+export function textoOnde(p) {
+  if (p.modo === 'importada') return NOME_SITE[p.origem] || p.origem;
+  return p.modo === 'treino' ? 'Treino' : 'Livre';
+}
+
+// Debaixo do campo de usuário nas Configurações
+export function textoConta(conta) {
+  if (!conta.usuario) return 'Nenhum usuário gravado.';
+  if (!conta.ultima_em) return 'Ainda não importou nenhuma partida deste usuário.';
+  return `Última importação: ${formatarData(conta.ultima_em)}.`;
+}
+
+function plural(n, um, varios) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+// O resumo de um site depois (ou durante) a importação
+export function textoImportacaoSite(s) {
+  const nome = s.nome;
+  if (s.estado === 'sem_usuario') return `${nome}: ${s.mensagem}`;
+  if (s.estado === 'esperando') return `${nome}: na fila…`;
+  if (s.estado === 'importando' && !s.lidas) return `${nome}: buscando as partidas…`;
+  const partes = [];
+  if (s.estado === 'importando') partes.push(plural(s.lidas, 'partida lida', 'partidas lidas'));
+  if (s.novas || s.estado !== 'importando') partes.push(s.novas ? plural(s.novas, 'nova', 'novas') : 'nenhuma nova');
+  if (s.repetidas) partes.push(`${plural(s.repetidas, 'já estava', 'já estavam')} no app`);
+  if (s.ignoradas) {
+    const motivos = Object.keys(s.motivos_ignoradas || {}).join(', ');
+    partes.push(`${plural(s.ignoradas, 'ficou', 'ficaram')} de fora${motivos ? ` (${motivos})` : ''}`);
+  }
+  let texto = `${nome}: ${partes.join(', ')}.`;
+  if (s.estado === 'erro') texto = `${nome}: ${s.mensagem}${s.novas ? ` (${plural(s.novas, 'partida nova entrou', 'partidas novas entraram')} antes disso.)` : ''}`;
+  if (s.estado === 'cancelada') texto += ' Importação cancelada.';
+  if (s.mais) texto += ' Ainda há partidas novas: clique de novo para trazer mais.';
+  return texto;
+}
