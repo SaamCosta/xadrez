@@ -195,8 +195,32 @@ MIGRACAO_6 = """
 ALTER TABLE analises_partidas ADD COLUMN resumo_ia TEXT;
 """
 
+# Subfase 5.2: o chat com o professor na revisão. Cada linha é uma pergunta e a resposta da IA, ligada à
+# partida e à posição (`ply` = a posição depois de quantos lances; 0 = a inicial; `tentativa` = 1 quando a
+# pergunta foi feita no "Tentar de novo", na posição de antes do lance ply + 1, em que a resposta fica
+# escondida). Não depende de analises_lances: "Analisar de novo" não apaga o chat.
+# `avisos` e `citados` (os lances da pergunta que o computador conferiu) são JSON.
+MIGRACAO_7 = """
+CREATE TABLE chat_professor (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    partida_id      INTEGER NOT NULL REFERENCES partidas (id) ON DELETE CASCADE,
+    ply             INTEGER NOT NULL,
+    tentativa       INTEGER NOT NULL DEFAULT 0,
+    fen             TEXT NOT NULL,
+    pergunta        TEXT NOT NULL,
+    resposta        TEXT NOT NULL,
+    provedor        TEXT,
+    nome            TEXT,
+    modelo          TEXT,
+    avisos          TEXT,
+    citados         TEXT,
+    criada_em       TEXT NOT NULL
+);
+CREATE INDEX idx_chat_professor_partida ON chat_professor (partida_id, ply, tentativa);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
-MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6]
+MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7]
 
 
 def conectar(arquivo: Path | str, compartilhada: bool = False) -> sqlite3.Connection:

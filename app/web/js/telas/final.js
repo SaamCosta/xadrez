@@ -2,9 +2,11 @@
 // é a autoridade: cada lance vai para ele, que responde com o lance do Stockfish (força máxima) e diz se o
 // objetivo foi cumprido ou se a tentativa falhou (afogou, perdeu a peça, estourou o limite, posição perdida).
 // Dica em degraus: as frases da técnica e, depois, a seta do computador (que não conta para o "dominado").
+// Subfase 5.2: "Perguntar ao professor" sobre a posição, só depois de a tentativa terminar.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar } from '../api.js';
+import { criarChatTreino } from '../componentes/chat-professor.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import {
   REGRA_ESTRELAS_FINAL, rotuloDica, textoContagemFinal, textoObjetivoFinal, textoProgressoFinal, textoResultado,
@@ -48,6 +50,7 @@ export function montar(raiz, parametros) {
           <button type="button" class="botao botao-secundario" data-acao="mesma" hidden title="Se você já jogou algum lance, a tentativa conta como falha.">Recomeçar esta posição</button>
           <button type="button" class="botao botao-secundario" data-acao="outra" hidden title="Se você já jogou algum lance, a tentativa conta como falha.">Outra posição</button>
         </div>
+        <div class="chat-lugar"></div>
         <p class="licao-rodape"><a class="botao-texto" href="#/finais">Voltar aos finais</a></p>
       </aside>
     </section>`;
@@ -82,6 +85,14 @@ export function montar(raiz, parametros) {
 
   const minhaCor = () => COR_LETRA[estado.cor];
   const jogando = () => estado && !estado.terminou;
+  const chat = criarChatTreino(raiz.querySelector('.chat-lugar'), {
+    tipo: 'final',
+    contexto: () => {
+      if (!estado || !jogo) return null;
+      return { fen: jogo.fen(), sessao: estado.sessao, titulo: 'Sobre a posição do tabuleiro.',
+        bloqueio: estado.terminou ? null : 'Termine a tentativa primeiro: durante o treino, o professor não ajuda (seria entregar a técnica pronta).' };
+    },
+  });
 
   // ---- Desenho -----------------------------------------------------------------------------------
 
@@ -103,6 +114,7 @@ export function montar(raiz, parametros) {
     cg.setAutoShapes(dicaMarcas);
     if (estado.sans.length) desenharLances(el.lances, estado.sans, estado.sans.length, '', { fenInicial: estado.fen_inicial });
     else el.lances.replaceChildren();
+    chat.atualizar();
   }
 
   function desenharCabecalho() {

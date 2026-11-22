@@ -7,7 +7,7 @@ from app.servidor import banco
 TABELAS = {
     "partidas", "analises_lances", "ratings", "historico_ratings", "puzzles_progresso",
     "licoes_progresso", "aberturas_progresso", "finais_progresso", "analises_partidas",
-    "puzzles_tentativas", "aberturas_posicoes", "aberturas_linhas",
+    "puzzles_tentativas", "aberturas_posicoes", "aberturas_linhas", "chat_professor",
 }
 ULTIMA = len(banco.MIGRACOES)
 
@@ -143,7 +143,28 @@ def test_migracao_6_mantem_a_analise_e_as_explicacoes(tmp_path):
     conexao.execute("INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san, explicacao_ia)"
                     " VALUES (1, 1, 'fen', 'e2e4', 'e4', '{\"texto\": \"oi\"}')")
     conexao.commit()
-    assert banco.migrar(conexao) == 6
+    assert banco.migrar(conexao) == ULTIMA
     assert conexao.execute("SELECT precisao_brancas, resumo_ia FROM analises_partidas").fetchone()[:] == (81.5, None)
     assert conexao.execute("SELECT explicacao_ia FROM analises_lances").fetchone()[0] == '{"texto": "oi"}'
+    conexao.close()
+
+
+def test_migracao_7_cria_o_chat_sem_mexer_no_resto(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:6]) + "PRAGMA user_version = 6;COMMIT;")
+    conexao.execute("INSERT INTO partidas (id, iniciada_em, modo) VALUES (1, '2026-11-20', 'treino')")
+    conexao.execute("INSERT INTO analises_partidas (partida_id, analisada_em, resumo_ia) VALUES (1, 'x', 'r')")
+    conexao.commit()
+    assert banco.migrar(conexao) == 7
+    assert conexao.execute("SELECT resumo_ia FROM analises_partidas").fetchone()[0] == "r"
+    colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(chat_professor)")}
+    assert {"partida_id", "ply", "tentativa", "fen", "pergunta", "resposta", "nome", "avisos", "citados"} <= colunas
+    conexao.execute("INSERT INTO chat_professor (partida_id, ply, fen, pergunta, resposta, criada_em)"
+                    " VALUES (1, 0, 'fen', 'p?', 'r.', 'agora')")
+    # apagar as linhas da análise ("Analisar de novo") não apaga o chat; apagar a partida, sim
+    conexao.execute("DELETE FROM analises_lances WHERE partida_id = 1")
+    assert conexao.execute("SELECT COUNT(*) FROM chat_professor").fetchone()[0] == 1
+    conexao.execute("DELETE FROM partidas WHERE id = 1")
+    assert conexao.execute("SELECT COUNT(*) FROM chat_professor").fetchone()[0] == 0
     conexao.close()

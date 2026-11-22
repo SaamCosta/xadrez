@@ -4,9 +4,12 @@
 // em degraus), jogar_ate (contra o computador até cumprir o objetivo), quiz (múltipla escolha) e
 // puzzle (4.2: alguns puzzles do banco, pelo tema da lição; sem o banco baixado, só um aviso).
 // No fim: as estrelas, a próxima lição e "Refazer".
+// Subfase 5.2: "Perguntar ao professor" sobre a posição do tabuleiro, nos passos sem nada a resolver
+// (texto, demonstração) e nos já resolvidos; durante um exercício o chat fica fechado (não entrega a resposta).
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar } from '../api.js';
+import { criarChatTreino } from '../componentes/chat-professor.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import {
   REGRA_ESTRELAS, comArtigo, frasePorEstrelas, marcas, porcentagemDoPasso, textoContagem, textoEstrelas,
@@ -66,6 +69,7 @@ export function montar(raiz, parametros) {
           <button type="button" class="botao botao-secundario" data-acao="pular" hidden title="As falhas já contaram. Você pode refazer a lição depois.">Pular este passo</button>
           <button type="button" class="botao" data-acao="continuar" disabled>Continuar</button>
         </div>
+        <div class="chat-lugar"></div>
         <p class="licao-rodape"><a class="botao-texto" href="#/aprender">Voltar à trilha</a> · <button type="button" class="botao-texto" data-acao="recomecar">Recomeçar a lição</button></p>
       </aside>
     </section>`;
@@ -90,6 +94,7 @@ export function montar(raiz, parametros) {
   let dicaMarcas = [];  // círculos e setas da dica
   let desmontado = false;
   let escolhendoPromocao = false;
+  let fenMostrada = null; // a posição do tabuleiro (para o chat)
 
   const cg = Chessground(elTabuleiro, {
     coordinates: true,
@@ -101,6 +106,15 @@ export function montar(raiz, parametros) {
   });
 
   const passo = () => dados.licao.passos[estado.passo];
+  const chat = criarChatTreino(raiz.querySelector('.chat-lugar'), {
+    tipo: 'licao',
+    contexto: () => {
+      if (!estado || !fenMostrada) return null;
+      const livre = estado.terminou || estado.resolvido || Boolean(estado.puzzle?.feito);
+      return { fen: fenMostrada, sessao: estado.sessao, titulo: `Sobre a posição do tabuleiro (passo ${estado.passo + 1}).`,
+        bloqueio: livre ? null : 'Resolva este passo primeiro: durante o exercício, o professor não ajuda (seria entregar a resposta).' };
+    },
+  });
   const minhaCor = () => COR_LETRA[passo().tipo === 'puzzle' ? estado.puzzle.cor : passo().cor];
   // Passo de puzzles: há um puzzle resolvido e ainda falta outro (o botão vira "Próximo puzzle")
   const entrePuzzles = () => passo().tipo === 'puzzle' && !estado.resolvido && !!estado.puzzle?.feito;
@@ -122,6 +136,7 @@ export function montar(raiz, parametros) {
   // Mostra uma posição. `ultimo` = [de, para] do último lance; `mover` = o jogador pode mexer.
   function desenharTabuleiro(fen, { ultimo, mover = false, base = [] } = {}) {
     const posicao = new Chess(fen);
+    fenMostrada = fen;
     cg.set({
       fen,
       turnColor: COR_CG[posicao.turn()],
@@ -130,6 +145,7 @@ export function montar(raiz, parametros) {
       movable: { color: mover ? COR_CG[minhaCor()] : undefined, dests: mover ? calcularDestinos(posicao) : new Map() },
     });
     cg.setAutoShapes([...base, ...dicaMarcas]);
+    chat.atualizar();
   }
 
   function marcasDoPasso() {
@@ -161,6 +177,7 @@ export function montar(raiz, parametros) {
     botoes.reiniciar.textContent = falhou ? 'Tentar de novo' : 'Recomeçar a posição';
     botoes.pular.hidden = !(tipo === 'jogar_ate' && estado.jogo?.pode_pular && !estado.resolvido);
     botoes.continuar.disabled = !(estado.resolvido || entrePuzzles()) || ocupado;
+    chat.atualizar();
     botoes.continuar.textContent = entrePuzzles() ? 'Próximo puzzle'
       : estado.passo + 1 === estado.total ? 'Concluir a lição' : 'Continuar';
     if (tipo === 'jogar_ate') el.objetivo.innerHTML = htmlObjetivo();
@@ -574,7 +591,7 @@ export function montar(raiz, parametros) {
   });
 
   function aoTeclar(evento) {
-    if (escolhendoPromocao || !estado || evento.target.closest?.('input, textarea, select')) return;
+    if (escolhendoPromocao || !estado || evento.target.closest?.('input, textarea, select, summary')) return;
     if (passo().tipo === 'demonstracao' && !el.passo.hidden) {
       if (evento.key === 'ArrowRight') { evento.preventDefault(); mostrarDemo(demoVisto + 1); }
       if (evento.key === 'ArrowLeft') { evento.preventDefault(); mostrarDemo(demoVisto - 1); }

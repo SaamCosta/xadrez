@@ -5,15 +5,19 @@
 // Funciona também sem análise: mostra o progresso e se atualiza quando a análise termina.
 // Subfase 5.1: "Explicar com IA" no comentário de cada lance (junto da frase automática da 2.3, que
 // continua sendo o padrão) e "Resumo da partida" (os 3 principais aprendizados), com a IA opcional.
+// Subfase 5.2: a aba "Professor" (chat sobre a posição mostrada, também no "Tentar de novo", em que o
+// professor só dá pistas). As perguntas e respostas ficam gravadas com a partida e voltam ao reabrir.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar, obter } from '../api.js';
 import { montarAnalise } from '../componentes/analise.js';
+import { criarChat } from '../componentes/chat-professor.js';
 import { criarGrafico } from '../componentes/grafico-avaliacao.js';
 import { abrirModal, haModalAberto } from '../componentes/modal.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
 import { avisoEstadoIa, rotuloOrigem, textoIaHtml } from '../ia-comum.js';
+import { chaveDaRevisao, tituloDaRevisao } from '../chat-comum.js';
 import { formatarData } from '../partidas-comum.js';
 import {
   CLASSES, TENTAVEIS, descreverVantagem, escaparHtml, proximoErro, rotuloLance, temMotivo, textoAvaliacao, textoLinha,
@@ -51,11 +55,19 @@ export function montar(raiz, parametros) {
       </div>
       <aside class="painel painel-revisao">
         <h2 class="painel-titulo">Revisar partida</h2>
-        <p class="painel-dica painel-info">Carregando…</p>
-        <div class="analise-bloco"></div>
-        <div class="grafico-caixa" hidden><div class="grafico-svg"></div></div>
-        <div class="comentario" aria-live="polite"></div>
-        <ol class="lances" aria-label="Lances da partida"></ol>
+        <div class="abas abas-painel" role="tablist">
+          <button type="button" class="aba aba-ativa" data-aba="revisao" role="tab" aria-selected="true">Revisão</button>
+          <button type="button" class="aba" data-aba="professor" role="tab" aria-selected="false"
+            title="Converse com o professor (IA) sobre a posição do tabuleiro">💬 Professor</button>
+        </div>
+        <div class="aba-conteudo" data-conteudo="revisao">
+          <p class="painel-dica painel-info">Carregando…</p>
+          <div class="analise-bloco"></div>
+          <div class="grafico-caixa" hidden><div class="grafico-svg"></div></div>
+          <div class="comentario" aria-live="polite"></div>
+          <ol class="lances" aria-label="Lances da partida"></ol>
+        </div>
+        <div class="aba-conteudo chat-caixa" data-conteudo="professor" hidden></div>
         <div class="navegacao">
           <button type="button" data-ir="inicio" title="Início (Home)" aria-label="Ir para o início">⏮</button>
           <button type="button" data-ir="anterior" title="Lance anterior (←)" aria-label="Lance anterior">◀</button>
@@ -91,6 +103,7 @@ export function montar(raiz, parametros) {
   let desmontado = false;
   let desmontarAnalise = () => {};
   let escolhendoPromocao = false;
+  let aba = 'revisao'; // revisao | professor
   // IA (5.1): o estado (ligada, provedores com chave), as explicações prontas por lance, os pedidos em
   // andamento e a última mensagem de falha de cada lance
   let iaEstado = null;
@@ -107,6 +120,16 @@ export function montar(raiz, parametros) {
     movable: { free: false, showDests: true, events: { after: aoMoverTentativa } },
   });
   const grafico = criarGrafico(raiz.querySelector('.grafico-svg'), { aoEscolher: (ply) => irPara(ply) });
+  const elPainel = raiz.querySelector('.painel-revisao');
+  const chat = criarChat(raiz.querySelector('.chat-caixa'), {
+    contexto: contextoDoChat,
+    perguntar: (pergunta, _historico, chave) => {
+      const [ply, tentou] = chave.split(':').map(Number);
+      return enviar(`/api/partidas/${id}/chat`, { ply, tentativa: Boolean(tentou), pergunta });
+    },
+    outras: outrasConversas,
+    aoIr: irParaConversa,
+  });
 
   // ---- Dados ----------------------------------------------------------------------------
 
@@ -131,6 +154,7 @@ export function montar(raiz, parametros) {
       + `${partida.cor_jogador}${daqui}<br><strong>${fim}</strong>`;
     desenharLista();
     atualizar();
+    carregarChat();
     desmontarAnalise = montarAnalise(raiz.querySelector('.analise-bloco'),
       { id, corJogador: partida.cor_jogador, terminada: Boolean(partida.fim) && partida.lances.length > 0 },
       aoMudarAnalise);
@@ -164,6 +188,68 @@ export function montar(raiz, parametros) {
     iaLances.clear();
     for (const [ply, explicacao] of Object.entries(r.lances)) iaLances.set(Number(ply), explicacao);
     if (!tentativa) desenharComentario();
+  }
+
+  // ---- Chat com o professor (5.2) ------------------------------------------------------------
+
+  async function carregarChat() {
+    let r;
+    try {
+      r = await obter(`/api/partidas/${id}/chat`);
+    } catch {
+      return; // sem o chat a revisão continua igual
+    }
+    if (desmontado) return;
+    chat.definirEstado(r.ia);
+    chat.carregar(r.mensagens, (m) => chaveDaRevisao(m.ply, m.tentativa));
+  }
+
+  // "5. Dg4??" (o lance que levou à posição depois de `ply` lances)
+  function rotuloDaPosicao(ply) {
+    if (ply === 0) return 'a posição inicial';
+    const l = porPly.get(ply);
+    return `${rotuloLance(ply, movimentos[ply - 1].san, partida.fen_inicial)}${l ? CLASSES[l.classificacao].simbolo : ''}`;
+  }
+
+  function contextoDoChat() {
+    if (!partida) return null;
+    if (!partida.fim) {
+      return { chave: 'andamento', titulo: 'Partida em andamento.',
+        bloqueio: 'O professor conversa sobre partidas terminadas. Termine a partida primeiro.' };
+    }
+    if (tentativa) {
+      return { chave: chaveDaRevisao(tentativa.ply - 1, true), escondida: true,
+        titulo: tituloDaRevisao(tentativa.ply - 1, rotuloDaPosicao(tentativa.ply), true) };
+    }
+    return { chave: chaveDaRevisao(visto, false), titulo: tituloDaRevisao(visto, rotuloDaPosicao(visto), false) };
+  }
+
+  function outrasConversas() {
+    const atual = contextoDoChat()?.chave;
+    return chat.chaves().filter((c) => c !== atual).map((c) => {
+      const [ply, tentou] = c.split(':').map(Number);
+      return { chave: c, rotulo: tentou ? `Tentar de novo em ${rotuloDaPosicao(ply + 1)}` : rotuloDaPosicao(ply) };
+    }).slice(0, 8);
+  }
+
+  function irParaConversa(chave) {
+    const [ply, tentou] = chave.split(':').map(Number);
+    if (!tentou) return irPara(ply);
+    irPara(ply + 1);
+    iniciarTentativa();
+  }
+
+  function mostrarAba(nova) {
+    aba = nova;
+    for (const b of raiz.querySelectorAll('[data-aba]')) {
+      b.classList.toggle('aba-ativa', b.dataset.aba === aba);
+      b.setAttribute('aria-selected', String(b.dataset.aba === aba));
+    }
+    for (const c of raiz.querySelectorAll('[data-conteudo]')) c.hidden = c.dataset.conteudo !== aba;
+    raiz.querySelector('.acoes-revisao').hidden = aba === 'professor';
+    elPainel.classList.toggle('painel-com-chat', aba === 'professor');
+    chat.atualizar();
+    if (aba === 'professor') chat.focar();
   }
 
   function marcas() {
@@ -207,6 +293,7 @@ export function montar(raiz, parametros) {
     desenharBarra(visto);
     desenharComentario();
     desenharBotoes(posicao);
+    chat.atualizar();
   }
 
   // Barra de avaliação: a parte clara é a chance de vitória das brancas (win%), não os centipeões
@@ -439,6 +526,7 @@ export function montar(raiz, parametros) {
     botoes.tentar.disabled = true;
     botoes['jogar-daqui'].disabled = false;
     botoes['jogar-daqui'].title = 'Começa uma partida nova a partir da posição de antes do erro.';
+    chat.atualizar();
   }
 
   async function aoMoverTentativa(origem, destino) {
@@ -453,6 +541,7 @@ export function montar(raiz, parametros) {
       if (!promocao) return atualizar();
     }
     const uci = origem + destino + promocao;
+    if (aba === 'professor') mostrarAba('revisao'); // o retorno do lance aparece na aba da revisão
     try {
       moverUci(t.jogo, uci);
     } catch {
@@ -577,6 +666,10 @@ export function montar(raiz, parametros) {
 
   // ---- Eventos -----------------------------------------------------------------------------
 
+  raiz.querySelector('.abas-painel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-aba]');
+    if (b) mostrarAba(b.dataset.aba);
+  });
   raiz.querySelector('.navegacao').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-ir]');
     if (b) irPara(b.dataset.ir);

@@ -145,8 +145,9 @@ def chave_das(mensagens: list[dict]) -> str:
 
 # ---- Um lance ---------------------------------------------------------------------------------
 
-def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color) -> dict:
-    """As mensagens para a IA, os lances permitidos no texto (SAN inglês) e a posição, de um lance."""
+def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color) -> dict:
+    """Os DADOS de um lance analisado (uma lista de linhas "- …"), os lances que eles citam (SAN inglês),
+    a frase da 2.3 e a classificação. Usado na explicação do lance e no chat com o professor (5.2)."""
     linha = linhas[i]
     fen = linha["fen_antes"]
     board = chess.Board(fen)
@@ -188,6 +189,15 @@ def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
         dados.append(f"- Os motivos detectados, em JSON: {json.dumps(_motivos_pt(motivos), ensure_ascii=False)}")
     dados.append(f"- Peças no tabuleiro antes do lance: {_pecas(board)}.")
     dados.append(f"- Posição antes do lance (FEN): {fen}")
+    permitidos = [linha["lance_san"], melhor_san, *pv, *resposta, *_sans_dos_motivos(motivos)]
+    return {"dados": dados, "permitidos": [s for s in permitidos if s], "fen": fen, "frase": frase,
+            "classe": classe}
+
+
+def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color) -> dict:
+    """As mensagens para a IA, os lances permitidos no texto (SAN inglês) e a posição, de um lance."""
+    fatos = fatos_do_lance(linhas, i, motivos, cor_jogador)
+    dados, classe = fatos["dados"], fatos["classe"]
     if classe in ("melhor", "bom"):
         pedido = ("Explique em 3 a 5 frases, num parágrafo só, por que este lance é bom e qual ideia ele "
                   "mostra, para o aluno lembrar nas próximas partidas.")
@@ -196,9 +206,8 @@ def dados_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
                   "lance fazia e uma ideia simples para o aluno não repetir o erro.")
     mensagens = [{"role": "system", "content": SISTEMA},
                  {"role": "user", "content": "DADOS\n" + "\n".join(dados) + "\n\n" + pedido}]
-    permitidos = [linha["lance_san"], melhor_san, *pv, *resposta, *_sans_dos_motivos(motivos)]
-    return {"mensagens": mensagens, "permitidos": [s for s in permitidos if s], "fen": fen,
-            "frase": frase, "chave": chave_das(mensagens)}
+    return {"mensagens": mensagens, "permitidos": fatos["permitidos"], "fen": fatos["fen"],
+            "frase": fatos["frase"], "chave": chave_das(mensagens)}
 
 
 # ---- O resumo da partida -----------------------------------------------------------------------

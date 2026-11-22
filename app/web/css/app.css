@@ -752,3 +752,31 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .config-bloco .formulario-acoes { align-items: center; gap: 12px; }
 .config-salvo { color: var(--ok); font-size: 0.9rem; }
 .config-salvo-erro { color: var(--falha); }
+
+/* Chat com o professor (5.2) */
+.abas-painel { flex: none; }
+.abas-painel .aba { padding: 6px 14px; background: none; border-top: none; border-left: none; border-right: none; font: inherit; font-weight: 600; cursor: pointer; }
+.aba-conteudo { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.aba-conteudo[hidden] { display: none; }
+.painel-revisao .aba-conteudo[data-conteudo="revisao"] { flex: 1 1 auto; }
+.painel-com-chat { height: 100%; }
+.painel-com-chat .chat-caixa { flex: 1 1 auto; }
+.chat { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; font-size: 0.92rem; line-height: 1.4; }
+.chat p { margin: 0; }
+.chat-posicao { font-weight: 600; font-size: 0.88rem; color: var(--texto-suave); }
+.chat-mensagens { flex: 1 1 auto; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--borda); border-radius: 8px; background: #fcfbf8; }
+.chat-aluno { align-self: flex-end; max-width: 88%; padding: 6px 10px; border-radius: 10px 10px 2px 10px; background: var(--destaque-claro); }
+.chat-professor { max-width: 96%; }
+.chat-citados { font-size: 0.8rem; color: var(--texto-suave); }
+.chat-sugestoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-sugestoes .tema-chip { cursor: pointer; border: 1px solid var(--borda); font: inherit; font-size: 0.85rem; }
+.chat-outras { font-size: 0.82rem; color: var(--texto-suave); line-height: 1.6; }
+.chat-outras .botao-texto { padding: 0 4px; font-size: 0.82rem; cursor: pointer; }
+.chat-form { display: flex; gap: 6px; flex: none; }
+.chat-form input { flex: 1; min-width: 0; font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); }
+.chat-form .botao { padding: 7px 14px; }
+/* Nos treinos o chat fica num quadro que abre e fecha, com a altura limitada */
+.chat-treino { flex: none; border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; }
+.chat-treino > summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
+.chat-treino[open] > summary { margin-bottom: 8px; }
+.chat-treino .chat-mensagens { max-height: 34vh; min-height: 90px; }

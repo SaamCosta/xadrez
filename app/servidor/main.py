@@ -19,6 +19,7 @@ from . import VERSAO, aberturas, finais, licoes, stockfish
 from .analise import Analisador
 from .banco import preparar_banco
 from .caminhos import DADOS, STOCKFISH, WEB, arquivos_de_dados
+from .chat_professor import ChatProfessor
 from .config import carregar_config
 from .explicacoes_ia import ExplicacoesIA
 from .ia import ClienteIA
@@ -32,6 +33,7 @@ from .progresso_licoes import ProgressoLicoes
 from .progresso_puzzles import ProgressoPuzzles
 from .rotas_aberturas import criar_rotas_aberturas
 from .rotas_analise import criar_rotas_analise
+from .rotas_chat import criar_rotas_chat
 from .rotas_config import criar_rotas_config
 from .rotas_finais import criar_rotas_finais
 from .rotas_ia import criar_rotas_ia
@@ -116,6 +118,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
     treino_finais = TreinoFinais(progresso_finais, motor, pasta_finais, titulos_licoes=lambda: {
         licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()})
+    chat = ChatProfessor(partidas, cliente_ia, motor, treinos={
+        "puzzle": treino, "licao": treino_licoes, "abertura": treino_aberturas, "final": treino_finais})
 
     def analisar_ao_terminar(partida_id: int) -> None:
         if config_analise().get("automatica", True):
@@ -154,6 +158,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.state.treino_aberturas = treino_aberturas
     app.state.treino_finais = treino_finais
     app.state.cliente_ia = cliente_ia
+    app.state.chat = chat
 
     @app.middleware("http")
     async def sem_cache(request: Request, chamar_proximo):
@@ -208,5 +213,6 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_finais(treino_finais))
     app.include_router(criar_rotas_config(arquivos["config"], cliente_ia))
     app.include_router(criar_rotas_ia(explicacoes_ia))
+    app.include_router(criar_rotas_chat(chat))
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app

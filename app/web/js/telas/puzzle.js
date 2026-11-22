@@ -3,9 +3,11 @@
 // O servidor confere cada lance (a tela não conhece a solução): lance errado mostra "não é esse" e a
 // peça volta; "Dica" destaca a peça a mover; "Ver solução" mostra os lances. No fim: o resultado, a
 // mudança do rating, os temas, a revisão e "Analisar a posição" (tabuleiro livre com o puzzle).
+// Subfase 5.2: "Perguntar ao professor" sobre a posição mostrada, só depois de o puzzle terminar.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar, obter } from '../api.js';
+import { criarChatTreino } from '../componentes/chat-professor.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
 import {
@@ -56,6 +58,7 @@ export function montar(raiz, parametros) {
           <a class="botao botao-secundario" data-acao="analisar" href="#/teste">Analisar a posição</a>
           <a class="botao botao-texto" href="#/puzzles">Voltar aos puzzles</a>
         </div>
+        <div class="chat-lugar"></div>
       </aside>
     </section>`;
 
@@ -90,6 +93,21 @@ export function montar(raiz, parametros) {
   });
 
   const minhaCor = () => COR_LETRA[p.puzzle.cor];
+  const chat = criarChatTreino(raiz.querySelector('.chat-lugar'), {
+    tipo: 'puzzle',
+    contexto: () => {
+      if (!p || !jogo) return null;
+      const lances = historico();
+      const ver = estado === 'fim' ? visto : lances.length;
+      const fen = ver === 0 ? p.puzzle.fen_antes : lances[ver - 1].after;
+      if (estado !== 'fim') {
+        return { fen, sessao: p.tentativa, titulo: 'Puzzle em andamento.',
+          bloqueio: 'Termine o puzzle primeiro (ou veja a solução): depois, o professor explica a posição.' };
+      }
+      return { fen, sessao: p.tentativa, titulo: ver === lances.length ? 'Sobre a posição final do puzzle.'
+        : `Sobre a posição depois de ${ver} lance${ver === 1 ? '' : 's'} do puzzle (use ← → para mudar).` };
+    },
+  });
   const historico = () => jogo.history({ verbose: true });
 
   // ---- Desenho ---------------------------------------------------------------------------
@@ -122,6 +140,7 @@ export function montar(raiz, parametros) {
     desenharLances(elLances, lances.map((l) => l.san), ver, null, { fenInicial: p.puzzle.fen_antes });
     botoes.dica.disabled = !podeMover;
     botoes.solucao.disabled = !podeMover;
+    chat.atualizar();
   }
 
   function status(texto, classe = '') {

@@ -5,12 +5,15 @@
 //   jogados. Lance fora do repertório: a peça volta, o app mostra o lance esperado e por quê, e você
 //   joga de novo. "Não lembro" mostra o lance (conta como erro). No fim, "Jogar a partir daqui".
 // - Revisão: as posições cuja data chegou, uma por vez.
+// Subfase 5.2: "Perguntar ao professor" sobre a posição do tabuleiro: no Aprender a qualquer momento; no
+// Praticar, só no fim da linha; na Revisão, depois de responder a posição (sem entregar o lance esperado).
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar, obter } from '../api.js';
 import {
   rotuloLance, textoDaLinha, textoFimPratica, textoRevisao, textoSituacao, ucidoLance,
 } from '../aberturas-comum.js';
+import { criarChatTreino } from '../componentes/chat-professor.js';
 import { abrirModal } from '../componentes/modal.js';
 import { textoEstrelas, textoParaHtml } from '../licoes-comum.js';
 import { sanParaPt } from '../notacao.js';
@@ -50,6 +53,7 @@ export function montar(raiz, parametros) {
         <div class="retorno" aria-live="polite"></div>
         <ol class="lances lances-abertura" aria-label="Lances"></ol>
         <div class="acoes acoes-licao"></div>
+        <div class="chat-lugar"></div>
         <p class="licao-rodape"><a class="botao-texto" href="#/aberturas">Voltar às aberturas</a></p>
       </aside>
     </section>`;
@@ -70,6 +74,21 @@ export function montar(raiz, parametros) {
   let estado = null;     // Praticar/Revisão: o estado da sessão no servidor
   let lances = [];       // Praticar/Revisão: os lances já no tabuleiro ({san, uci, fen, de, ideia})
   let corJogador = 'brancas';
+  let fenMostrada = null; // a posição do tabuleiro (para o chat)
+  const chat = criarChatTreino(raiz.querySelector('.chat-lugar'), {
+    tipo: 'abertura',
+    contexto: () => {
+      if (!fenMostrada) return null;
+      if (modo === 'aprender') {
+        return detalhe ? { fen: fenMostrada, abertura: aberturaId, titulo: 'Sobre a posição do tabuleiro (use ← → para andar pela linha).' } : null;
+      }
+      if (!estado) return null;
+      const livre = estado.terminou || (estado.modo === 'revisao' && estado.revisao.resolvido);
+      return { fen: fenMostrada, sessao: estado.sessao, titulo: 'Sobre a posição do tabuleiro.',
+        bloqueio: livre ? null : (estado.modo === 'revisao' ? 'Responda esta posição primeiro: depois, o professor explica.'
+          : 'Termine a linha primeiro: durante o treino, o professor não ajuda (seria entregar o lance).') };
+    },
+  });
 
   const cg = Chessground(elTabuleiro, {
     coordinates: true,
@@ -84,6 +103,7 @@ export function montar(raiz, parametros) {
 
   function tabuleiro(fen, { ultimo, mover = false, setas = [] } = {}) {
     const posicao = new Chess(fen);
+    fenMostrada = fen;
     cg.set({
       fen,
       turnColor: COR_CG[posicao.turn()],
@@ -92,6 +112,7 @@ export function montar(raiz, parametros) {
       movable: { color: mover ? COR_CG[COR_LETRA[corJogador]] : undefined, dests: mover ? calcularDestinos(posicao) : new Map() },
     });
     cg.setAutoShapes(setas);
+    chat.atualizar();
   }
 
   function status(texto, classe = '') {
@@ -111,6 +132,7 @@ export function montar(raiz, parametros) {
 
   function acoes(html) {
     el.acoes.innerHTML = html;
+    chat.atualizar();
   }
 
   function orientar(cor) {
