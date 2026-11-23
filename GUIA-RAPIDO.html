@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xadrez — guia rápido</title>
+<style>
+  /* Uma página A4 (dá para imprimir pelo navegador: Ctrl+P). Sem nada de fora: abre sem internet. */
+  :root {
+    --fundo: #f4f1ea; --papel: #ffffff; --texto: #2b2622; --suave: #6b625a; --borda: #ddd5c8;
+    --destaque: #8b5a2b; --destaque-claro: #f1e4d3;
+    font-family: "Segoe UI", system-ui, sans-serif; color: var(--texto); background: var(--fundo);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; line-height: 1.4; font-size: 15px; }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 32px; background: var(--papel); border: 1px solid var(--borda); border-radius: 10px; }
+  h1 { margin: 0; font-size: 1.6rem; color: var(--destaque); }
+  .sub { margin: 2px 0 16px; color: var(--suave); }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+  section { break-inside: avoid; }
+  h2 { margin: 0 0 6px; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; }
+  h2 span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--destaque); color: #fff; font-size: 0.85rem; flex: none; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li + li { margin-top: 3px; }
+  code, kbd { font-family: Consolas, monospace; font-size: 0.92em; background: var(--destaque-claro); padding: 0 4px; border-radius: 4px; }
+  .nota { margin: 6px 0 0; color: var(--suave); font-size: 0.9em; }
+  .caixa { grid-column: 1 / -1; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 8px; background: #fbf8f2; }
+  .caixa ul { columns: 2; column-gap: 26px; }
+  footer { margin-top: 14px; color: var(--suave); font-size: 0.85em; }
+  @media (max-width: 700px) { .grade { grid-template-columns: 1fr; } .caixa ul { columns: 1; } main { padding: 20px 16px; } }
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    :root, body { background: #fff; }
+    body { padding: 0; font-size: 10.5pt; }
+    main { border: 0; padding: 0; max-width: none; }
+    .caixa { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>♞ Xadrez — guia rápido</h1>
+  <p class="sub">Um app para jogar e aprender xadrez, que roda só no seu computador. Grátis e sem propaganda.</p>
+
+  <div class="grade">
+    <section>
+      <h2><span>1</span> Instalar</h2>
+      <ol>
+        <li>Botão direito no arquivo <code>Xadrez-…zip</code> → <b>Extrair tudo…</b> → escolha <b>Documentos</b> → <b>Extrair</b>.
+          Não use “Arquivos de Programas”.</li>
+        <li>Na pasta <code>Xadrez</code>, dois cliques em <b><code>instalar.bat</code></b>. Espere o “Pronto!” e aperte uma tecla.</li>
+        <li>Abra pelo ícone <b>Xadrez</b> da área de trabalho.</li>
+      </ol>
+      <p class="nota">Tela azul “O Windows protegeu o computador”? Clique em <b>Mais informações → Executar assim mesmo</b>.
+        Não precisa de internet nem de administrador.</p>
+    </section>
+
+    <section>
+      <h2><span>2</span> Primeiros passos</h2>
+      <ul>
+        <li>Na primeira vez, responda às <b>3 perguntas</b>: o app sugere por onde começar e o tamanho das letras.</li>
+        <li>A tela inicial mostra <b>“O que fazer hoje”</b>: siga as sugestões.</li>
+        <li><b>Jogar</b>: o nível 1 erra como um iniciante; suba quando ganhar com facilidade.</li>
+        <li>Depois de cada partida, <b>Revisar</b> mostra os erros e o melhor lance.</li>
+        <li><b>Aprender</b> tem lições, aberturas e finais; <b>Puzzles</b>, exercícios de tática.</li>
+      </ul>
+      <p class="nota">A IA que explica os lances e a importação do Lichess/Chess.com são opcionais (Configurações).</p>
+    </section>
+
+    <section>
+      <h2><span>3</span> Versão nova (sem perder nada)</h2>
+      <ol>
+        <li><b>Feche o app.</b></li>
+        <li>Extraia o .zip novo em qualquer pasta (Downloads serve).</li>
+        <li>Na pasta <code>Xadrez</code> dele, dois cliques em <b><code>atualizar.bat</code></b> → digite <kbd>S</kbd> e Enter.</li>
+        <li>Abra pelo ícone: aparecem as <b>Novidades</b>. Depois, a pasta extraída pode ser apagada.</li>
+      </ol>
+      <p class="nota">Ele guarda um backup antes e nunca mexe na pasta <code>dados</code> (partidas, progresso, configurações).</p>
+    </section>
+
+    <section>
+      <h2><span>4</span> Algo deu errado?</h2>
+      <ol>
+        <li>No app: <b>Configurações → Algo deu errado? → Gerar relatório de problema</b>.</li>
+        <li>Aparece um <code>Xadrez-relatorio-….zip</code> na área de trabalho.</li>
+        <li>Mande esse arquivo para quem te passou o app, contando o que você estava fazendo.</li>
+      </ol>
+      <p class="nota">O relatório não leva as suas partidas, as chaves de IA nem os seus nomes de usuário. Se o app nem
+        abre, rode o <code>instalar.bat</code> de novo (ele não apaga nada) ou mande uma foto da janela.</p>
+    </section>
+
+    <div class="caixa">
+      <ul>
+        <li><b>Seus dados</b> ficam na pasta <code>dados</code>, dentro da pasta do app: não apague essa pasta.</li>
+        <li><b>Backup</b>: o app guarda uma cópia por dia em <code>dados\backups</code>; leve para um pendrive de vez em quando.</li>
+        <li><b>Letras pequenas?</b> Configurações → Tamanho das letras.</li>
+        <li><b>Antivírus prendeu o <code>stockfish.exe</code>?</b> Restaure-o na quarentena e rode o <code>instalar.bat</code>.</li>
+        <li><b>Professor?</b> Veja a “Parte 3 — Para professores” no <code>LEIA-ME.md</code>.</li>
+        <li>O guia completo é o <code>LEIA-ME.md</code>, na pasta do app (abra com o Bloco de Notas).</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>Xadrez — software livre (GPL-3.0). Usa o Stockfish, o tabuleiro do Lichess e 100 mil puzzles do Lichess.</footer>
+</main>
+</body>
+</html>

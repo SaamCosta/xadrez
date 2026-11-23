@@ -6,8 +6,11 @@
 // Subfase 6.1: o tamanho das letras (vale para todas as telas, na hora) e os backups ("Fazer backup agora").
 // Subfase 7.1: "Gerar relatório de problema" (um .zip na área de trabalho, sem nada pessoal) e "Sobre o app"
 // (versão, créditos e licenças, com o texto de cada licença num modal).
+// Subfase 7.3: "Boas-vindas" (o resumo das respostas e "Responder de novo") e, no Sobre, as novidades de cada versão.
 import { avisar, enviar, obter } from '../api.js';
+import { resumoRespostas } from '../boas-vindas-comum.js';
 import { abrirModal } from '../componentes/modal.js';
+import { mostrarNovidades } from '../componentes/novidades.js';
 import { aplicarFonte, opcoesFonte, resumoBackups, textoDataBackup, textoTamanho } from '../config-comum.js';
 import { moverNaOrdem, textoChave, textoProfundidade } from '../ia-comum.js';
 import { textoConta } from '../partidas-comum.js';
@@ -52,6 +55,15 @@ export function montar(raiz) {
           <p class="campo-dica">Vale para todas as telas do app e muda na hora.</p>
           <div class="config-fontes" role="radiogroup" aria-labelledby="titulo-fonte"></div>
           <span class="config-salvo" aria-live="polite"></span>
+        </section>
+        <section class="config-bloco" aria-labelledby="titulo-boas-vindas">
+          <h3 id="titulo-boas-vindas">Boas-vindas</h3>
+          <p class="campo-dica">As perguntas da primeira abertura sugerem por onde começar (a trilha de lições, os
+            puzzles ou uma partida) e o nível da primeira partida. Responder de novo não muda o seu progresso.</p>
+          <p class="config-boas-vindas-resumo">Carregando…</p>
+          <div class="formulario-acoes">
+            <a class="botao botao-secundario" href="#/boas-vindas?rever=1">Responder de novo</a>
+          </div>
         </section>
         <section class="config-bloco" aria-labelledby="titulo-ia">
           <h3 id="titulo-ia">IA para explicar os lances (opcional)</h3>
@@ -150,6 +162,9 @@ export function montar(raiz) {
             <summary>Todas as bibliotecas Python que o app usa</summary>
             <ul></ul>
           </details>
+          <div class="formulario-acoes">
+            <button type="button" class="botao botao-secundario" data-novidades>Ver as novidades de cada versão</button>
+          </div>
         </section>
       </div>
     </section>`;
@@ -164,6 +179,7 @@ export function montar(raiz) {
   const blocoBackup = raiz.querySelector('[aria-labelledby="titulo-backup"]');
   const blocoRelatorio = raiz.querySelector('[aria-labelledby="titulo-relatorio"]');
   const blocoSobre = raiz.querySelector('[aria-labelledby="titulo-sobre"]');
+  const blocoBoasVindas = raiz.querySelector('[aria-labelledby="titulo-boas-vindas"]');
   let config = null;
   let ordem = [];
   let desmontado = false;
@@ -350,6 +366,24 @@ export function montar(raiz) {
     abrirModal({ titulo: `Licença: ${botao.dataset.nome}`, conteudo: texto, botoes: [{ texto: 'Fechar', valor: null }] });
   }
 
+  async function carregarBoasVindas() {
+    const el = blocoBoasVindas.querySelector('.config-boas-vindas-resumo');
+    try {
+      const r = await obter('/api/boas-vindas');
+      if (!desmontado) el.textContent = resumoRespostas(r.respostas);
+    } catch (erro) {
+      if (!desmontado) el.textContent = erro.message;
+    }
+  }
+
+  async function verNovidades() {
+    try {
+      mostrarNovidades(await obter('/api/novidades'), { todas: true });
+    } catch (erro) {
+      avisar(erro.message);
+    }
+  }
+
   async function carregar() {
     try {
       config = await obter('/api/config');
@@ -363,6 +397,7 @@ export function montar(raiz) {
     desenharContas(config.importacao);
     carregarBackups();
     carregarSobre();
+    carregarBoasVindas();
   }
 
   async function salvarContas(botao) {
@@ -484,6 +519,10 @@ export function montar(raiz) {
     const botaoRelatorio = e.target.closest('[data-relatorio]');
     if (botaoRelatorio) {
       acaoRelatorio(botaoRelatorio);
+      return;
+    }
+    if (e.target.closest('[data-novidades]')) {
+      verNovidades();
       return;
     }
     const botaoLicenca = e.target.closest('[data-licenca]');

@@ -894,3 +894,32 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
   .tema-taxa, .erro-item { grid-template-columns: 1fr auto; }
   .tema-taxa .barra-fundo, .erro-item .barra-fundo { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Boas-vindas (7.3): as perguntas da primeira abertura e a sugestão de por onde começar */
+.boas-vindas { max-width: 760px; margin: 0 auto; padding: 28px 24px; display: flex; flex-direction: column; gap: 14px; }
+.boas-vindas h2 { margin: 0; }
+.boas-vindas-intro { margin: 0; font-size: 1.05rem; line-height: 1.45; }
+.boas-vindas-passo { margin: 0; color: var(--texto-suave); font-size: 0.9rem; }
+.boas-vindas-pergunta { margin: 0; padding: 16px 18px 18px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
+.boas-vindas-pergunta legend { padding: 0 6px; font-weight: 700; font-size: 1.15rem; }
+.boas-vindas-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.boas-vindas-sugestao { padding: 18px 20px; border: 2px solid var(--destaque); border-radius: var(--raio); background: var(--destaque-claro); }
+.boas-vindas-sugestao h3 { margin: 0 0 6px; font-size: 1.2rem; }
+.boas-vindas-sugestao p { margin: 0 0 14px; line-height: 1.45; }
+.boas-vindas-outros { margin: 0; }
+.boas-vindas-avisos { margin: 0; padding-left: 20px; line-height: 1.5; }
+.boas-vindas-avisos li + li { margin-top: 6px; }
+.config-boas-vindas-resumo { margin: 0 0 12px; }
+/* Novidades da versão (7.3) */
+.novidades { max-height: 55vh; overflow: auto; margin: 0 0 16px; }
+.novidades h3 { margin: 12px 0 4px; font-size: 1rem; }
+.novidades h3 small { color: var(--texto-suave); font-weight: 400; }
+.novidades ul { margin: 0; padding-left: 20px; line-height: 1.45; }
+.novidades li + li { margin-top: 6px; }
+.modal:has(.novidades) { width: min(580px, 100%); }
+.boas-vindas a:not(.botao) { color: var(--destaque); }
+@media (max-height: 600px) {
+  .boas-vindas { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
+  .boas-vindas-pergunta { padding: 10px 14px 12px; }
+  .novidades { max-height: 45vh; }
+}

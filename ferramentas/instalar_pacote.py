@@ -2,15 +2,19 @@
 
 Sem internet, sem Python instalado e sem administrador:
 1. confere se a pasta aceita gravação (em "Arquivos de Programas" não aceita);
-2. tira a "marca da internet" dos arquivos extraídos do .zip (sem isso a janela do app não abre);
-3. confere o Edge WebView2 (a janela do app) e o Edge (o plano B);
-4. testa o Stockfish (um antivírus pode tê-lo prendido);
-5. leva o banco de puzzles que vem no pacote para dados/;
-6. pré-compila os fontes Python (o __pycache__), para o app abrir mais rápido;
-7. cria o atalho "Xadrez" na área de trabalho (com o AppUserModelID, para fixar na barra de tarefas).
+2. confere se o app está fechado (a trava dados/app.lock, presa até o fim) e, se já houver dados, guarda um
+   backup "antes-de-atualizar" (7.3: este é também o caminho da versão nova extraída por cima);
+3. tira a "marca da internet" dos arquivos extraídos do .zip (sem isso a janela do app não abre);
+4. apaga os arquivos de uma versão anterior que saíram do app e confere os outros com o manifesto.json (7.3);
+5. confere o Edge WebView2 (a janela do app) e o Edge (o plano B);
+6. testa o Stockfish (um antivírus pode tê-lo prendido);
+7. leva o banco de puzzles que vem no pacote para dados/ (ou apaga o do pacote, se dados/ já tem um);
+8. pré-compila os fontes Python (o __pycache__), para o app abrir mais rápido;
+9. cria o atalho "Xadrez" na área de trabalho (com o AppUserModelID, para fixar na barra de tarefas).
 
 Uso: python\\python.exe ferramentas\\instalar_pacote.py [--sem-atalho] [--destino-atalho <pasta>]
-(o instalar.bat repassa o que receber; o /silencioso é dele e é ignorado aqui)
+(o instalar.bat repassa o que receber; o /silencioso é dele e é ignorado aqui). O atualizar_pacote.py usa a
+função `instalar` na pasta instalada, depois de copiar para lá os arquivos da versão nova.
 """
 
 from __future__ import annotations
@@ -25,12 +29,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from app.servidor import VERSAO  # noqa: E402
-from app.servidor.pacote import desbloquear, preparar_puzzles  # noqa: E402
+from app.servidor import VERSAO, backup  # noqa: E402
+from app.servidor.instancia import Trava  # noqa: E402
+from app.servidor.pacote import (conferir_arquivos, desbloquear, ler_manifesto, limpar_velhos,  # noqa: E402
+                                 preparar_puzzles)
 from app.servidor.stockfish import SEM_JANELA, identificar  # noqa: E402
 
 LINK_WEBVIEW2 = "https://developer.microsoft.com/microsoft-edge/webview2/"
 OK, AVISO, ERRO = "ok", "aviso", "erro"
+TOTAL_DE_PASSOS = 9
+APP_ABERTO = ("O app de Xadrez está aberto. Feche a janela dele (e espere uns segundos) e rode este arquivo\n"
+              "de novo. Nada foi mudado.")
 
 
 def pasta_gravavel(pasta: Path) -> bool:
@@ -74,6 +83,37 @@ def conferir_pasta(raiz: Path, dados: Path) -> tuple[str, str]:
     return OK, "A pasta aceita gravação."
 
 
+def guardar_backup(dados: Path) -> tuple[str, str]:
+    """Antes de trocar os arquivos (ou de reinstalar), uma cópia dos dados como estão: o backup de sempre (6.1)."""
+    if not (dados / "xadrez.db").is_file():
+        return OK, "Primeira instalação: ainda não há dados para guardar."
+    try:
+        criado = backup.fazer_backup(dados, "antes-de-atualizar")
+    except backup.ErroBackup as erro:
+        return ERRO, (f"{erro}\nPara não arriscar as suas partidas, nada foi mudado. Feche o app e rode de novo;\n"
+                      "se continuar, mande uma foto desta janela.")
+    return OK, f"Guardado em dados\\backups\\{criado['nome']}."
+
+
+def conferir_arquivos_do_app(raiz: Path, manifesto_antigo: dict | None = None) -> tuple[str, str]:
+    """Apaga o que saiu do app numa versão nova e confere o resto com o manifesto do pacote."""
+    manifesto = ler_manifesto(raiz)
+    if manifesto is None:
+        return AVISO, "O pacote veio sem a lista de arquivos (manifesto.json); não deu para conferir os arquivos."
+    apagados = limpar_velhos(raiz, manifesto, manifesto_antigo)
+    diferentes = conferir_arquivos(raiz, manifesto)
+    if diferentes:
+        exemplos = "\n".join(f"  {d}" for d in diferentes[:5]) + ("\n  …" if len(diferentes) > 5 else "")
+        return ERRO, (f"{len(diferentes)} arquivo(s) do app faltam ou estão diferentes do pacote:\n{exemplos}\n"
+                      "Se você extraiu o .zip por cima, o Windows pode ter pulado arquivos (\"Ignorar\").\n"
+                      "Extraia de novo escolhendo \"Substituir os arquivos no destino\", ou use o atualizar.bat\n"
+                      "que vem na pasta da versão nova.")
+    texto = f"{len(manifesto['arquivos'])} arquivos conferidos."
+    if apagados:
+        texto += f" {len(apagados)} arquivo(s) de uma versão anterior apagado(s)."
+    return OK, texto
+
+
 def conferir_janela(webview2=None, edge=None) -> tuple[str, str]:
     if webview2 is None or edge is None:
         from app.servidor.janela import caminho_edge, webview2_instalado
@@ -107,6 +147,11 @@ def conferir_puzzles(dados: Path, do_pacote: Path) -> tuple[str, str]:
     if resultado == "movido":
         return OK, "Os puzzles estão prontos."
     if resultado == "ja_tinha":
+        # Uma versão nova extraída por cima traz o puzzles.db de novo: o de dados/ fica e o do pacote sai (50 MB)
+        try:
+            do_pacote.unlink(missing_ok=True)
+        except OSError:
+            pass
         return OK, "Os puzzles já estavam prontos."
     return AVISO, ("O banco de puzzles não veio no pacote. Dá para baixá-lo pelo app, em Puzzles\n"
                    "(precisa de internet; são uns 300 MB).")
@@ -147,14 +192,18 @@ def criar_atalho(raiz: Path, destino: Path | None = None) -> tuple[str, str]:
 
 
 def instalar(raiz: Path = RAIZ, dados: Path | None = None, atalho: bool = True, destino_atalho: Path | None = None,
-             saida=print, janela: tuple | None = None) -> int:
-    """Faz os passos e escreve o que aconteceu. Devolve 0 (tudo certo ou só avisos) ou 1 (não terminou)."""
+             saida=print, janela: tuple | None = None, trava_presa: bool = False, ja_tem_backup: bool = False,
+             manifesto_antigo: dict | None = None, titulo: str | None = None, final: str | None = None) -> int:
+    """Faz os passos e escreve o que aconteceu. Devolve 0 (tudo certo ou só avisos) ou 1 (não terminou).
+
+    O atualizar_pacote.py chama com `trava_presa` (ele já segura a trava do app), `ja_tem_backup`, o manifesto da
+    versão que estava instalada (para apagar da raiz o que saiu) e os textos do começo e do fim."""
     dados = dados or raiz / "dados"
-    saida(f"Xadrez {VERSAO}\n")
+    saida((titulo or f"Xadrez {VERSAO}") + "\n")
     resultados = []
 
-    def passo(numero: int, titulo: str, funcao) -> str:
-        saida(f"[{numero}/7] {titulo} ...")
+    def passo(numero: int, titulo_passo: str, funcao) -> str:
+        saida(f"[{numero}/{TOTAL_DE_PASSOS}] {titulo_passo} ...")
         estado, texto = funcao()
         marca = {OK: "   ", AVISO: "   ATENÇÃO: ", ERRO: "   ERRO: "}[estado]
         primeira, *resto = texto.splitlines()
@@ -166,22 +215,41 @@ def instalar(raiz: Path = RAIZ, dados: Path | None = None, atalho: bool = True, 
 
     if passo(1, "Conferindo a pasta", lambda: conferir_pasta(raiz, dados)) == ERRO:
         return 1
-    passo(2, "Desbloqueando os arquivos baixados", lambda: (OK, f"{desbloquear(raiz)} arquivo(s) desbloqueado(s)."))
-    passo(3, "Conferindo a janela (Edge WebView2)", lambda: conferir_janela(*(janela or (None, None))))
-    passo(4, "Testando o Stockfish", lambda: conferir_stockfish(raiz / "engines" / "stockfish" / "stockfish.exe"))
-    passo(5, "Preparando os puzzles", lambda: conferir_puzzles(dados, raiz / "inicial" / "puzzles.db"))
-    passo(6, "Preparando o Python (para o app abrir mais rápido)", lambda: compilar(raiz))
-    if atalho:
-        if passo(7, "Criando o atalho na área de trabalho", lambda: criar_atalho(raiz, destino_atalho)) == ERRO:
+    # O app aberto prende os arquivos e o banco: nada muda até ele fechar (a trava fica presa até o fim)
+    trava = None
+    if not trava_presa:
+        trava = Trava(dados / "app.lock")
+        if not trava.adquirir():
+            passo(2, "Conferindo se o app está fechado", lambda: (ERRO, APP_ABERTO))
             return 1
+    try:
+        if ja_tem_backup:
+            passo(2, "Guardando um backup dos seus dados", lambda: (OK, "Feito antes de trocar os arquivos."))
+        elif passo(2, "Guardando um backup dos seus dados", lambda: guardar_backup(dados)) == ERRO:
+            return 1
+        passo(3, "Desbloqueando os arquivos baixados",
+              lambda: (OK, f"{desbloquear(raiz)} arquivo(s) desbloqueado(s)."))
+        if passo(4, "Conferindo os arquivos do app", lambda: conferir_arquivos_do_app(raiz, manifesto_antigo)) == ERRO:
+            return 1
+        passo(5, "Conferindo a janela (Edge WebView2)", lambda: conferir_janela(*(janela or (None, None))))
+        passo(6, "Testando o Stockfish", lambda: conferir_stockfish(raiz / "engines" / "stockfish" / "stockfish.exe"))
+        passo(7, "Preparando os puzzles", lambda: conferir_puzzles(dados, raiz / "inicial" / "puzzles.db"))
+        passo(8, "Preparando o Python (para o app abrir mais rápido)", lambda: compilar(raiz))
+        if atalho:
+            if passo(9, "Criando o atalho na área de trabalho", lambda: criar_atalho(raiz, destino_atalho)) == ERRO:
+                return 1
+    finally:
+        if trava is not None:
+            trava.liberar()
     saida("")
+    fim = final or "Abra o app pelo ícone \"Xadrez\" na área de trabalho."
     if ERRO in resultados:
         saida("O app foi preparado, mas ainda falta resolver o ERRO acima.")
         return 1
     if AVISO in resultados:
-        saida("Pronto, com avisos (veja ATENÇÃO acima). Abra o app pelo ícone \"Xadrez\" na área de trabalho.")
+        saida(f"Pronto, com avisos (veja ATENÇÃO acima). {fim}")
     else:
-        saida("Pronto! Abra o app pelo ícone \"Xadrez\" na área de trabalho.")
+        saida(f"Pronto! {fim}")
     return 0
 
 

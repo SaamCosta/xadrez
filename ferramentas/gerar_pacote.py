@@ -9,7 +9,12 @@ O .zip tem uma pasta "Xadrez" com:
 - python/: o Python embutido oficial (python.org, "embeddable package" 3.13 x64) com as bibliotecas que o
   app usa copiadas da .venv (as do requirements.txt sem o pytest, e as dependências delas), sem __pycache__;
 - engines/stockfish/: o stockfish.exe, o Copying.txt, o AUTHORS e um FONTE.txt (onde está o código-fonte);
-- inicial/puzzles.db: o banco de puzzles pronto (CC0), que o instalar.bat leva para dados/ na primeira vez.
+- inicial/puzzles.db: o banco de puzzles pronto (CC0), que o instalar.bat leva para dados/ na primeira vez;
+- manifesto.json (7.3): cada arquivo do pacote com o tamanho e o SHA-256. Numa versão nova, o atualizar.bat e o
+  instalar.bat apagam o que saiu do app e conferem que nada ficou para trás (ver app/servidor/pacote.py).
+
+A versão do .zip é a do commit empacotado (lida do app/servidor/__init__.py dele), não a da pasta de trabalho:
+para ensaiar "versão N e depois N+1", basta gerar os dois commits com --ref.
 
 No fim, `conferir_pacote` abre o .zip gerado e confere que nada pessoal entrou (config.json, bancos do
 usuário, backups, logs, pastas do navegador, a pasta do usuário do Windows, o nome e o e-mail do git, as
@@ -23,6 +28,7 @@ import getpass
 import hashlib
 import importlib.metadata as metadata
 import io
+import json
 import os
 import re
 import shutil
@@ -36,7 +42,7 @@ from pathlib import Path, PurePosixPath
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from app.servidor import VERSAO, puzzles  # noqa: E402
+from app.servidor import pacote, puzzles  # noqa: E402
 from app.servidor.relatorio import _segredos  # noqa: E402
 from app.servidor.sobre import RAIZES_PYTHON  # noqa: E402
 from app.servidor.stockfish import identificar  # noqa: E402
@@ -273,9 +279,10 @@ PASTAS_PROIBIDAS_NA_RAIZ = {"dados", ".git", ".venv", ".claude", "downloads", "d
 PASTAS_PROIBIDAS = {"__pycache__", "EBWebView"}
 ARQUIVOS_PROIBIDOS = [re.compile(p) for p in (r"^app\.log(\.\d+)?$", r"\.pyc$", r"\.db-(wal|shm|journal)$",
                                               r"^(diario|manual|antes-de-\w+)-[\d-]+\.zip$", r"^Xadrez-relatorio-.*\.zip$")]
-OBRIGATORIOS = ["LICENSE", "LEIA-ME.md", "instalar.bat", "iniciar.pyw", "requirements.txt", "app/servidor/main.py",
+OBRIGATORIOS = ["LICENSE", "LEIA-ME.md", "GUIA-RAPIDO.html", "NOVIDADES.md", "instalar.bat", "atualizar.bat",
+                "manifesto.json", "iniciar.pyw", "requirements.txt", "app/servidor/main.py",
                 "app/web/index.html", "app/web/vendor/chessground/LICENSE", "app/web/vendor/chess.js/LICENSE",
-                "ferramentas/instalar_pacote.py", "ferramentas/criar_atalho.ps1",
+                "ferramentas/instalar_pacote.py", "ferramentas/atualizar_pacote.py", "ferramentas/criar_atalho.ps1",
                 "python/python.exe", "python/pythonw.exe", "python/LICENSE.txt", "python/python313._pth",
                 "engines/stockfish/stockfish.exe", "engines/stockfish/Copying.txt", "engines/stockfish/AUTHORS",
                 "engines/stockfish/FONTE.txt", "inicial/puzzles.db"]
@@ -374,8 +381,30 @@ def conferir_pacote(arquivo_zip: Path, pessoais: dict | None = None, raiz_zip: s
             if obrigatorio not in presentes:
                 problemas.append(f"falta {obrigatorio}")
         problemas.extend(_conferir_record(z, raiz_zip, presentes))
+        problemas.extend(_conferir_manifesto(z, raiz_zip, presentes))
         if licencas_python:
             problemas.extend(_conferir_licencas(presentes))
+    return problemas
+
+
+def _conferir_manifesto(z: zipfile.ZipFile, raiz_zip: str, presentes: set[str]) -> list[str]:
+    """O manifesto.json lista exatamente os arquivos do pacote (menos ele mesmo), com o tamanho certo."""
+    if pacote.MANIFESTO not in presentes:
+        return []
+    try:
+        manifesto = json.loads(z.read(f"{raiz_zip}/{pacote.MANIFESTO}"))
+        arquivos = manifesto["arquivos"]
+    except (KeyError, TypeError, ValueError):
+        return ["manifesto.json ilegível"]
+    problemas = []
+    no_zip = presentes - {pacote.MANIFESTO}
+    for nome in sorted(no_zip - set(arquivos))[:5]:
+        problemas.append(f"{nome}: fora do manifesto.json")
+    for nome in sorted(set(arquivos) - no_zip)[:5]:
+        problemas.append(f"{nome}: está no manifesto.json, mas não no pacote")
+    for nome in sorted(no_zip & set(arquivos)):
+        if z.getinfo(f"{raiz_zip}/{nome}").file_size != arquivos[nome].get("tamanho"):
+            problemas.append(f"{nome}: tamanho diferente do manifesto.json")
     return problemas
 
 
@@ -474,8 +503,13 @@ def gerar(baixar: bool = False, manter_pasta: bool = False, ref: str = "HEAD") -
     print("      " + copiar_stockfish(pasta / "engines" / "stockfish"))
     print("[4/5] Banco de puzzles ...")
     print(f"      {copiar_puzzles(pasta / 'inicial' / 'puzzles.db')} puzzles")
-    arquivo_zip = DIST / f"Xadrez-{VERSAO}.zip"
-    print(f"[5/5] Gravando {arquivo_zip.relative_to(RAIZ)} ...")
+    versao = pacote.versao_instalada(pasta)
+    if versao is None:
+        raise SystemExit("Não deu para ler a VERSAO do app/servidor/__init__.py do commit.")
+    manifesto = pacote.montar_manifesto(pasta, versao)
+    (pasta / pacote.MANIFESTO).write_text(json.dumps(manifesto, ensure_ascii=False, indent=0), encoding="utf-8")
+    arquivo_zip = DIST / f"Xadrez-{versao}.zip"
+    print(f"[5/5] Gravando {arquivo_zip.relative_to(RAIZ)} ({len(manifesto['arquivos'])} arquivos) ...")
     gravar_zip(pasta, arquivo_zip)
     if not manter_pasta:
         shutil.rmtree(pasta.parent)

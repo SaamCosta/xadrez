@@ -21,6 +21,7 @@ const TELAS = {
   '/final': () => import('./telas/final.js'),
   '/configuracoes': () => import('./telas/configuracoes.js'),
   '/progresso': () => import('./telas/progresso.js'),
+  '/boas-vindas': () => import('./telas/boas-vindas.js'),
 };
 
 const raiz = document.getElementById('tela');

@@ -28,6 +28,7 @@ from .importacao_puzzles import ImportadorPuzzles
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
+from .primeiro_uso import ARQUIVO_NOVIDADES, PrimeiroUso
 from .progresso import Progresso
 from .progresso_aberturas import ProgressoAberturas
 from .progresso_finais import ProgressoFinais
@@ -43,6 +44,7 @@ from .rotas_ia import criar_rotas_ia
 from .rotas_importacao import criar_rotas_importacao
 from .rotas_licoes import criar_rotas_licoes
 from .rotas_partidas import criar_rotas
+from .rotas_primeiro_uso import criar_rotas_primeiro_uso
 from .rotas_progresso import criar_rotas_progresso
 from .rotas_puzzles import criar_rotas_puzzles
 from .rotas_sobre import criar_rotas_sobre
@@ -98,7 +100,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               transporte_importacao: httpx.BaseTransport | None = None,
               abrir_no_navegador: Callable[[str], object] | None = None,
               abrir_pasta: Callable[[Path], object] | None = None,
-              pasta_relatorio: Path | None = None) -> FastAPI:
+              pasta_relatorio: Path | None = None, arquivo_novidades: Path = ARQUIVO_NOVIDADES) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -110,7 +112,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `abrir_no_navegador`: troca o "Ver no site" (navegador do sistema) por uma função falsa.
     `abrir_pasta`: troca o "Abrir a pasta dos backups" (Explorador do Windows) por uma função falsa
     (vale também para o "Mostrar o arquivo" do relatório de problema).
-    `pasta_relatorio`: onde gravar o relatório de problema (padrão: a área de trabalho; os testes usam outra)."""
+    `pasta_relatorio`: onde gravar o relatório de problema (padrão: a área de trabalho; os testes usam outra).
+    `arquivo_novidades`: o NOVIDADES.md da janela "Novidades da versão X" (os testes usam outro)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -136,8 +139,11 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
     treino_finais = TreinoFinais(progresso_finais, motor, pasta_finais, titulos_licoes=lambda: {
         licao_id: licao["titulo"] for licao_id, licao in treino_licoes.conteudo.licoes.items()}, sessoes=sessoes)
+    # Boas-vindas e Novidades (7.3): quem ainda não tem nada no banco é um usuário novo
+    primeiro_uso = PrimeiroUso(arquivos["config"], lambda sql: partidas.consultar(sql)[0][0],
+                               arquivo_novidades=arquivo_novidades, agora=agora)
     progresso = Progresso(partidas, progresso_puzzles, treino_licoes, treino_aberturas, treino_finais,
-                          arquivos["puzzles"], agora=agora)
+                          arquivos["puzzles"], agora=agora, nivel_inicial=primeiro_uso.nivel_inicial)
     chat = ChatProfessor(partidas, cliente_ia, motor, treinos={
         "puzzle": treino, "licao": treino_licoes, "abertura": treino_aberturas, "final": treino_finais})
 
@@ -263,6 +269,7 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
                         criar_rotas_importacao(importador_partidas, partidas, arquivos["config"], abrir_no_navegador))
     app.include_router(rotas_importacao)
     app.include_router(criar_rotas_progresso(progresso))
+    app.include_router(criar_rotas_primeiro_uso(primeiro_uso))
     app.include_router(criar_rotas_backup(servico_backup, abrir_pasta))
     app.include_router(criar_rotas_sobre(
         dados, exe_stockfish, versao_banco=lambda: getattr(app.state, "versao_esquema", None),

@@ -191,8 +191,11 @@ def escolher_atividades(candidatas: list[dict], partida: dict) -> list[dict]:
 
 class Progresso:
     def __init__(self, partidas: Partidas, progresso_puzzles: ProgressoPuzzles, treino_licoes, treino_aberturas,
-                 treino_finais, arquivo_puzzles: Path, agora: Callable[[], datetime] = datetime.now):
+                 treino_finais, arquivo_puzzles: Path, agora: Callable[[], datetime] = datetime.now,
+                 nivel_inicial: Callable[[], int | None] | None = None):
         self.partidas = partidas
+        # O nível escolhido nas boas-vindas (7.3), para quem ainda não jogou nenhuma partida
+        self.nivel_inicial = nivel_inicial or (lambda: None)
         self.puzzles = progresso_puzzles
         self.licoes = treino_licoes
         self.aberturas = treino_aberturas
@@ -449,10 +452,16 @@ class Progresso:
                           f"#/abertura?id={primeira['id']}&modo=aprender", "Aprender")
         # A partida contra o nível que combina com o rating estimado
         n = rating["nivel_indicado"]
+        escolhido = None if rating["jogos"] else self.nivel_inicial()
+        if escolhido:
+            n = escolhido
         nivel = NIVEIS[n]
         if rating["jogos"]:
             texto = (f"Seu rating estimado em partidas é {rating['valor']}{'?' if rating['provisorio'] else ''}: "
                      f"o nível {n} (rating {nivel.elo}) é um bom desafio.")
+        elif escolhido and escolhido > 1:
+            texto = (f"Pelo que você contou nas boas-vindas, o nível {n} (rating {nivel.elo}) é um bom começo. "
+                     "Depois das primeiras partidas o app ajusta sozinho.")
         else:
             texto = "Para começar, o nível 1 erra como um iniciante: dá para pegar o jeito de novo."
         partida = {"tipo": "partida", "grupo": "partida", "prioridade": 0,

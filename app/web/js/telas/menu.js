@@ -1,6 +1,7 @@
 // Tela inicial: cartões para cada parte do app. O que ainda não existe aparece como "em breve".
 import { enviar, obter } from '../api.js';
 import { abrirModal } from '../componentes/modal.js';
+import { mostrarNovidades } from '../componentes/novidades.js';
 import { desenharPlano } from '../componentes/plano-estudo.js';
 
 const CARTOES = [
@@ -49,6 +50,30 @@ async function mostrarPlano(el, estaAtivo) {
   }
 }
 
+// Uma vez por abertura do app (7.3): as boas-vindas (usuário novo) ou as novidades (versão nova).
+// Devolve true se a tela inicial deve continuar (false = foi para as boas-vindas).
+let jaConferiu = false;
+
+async function conferirInicio() {
+  if (jaConferiu) return true;
+  jaConferiu = true;
+  let inicio;
+  try {
+    inicio = await enviar('/api/inicio');
+  } catch {
+    return true; // sem isso a tela inicial funciona igual
+  }
+  if (inicio.boas_vindas) {
+    location.hash = '#/boas-vindas';
+    return false;
+  }
+  if (inicio.novidades) {
+    await mostrarNovidades(inicio.novidades);
+    await enviar('/api/novidades/vista').catch(() => {});
+  }
+  return true;
+}
+
 // "Continuar partida em andamento?" aparece uma vez por abertura do app
 let jaOfereceu = false;
 
@@ -79,7 +104,7 @@ async function oferecerContinuar() {
 export function montar(raiz) {
   raiz.innerHTML = `
     <section class="menu">
-      <p class="menu-boas-vindas">Bem-vindo de volta ao tabuleiro. O que vamos fazer hoje?</p>
+      <p class="menu-boas-vindas">Bem-vindo ao tabuleiro. O que vamos fazer hoje?</p>
       <div class="plano-caixa" hidden></div>
       <div class="cartoes"></div>
       <div class="ferramentas">
@@ -92,6 +117,8 @@ export function montar(raiz) {
   let ativo = true;
   mostrarSaude(raiz.querySelector('.menu-rodape'));
   mostrarPlano(raiz.querySelector('.plano-caixa'), () => ativo);
-  oferecerContinuar();
+  conferirInicio().then((seguir) => {
+    if (seguir && ativo) oferecerContinuar();
+  });
   return () => { ativo = false; };
 }

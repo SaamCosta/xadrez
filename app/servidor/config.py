@@ -33,6 +33,12 @@ PADRAO: dict = {
         "lichess": {"usuario": "", "desde": None, "ultima_em": None},
         "chesscom": {"usuario": "", "desde": None, "ultima_em": None},
     },
+    # Boas-vindas da primeira abertura (subfase 7.3): as respostas, o ponto de partida e o nível escolhidos
+    # (ou "pulada"). Ver primeiro_uso.py.
+    "boas_vindas": {"feita": False, "pulada": False, "em": None, "regras": None, "experiencia": None,
+                    "ponto_de_partida": None, "nivel": None},
+    # A última versão cujas novidades o jogador viu (a janela "Novidades da versão X", 7.3)
+    "novidades": {"versao_vista": None},
 }
 
 # Quem lê, muda e grava o config.json usa esta trava (duas telas salvando ao mesmo tempo)

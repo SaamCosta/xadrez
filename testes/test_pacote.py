@@ -5,6 +5,7 @@ Sem internet: a conferência roda num pacote pequeno de mentira (e no gerado, se
 
 import io
 import base64
+import json
 import hashlib
 import os
 import sqlite3
@@ -20,8 +21,12 @@ from app.servidor.caminhos import RAIZ
 from app.servidor.sobre import RAIZES_PYTHON
 
 sys.path.insert(0, str(RAIZ / "ferramentas"))
+import atualizar_pacote  # noqa: E402
 import gerar_pacote  # noqa: E402
 import instalar_pacote  # noqa: E402
+
+from app.servidor.banco import preparar_banco  # noqa: E402
+from app.servidor.instancia import Trava  # noqa: E402
 
 PASTA_FALSA = r"C:\Users\João Silva"
 NOME_FALSO = "JoaoSilvaTeste"
@@ -276,7 +281,25 @@ def raiz_falsa(tmp_path):
     with open(f"{dll}:Zone.Identifier", "w", encoding="ascii") as f:
         f.write("[ZoneTransfer]\nZoneId=3\n")
     banco_de_puzzles(raiz / "inicial" / "puzzles.db")
+    escrever(raiz, {"iniciar.pyw": "# abre o app", "app/servidor/__init__.py": 'VERSAO = "1.3.0"\n',
+                    "app/conteudo/licoes/valor.json": "{}"})
+    gravar_manifesto(raiz)
     return raiz
+
+
+def escrever(raiz: Path, arquivos: dict[str, str]) -> None:
+    for nome, conteudo in arquivos.items():
+        caminho = raiz / nome
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        caminho.write_text(conteudo, encoding="utf-8")
+
+
+def gravar_manifesto(raiz: Path, versao: str = "1.3.0") -> dict:
+    """O manifesto.json como o gerar_pacote.py grava (todos os arquivos da pasta, menos dados/)."""
+    manifesto = pacote.montar_manifesto(raiz, versao)
+    manifesto["arquivos"] = {k: v for k, v in manifesto["arquivos"].items() if not k.startswith("dados/")}
+    (raiz / pacote.MANIFESTO).write_text(json.dumps(manifesto), encoding="utf-8")
+    return manifesto
 
 
 def instalar(raiz, **kwargs):
@@ -291,7 +314,8 @@ def test_instalar_pacote_tudo_certo(raiz_falsa, monkeypatch):
     assert codigo == 0, texto
     assert "Pronto! Abra o app" in texto and "1 arquivo(s) desbloqueado(s)" in texto
     assert puzzles.banco_valido(raiz_falsa / "dados" / "puzzles.db")
-    assert "[6/7] Preparando o Python" in texto
+    assert "[8/9] Preparando o Python" in texto and "arquivos conferidos" in texto
+    assert "Primeira instalação" in texto
     with pytest.raises(FileNotFoundError):
         open(f"{raiz_falsa / 'python' / 'Python.Runtime.dll'}:Zone.Identifier", encoding="ascii")
 
@@ -313,7 +337,7 @@ def test_instalar_pacote_em_pasta_sem_gravacao(raiz_falsa, monkeypatch):
     codigo, texto = instalar(raiz_falsa, janela=(True, True))
     assert codigo == 1
     assert "não aceita gravação (fica em Arquivos de Programas)" in texto and "Documentos\\Xadrez" in texto
-    assert "[2/7]" not in texto   # parou no primeiro passo
+    assert "[2/9]" not in texto   # parou no primeiro passo
 
 
 def test_instalar_pacote_no_onedrive_avisa(raiz_falsa, monkeypatch):
@@ -324,6 +348,172 @@ def test_instalar_pacote_no_onedrive_avisa(raiz_falsa, monkeypatch):
     monkeypatch.delenv("OneDriveConsumer", raising=False)
     monkeypatch.delenv("OneDriveCommercial", raising=False)
     assert instalar_pacote.conferir_pasta(raiz_falsa, raiz_falsa / "dados")[0] == instalar_pacote.OK
+
+
+@pytest.fixture
+def sem_stockfish_de_verdade(monkeypatch):
+    monkeypatch.setattr(instalar_pacote, "conferir_stockfish", lambda exe: (instalar_pacote.OK, "O Stockfish 19 respondeu."))
+
+
+def test_instalar_com_o_app_aberto_nao_muda_nada(raiz_falsa, sem_stockfish_de_verdade):
+    trava = Trava(raiz_falsa / "dados" / "app.lock")
+    assert trava.adquirir()
+    try:
+        codigo, texto = instalar(raiz_falsa, janela=(True, True))
+    finally:
+        trava.liberar()
+    assert codigo == 1 and "O app de Xadrez está aberto" in texto and "[3/9]" not in texto
+    assert (raiz_falsa / "inicial" / "puzzles.db").exists()          # nada foi mexido
+    assert open(f"{raiz_falsa / 'python' / 'Python.Runtime.dll'}:Zone.Identifier", encoding="ascii").read()
+
+
+def test_instalar_por_cima_guarda_backup_apaga_velhos_e_o_puzzles_repetido(raiz_falsa, sem_stockfish_de_verdade):
+    # A versão anterior já estava instalada e usada: banco, config e puzzles em dados/
+    dados = raiz_falsa / "dados"
+    preparar_banco(dados / "xadrez.db")
+    (dados / "config.json").write_text('{"interface": {"fonte": "grande"}}', encoding="utf-8")
+    banco_de_puzzles(dados / "puzzles.db")
+    config_antes = (dados / "config.json").read_bytes()
+    # Arquivos que saíram do app na versão nova (extrair por cima não os apaga)
+    escrever(raiz_falsa, {"app/conteudo/licoes/apagada.json": "{}", "python/Lib/site-packages/velha/__init__.py": "",
+                          "python/Lib/site-packages/velha/__pycache__/__init__.cpython-313.pyc": "x",
+                          "app/servidor/__pycache__/sumiu.cpython-313.pyc": "x",
+                          "minhas-anotacoes.txt": "do amigo, na raiz: fica"})
+    codigo, texto = instalar(raiz_falsa, janela=(True, True))
+    assert codigo == 0, texto
+    assert "Guardado em dados\\backups\\antes-de-atualizar-" in texto
+    assert len(list((dados / "backups").glob("antes-de-atualizar-*.zip"))) == 1
+    assert "2 arquivo(s) de uma versão anterior apagado(s)" in texto
+    assert not (raiz_falsa / "app" / "conteudo" / "licoes" / "apagada.json").exists()
+    assert not (raiz_falsa / "python" / "Lib" / "site-packages" / "velha").exists()
+    assert not (raiz_falsa / "app" / "servidor" / "__pycache__" / "sumiu.cpython-313.pyc").exists()
+    assert (raiz_falsa / "minhas-anotacoes.txt").exists()
+    # O puzzles.db do pacote saiu (o de dados/ já era válido); os dados ficaram como estavam
+    assert not (raiz_falsa / "inicial" / "puzzles.db").exists() and "já estavam prontos" in texto
+    assert (dados / "config.json").read_bytes() == config_antes and puzzles.banco_valido(dados / "puzzles.db")
+
+
+def test_instalar_com_arquivo_que_o_windows_pulou(raiz_falsa, sem_stockfish_de_verdade):
+    (raiz_falsa / "app" / "conteudo" / "licoes" / "valor.json").write_text('{"velho": 1}', encoding="utf-8")
+    codigo, texto = instalar(raiz_falsa, janela=(True, True))
+    assert codigo == 1
+    assert "1 arquivo(s) do app faltam ou estão diferentes" in texto and "app/conteudo/licoes/valor.json" in texto
+    assert "Substituir os arquivos no destino" in texto and "[5/9]" not in texto
+
+
+def test_manifesto_arquivos_velhos_e_conferencia(tmp_path):
+    raiz = tmp_path / "Xadrez"
+    escrever(raiz, {"LEIA-ME.md": "x", "app/a.py": "a", "ferramentas/f.py": "f", "inicial/puzzles.db": "p"})
+    manifesto = gravar_manifesto(raiz)
+    assert set(manifesto["arquivos"]) == {"LEIA-ME.md", "app/a.py", "ferramentas/f.py", "inicial/puzzles.db"}
+    assert pacote.ler_manifesto(raiz)["versao"] == "1.3.0"
+    antigo = {"arquivos": {"antigo.bat": {}, "LEIA-ME.md": {}, "app/a.py": {}}}
+    escrever(raiz, {"antigo.bat": "do manifesto antigo", "outro.txt": "não é do app", "app/b.py": "velho",
+                    "dados/xadrez.db": "nunca", "dados/app/x.py": "nunca"})
+    assert pacote.arquivos_velhos(raiz, manifesto, antigo) == ["antigo.bat", "app/b.py"]
+    assert pacote.arquivos_velhos(raiz, manifesto) == ["app/b.py"]
+    assert pacote.conferir_arquivos(raiz, manifesto) == []
+    # O puzzles.db inicial pode faltar (foi movido para dados/); um arquivo mexido não
+    (raiz / "inicial" / "puzzles.db").unlink()
+    (raiz / "app" / "a.py").write_text("mexido", encoding="utf-8")
+    assert pacote.conferir_arquivos(raiz, manifesto) == ["app/a.py"]
+    assert pacote.limpar_velhos(raiz, manifesto, antigo) == ["antigo.bat", "app/b.py"]
+    assert (raiz / "outro.txt").exists() and (raiz / "dados" / "xadrez.db").exists()
+    # Um manifesto com caminhos estranhos não sai da pasta
+    assert pacote._seguro(raiz, "../fora.txt") is None and pacote._seguro(raiz, "dados/config.json") is None
+    assert pacote.versao_instalada(raiz) is None
+    escrever(raiz, {"app/servidor/__init__.py": '"""Back-end."""\n\nVERSAO = "1.2.0"\n'})
+    assert pacote.versao_instalada(raiz) == "1.2.0"
+
+
+# ---- A versão nova por cima (atualizar.bat) ---------------------------------------------------------------
+
+
+@pytest.fixture
+def instalada(tmp_path):
+    """Uma instalação da 1.2.0 (sem manifesto, como o primeiro pacote) já usada, e a pasta da versão nova."""
+    destino = tmp_path / "Documentos" / "Xadrez"
+    escrever(destino, {"iniciar.pyw": "# velho", "app/servidor/__init__.py": 'VERSAO = "1.2.0"\n',
+                       "app/conteudo/licoes/valor.json": '{"velho": 1}', "app/conteudo/licoes/apagada.json": "{}",
+                       "python/python.exe": "velho"})
+    dados = destino / "dados"
+    preparar_banco(dados / "xadrez.db")
+    (dados / "config.json").write_text('{"interface": {"fonte": "muito_grande"}}', encoding="utf-8")
+    banco_de_puzzles(dados / "puzzles.db")
+    origem = tmp_path / "Downloads" / "Xadrez-1.3.0" / "Xadrez"
+    escrever(origem, {"iniciar.pyw": "# novo", "app/servidor/__init__.py": f'VERSAO = "{VERSAO}"\n',
+                      "app/conteudo/licoes/valor.json": '{"novo": 1}', "python/python.exe": "novo",
+                      "atualizar.bat": "@echo off"})
+    banco_de_puzzles(origem / "inicial" / "puzzles.db")
+    gravar_manifesto(origem, VERSAO)
+    return origem, destino
+
+
+def atualizar(origem, destino, entrada=lambda texto: "s", **kwargs):
+    linhas = []
+    codigo = atualizar_pacote.atualizar(origem, destino, atalho=False, janela=(True, True), saida=linhas.append,
+                                        entrada=entrada, **kwargs)
+    return codigo, "\n".join(linhas)
+
+
+def test_atualizar_troca_o_app_e_mantem_os_dados(instalada, sem_stockfish_de_verdade):
+    origem, destino = instalada
+    dados = destino / "dados"
+    banco_antes = (dados / "xadrez.db").read_bytes()
+    config_antes = (dados / "config.json").read_bytes()
+    perguntas = []
+    # O PowerShell põe um BOM no começo do texto canalizado ("S" | atualizar.bat)
+    codigo, texto = atualizar(origem, destino, entrada=lambda p: perguntas.append(p) or "\ufeffS\r")
+    assert codigo == 0, texto
+    assert perguntas and "para a versão" in perguntas[0] and "Xadrez 1.2.0" in texto
+    assert pacote.versao_instalada(destino) == VERSAO
+    assert (destino / "app" / "conteudo" / "licoes" / "valor.json").read_text(encoding="utf-8") == '{"novo": 1}'
+    assert not (destino / "app" / "conteudo" / "licoes" / "apagada.json").exists()   # saiu do app
+    assert (destino / "atualizar.bat").exists() and (destino / pacote.MANIFESTO).exists()
+    assert not (destino / "inicial" / "puzzles.db").exists()   # dados/ já tinha um válido: não copia 50 MB
+    assert (dados / "xadrez.db").read_bytes() == banco_antes and (dados / "config.json").read_bytes() == config_antes
+    assert len(list((dados / "backups").glob("antes-de-atualizar-*.zip"))) == 1
+    assert "Feito antes de trocar os arquivos" in texto and f"atualizado para a versão {VERSAO}" in texto
+    assert not list(destino.rglob("*.novo"))
+    # A pasta da versão nova ficou como estava
+    assert (origem / "inicial" / "puzzles.db").exists()
+
+
+def test_atualizar_recusa_sem_mudar_nada(instalada, sem_stockfish_de_verdade, tmp_path):
+    origem, destino = instalada
+    valor = destino / "app" / "conteudo" / "licoes" / "valor.json"
+    # "n" na confirmação
+    codigo, texto = atualizar(origem, destino, entrada=lambda p: "n")
+    assert codigo == 1 and "Nada foi mudado" in texto
+    # O app aberto
+    trava = Trava(destino / "dados" / "app.lock")
+    assert trava.adquirir()
+    try:
+        codigo, texto = atualizar(origem, destino)
+    finally:
+        trava.liberar()
+    assert codigo == 1 and "O app de Xadrez está aberto" in texto
+    assert not (destino / "dados" / "backups").exists()
+    # A pasta de desenvolvimento (com .git) e uma versão instalada mais nova
+    (destino / ".git").mkdir()
+    codigo, texto = atualizar(origem, destino)
+    assert codigo == 1 and "desenvolvimento" in texto
+    (destino / ".git").rmdir()
+    escrever(destino, {"app/servidor/__init__.py": 'VERSAO = "9.0.0"\n'})
+    codigo, texto = atualizar(origem, destino)
+    assert codigo == 1 and "mais nova que esta" in texto
+    # Uma pasta sem o app
+    codigo, texto = atualizar(origem, tmp_path / "vazia")
+    assert codigo == 1 and "não tem o Xadrez instalado" in texto
+    assert valor.read_text(encoding="utf-8") == '{"velho": 1}'
+    # Entrada fechada (sem ninguém para responder) não atualiza
+    def fechada(texto):
+        raise EOFError
+    codigo, texto = atualizar(origem, destino, entrada=fechada)
+    assert codigo == 1 and "Nada foi mudado" in texto
+    # Sem o atalho, pergunta a pasta (e Enter vazio desiste)
+    codigo, texto = atualizar(origem, None, entrada=lambda p: "", destino_atalho=tmp_path / "sem-atalho")
+    assert codigo == 1 and "Arraste para esta janela" in texto
 
 
 def test_stockfish_de_verdade_responde_no_instalador():
@@ -346,6 +536,9 @@ def test_atalho_com_app_user_model_id_em_pasta_com_acento(tmp_path):
     assert atalho.is_file()
     lido = subprocess.run(base + ["-Conferir", str(atalho)], capture_output=True, timeout=120)
     assert lido.stdout.decode("utf-8", "replace").strip() == "Xadrez.App"
+    # O atualizar.bat acha a pasta instalada pelo atalho (a "Iniciar em")
+    assert atualizar_pacote.pasta_do_atalho(destino) == RAIZ
+    assert atualizar_pacote.pasta_do_atalho(tmp_path) is None
 
 
 # ---- O pacote gerado de verdade ------------------------------------------------------------------------

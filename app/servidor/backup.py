@@ -46,7 +46,7 @@ NOMES_DOS_TIPOS = {
     "diario": "diário automático",
     "manual": "feito por você",
     "antes-de-restaurar": "antes de restaurar",
-    "antes-de-atualizar": "antes de atualizar o banco",
+    "antes-de-atualizar": "antes de atualizar o app",
 }
 _NOME = re.compile(r"^(?P<tipo>diario|manual|antes-de-restaurar|antes-de-atualizar)-"
                    r"(?P<data>\d{4}-\d{2}-\d{2})(?:-(?P<hora>\d{6}))?(?:-(?P<n>\d+))?\.zip$")
