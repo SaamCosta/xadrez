@@ -3,6 +3,13 @@
 O app mostra a seção da versão nova uma vez, na primeira abertura depois de atualizar. Cada versão é um
 título `## X.Y.Z — data`, seguido de itens começando com `- ` (o **negrito** aparece na tela).
 
+## 1.4.0 — 23/11/2026
+- **Tabuleiro de análise** (um cartão novo na tela inicial, no lugar do "Tabuleiro livre"): monte qualquer posição com a paleta de peças, cole um FEN ou abra uma partida em PGN, ande pelos lances e desenhe **setas e círculos com o botão direito**. A avaliação e o melhor lance do computador só aparecem quando você pedir.
+- **Modo apresentação** para o projetor: o botão ⛶ Apresentar deixa o tabuleiro em tela cheia, bem grande; o painel pode ser escondido, e a tecla Esc volta ao normal.
+- **Minhas posições**: salve posições com título, anotação e pasta (com as setas), para reabrir na aula ou jogar a partir delas.
+- **PGN**: em Minhas partidas, "Importar um arquivo PGN" traz partidas de um arquivo (suas ou de outras pessoas, para estudar) para analisar e revisar como as outras; na revisão, "Exportar PGN" copia a partida ou salva um arquivo .pgn na área de trabalho.
+- As partidas de outras pessoas não entram no seu Progresso, e os nomes dos jogadores nunca vão para a IA.
+
 ## 1.3.0 — 22/11/2026
 - **Boas-vindas:** na primeira abertura, três perguntas rápidas sugerem por onde começar (lições, puzzles ou uma partida no nível certo) e o tamanho das letras. Dá para responder de novo em Configurações → Boas-vindas.
 - **Versões novas sem perder nada:** para atualizar, extraia o .zip novo em qualquer pasta e dê dois cliques no **atualizar.bat** de lá. Ele guarda um backup, troca os arquivos do app e mantém as suas partidas, o progresso e as configurações.

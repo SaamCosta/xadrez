@@ -56,7 +56,7 @@ export function avisosFinais(regras) {
   const avisos = [];
   if (regras === 'nao') {
     avisos.push('As lições começam pelo valor das peças, sem ensinar como cada peça anda. Se ainda não sabe, ' +
-      'peça a alguém para mostrar e treine os movimentos no Tabuleiro livre (no fim da tela inicial).');
+      'peça a alguém para mostrar e treine os movimentos no Tabuleiro de análise (um cartão da tela inicial).');
   }
   avisos.push('A **IA que explica os lances** é opcional: precisa de internet e de uma chave gratuita, ' +
     'colada em Configurações. Sem ela, o app explica os erros sozinho.');

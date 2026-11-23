@@ -6,7 +6,10 @@ import { aplicarFonte } from './config-comum.js';
 
 const TELAS = {
   '/': () => import('./telas/menu.js'),
-  '/teste': () => import('./telas/tabuleiro-teste.js'),
+  // O antigo tabuleiro de teste virou o Tabuleiro de análise (8.1); #/teste continua abrindo-o
+  '/teste': () => import('./telas/analise.js'),
+  '/analise': () => import('./telas/analise.js'),
+  '/posicoes': () => import('./telas/posicoes.js'),
   '/nova-partida': () => import('./telas/nova-partida.js'),
   '/partida': () => import('./telas/partida.js'),
   '/partidas': () => import('./telas/partidas.js'),

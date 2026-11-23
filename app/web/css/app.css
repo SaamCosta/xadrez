@@ -468,6 +468,8 @@ a.cartao:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0 0 0
 .selo-lichess { background: #ece9e4; color: #3a3530; }
 .selo-chesscom { background: #e6f0dc; color: #3d6b1f; }
 .adversario-pessoa { font-weight: 600; }
+/* Nomes longos de um PGN (8.1) quebram a linha em vez de alargar a tabela */
+.tabela-partidas td:nth-child(2) { white-space: normal; min-width: 140px; max-width: 260px; overflow-wrap: anywhere; }
 .filtros select:disabled { opacity: 0.5; }
 
 /* Análise da partida (2.1) */
@@ -922,4 +924,111 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
   .boas-vindas { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
   .boas-vindas-pergunta { padding: 10px 14px 12px; }
   .novidades { max-height: 45vh; }
+}
+
+/* ---- Subfase 8.1: Tabuleiro de análise, Minhas posições, PGN e modo apresentação ---- */
+.modal { max-height: calc(100vh - 32px); overflow-y: auto; }
+.modal:has(.form-pgn), .modal:has(.form-posicao), .modal:has(.lista-pgn), .modal:has(.campo-copiar) { width: min(600px, 100%); }
+.botao-pequeno { padding: 5px 10px; font-size: 0.88rem; }
+.ajuste input[type="text"], .ajuste textarea, .form-pgn textarea, .form-pgn input[type="text"] {
+  font: inherit; font-weight: 400; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); width: 100%;
+}
+.ajuste textarea, .form-pgn textarea { resize: vertical; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.85rem; }
+.form-posicao .ajuste textarea { font-family: inherit; font-size: 0.95rem; }
+.ajuste-caixa { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; }
+.campo-copiar { width: 100%; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.82rem; padding: 8px; border: 1px solid var(--borda); border-radius: 8px; margin-bottom: 12px; }
+.lista-pgn { width: 100%; font: inherit; font-size: 0.9rem; border: 1px solid var(--borda); border-radius: 8px; margin-bottom: 14px; }
+.lista-pgn option { padding: 4px 6px; }
+
+/* Tabuleiro de análise: o tabuleiro ao lado do painel, com a barra de avaliação (quando pedida) */
+.tela-analise .partida-tabuleiro { width: min(calc(100vh - var(--altura-topo) - 40px), calc(100vw - 360px - 32px - 64px)); }
+.painel-analise { width: 360px; overflow-y: auto; gap: 10px; }
+.painel-analise .lances { min-height: 96px; flex: 1 1 140px; }
+.painel-analise .navegacao { grid-template-columns: repeat(4, 1fr) 44px; }
+.analise-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tab-analise-corpo { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+.analise-origem { padding: 8px 10px; border-left: 3px solid var(--destaque); border-radius: 0 6px 6px 0; background: var(--destaque-claro); font-size: 0.92rem; }
+.analise-origem p { margin: 0; }
+.analise-origem small { color: var(--texto-suave); font-weight: 400; }
+.analise-origem-titulo { font-weight: 600; }
+.analise-anotacao { margin-top: 4px !important; white-space: pre-line; line-height: 1.4; max-height: 9em; overflow-y: auto; }
+.acoes-analise { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.acoes-analise .botao { padding: 7px 4px; font-size: 0.88rem; text-align: center; }
+.analise-mais > summary { cursor: pointer; color: var(--texto-suave); font-size: 0.9rem; padding: 2px 0; }
+.analise-mais[open] > summary { margin-bottom: 6px; }
+.analise-computador { display: flex; flex-direction: column; gap: 6px; }
+.analise-computador .botao { text-align: center; }
+.analise-computador-texto { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; line-height: 1.4; }
+.analise-computador-texto p { margin: 0; }
+.analise-aval { font-size: 1rem; }
+.analise-dica { font-size: 0.85rem; }
+
+/* Montar posição: a paleta usa as peças do chessground (dentro de .cg-wrap) */
+.analise-editor { display: flex; flex-direction: column; gap: 10px; }
+.paleta { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; position: static; }
+.paleta-peca { aspect-ratio: 1; padding: 2px; border: 1px solid var(--borda); border-radius: 6px; background: #f0d9b5; cursor: grab; }
+.paleta-peca:nth-child(n+7):nth-child(-n+12) { background: #b58863; }
+.paleta-peca piece { display: block; position: static; width: 100%; height: 100%; background-size: cover; pointer-events: none; will-change: auto; }
+.paleta-ferramenta { grid-column: span 3; padding: 6px; border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie); cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.paleta-escolhida { outline: 3px solid var(--destaque); outline-offset: -1px; border-color: var(--destaque); }
+.paleta-ferramenta.paleta-escolhida { background: var(--destaque-claro); }
+.editor-grupo { margin: 0; padding: 6px 10px 8px; border: 1px solid var(--borda); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.92rem; }
+.editor-grupo legend { font-weight: 600; padding: 0 4px; }
+.editor-roques label { flex: 1 1 40%; }
+.editor-grupo .desligado { color: var(--texto-suave); opacity: 0.6; }
+.editor-fen { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; font-weight: 600; }
+.campo-fen { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.8rem; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 8px; width: 100%; }
+.acoes-editor .botao { flex: 1; text-align: center; padding: 7px 6px; font-size: 0.9rem; }
+.editor-problemas ul { margin: 4px 0 0; padding-left: 18px; }
+.editor-problemas .comentario-alerta, .editor-problemas p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
+
+/* Modo apresentação (projetor): sem o topo, tabuleiro o maior possível, letras grandes, painel recolhível */
+.modo-apresentacao .topo { display: none; }
+.modo-apresentacao .tela-analise { padding: 12px; gap: 16px; }
+.modo-apresentacao .tela-analise .partida-tabuleiro { width: min(calc(100vh - 24px), calc(100vw - 390px - 24px - 48px)); }
+.modo-apresentacao .painel-analise { width: 390px; font-size: 1.15rem; }
+.modo-apresentacao .painel-analise .botao, .modo-apresentacao .painel-analise .navegacao button { font-size: 1.05rem; }
+.modo-apresentacao .painel-analise .lance { padding: 7px 12px; }
+.modo-apresentacao .analise-dica, .modo-apresentacao .analise-mais, .modo-apresentacao [data-acao="apresentar"] { display: none; }
+.modo-apresentacao .tela-analise.painel-recolhido .painel-analise { display: none; }
+.modo-apresentacao .tela-analise.painel-recolhido .partida-tabuleiro { width: min(calc(100vh - 24px), calc(100vw - 24px - 48px)); }
+.apresentacao-barra { position: fixed; top: 22px; right: 26px; z-index: 20; display: flex; gap: 6px; opacity: 0.6; transition: opacity 0.2s; }
+.tela-analise.painel-recolhido .apresentacao-barra { top: 8px; right: 8px; opacity: 0.4; }
+.apresentacao-barra:hover, .apresentacao-barra:focus-within { opacity: 1; }
+
+/* Minhas posições */
+.minhas-posicoes { max-width: 1080px; margin: 0 auto; padding: 24px; }
+.minhas-posicoes .minhas-topo { flex-wrap: wrap; gap: 10px; }
+.pastas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pasta { padding: 5px 12px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie); cursor: pointer; font-size: 0.9rem; }
+.pasta:hover { border-color: var(--destaque); }
+.pasta-escolhida { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+.posicoes-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.posicao-cartao { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.posicao-tabuleiro { display: block; width: 150px; height: 150px; }
+.mini-tabuleiro { width: 150px; height: 150px; }
+.posicao-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.posicao-texto h3 { margin: 0; font-size: 1.02rem; overflow-wrap: anywhere; }
+.posicao-info { margin: 0; color: var(--texto-suave); font-size: 0.88rem; }
+.selo-pasta { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--destaque-claro); color: var(--destaque-escuro); font-weight: 600; font-size: 0.82rem; }
+.posicao-anotacao { margin: 0; font-size: 0.88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.posicao-acoes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
+.posicao-acoes .botao-texto { padding-left: 4px; padding-right: 4px; }
+@media (max-width: 420px) { .posicao-cartao { grid-template-columns: 1fr; } }
+
+/* Importar um arquivo PGN (Minhas partidas) */
+.importar-pgn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; margin-bottom: 14px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.importar-pgn .importar-texto { margin: 0; flex: 1 1 300px; }
+.importar-pgn-resultado { flex-basis: 100%; margin: 0; }
+.form-pgn .editor-grupo { flex-direction: column; }
+.form-pgn .editor-grupo input[type="text"] { margin-left: 24px; width: calc(100% - 24px); }
+.res-outros { color: var(--texto); }
+.selo-pgn { background: #e8eef6; color: #2f4f75; }
+
+/* Telas baixas (1366×768 com escala 150%: ~895×447 por dentro da janela) */
+@media (max-height: 600px) {
+  .painel-analise { padding: 12px; gap: 8px; }
+  .painel-analise .lances { min-height: 70px; }
+  .tela-analise { padding: 12px; }
+  .tela-analise .partida-tabuleiro { width: min(calc(100vh - var(--altura-topo) - 24px), calc(100vw - 360px - 32px - 40px)); min-width: 260px; }
 }

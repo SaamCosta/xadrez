@@ -90,8 +90,16 @@ TEXTOS_FIM_IMPORTADA = {
     ("abandono", "computador"): "Você abandonou a partida (saiu ou não voltou a jogar).",
 }
 
+# Partidas entre outras pessoas (8.1, de um arquivo PGN): o texto não fala de "você"
+TEXTOS_FIM_DE_OUTROS = {
+    "xeque-mate": "Xeque-mate: o rei ficou atacado sem nenhuma saída.",
+    "tempo": "O tempo de um dos lados acabou.",
+    "abandono": "Um dos lados abandonou a partida.",
+}
+
 # Nome de cada site de onde vêm as partidas
-NOME_ORIGEM = {"app": "este app", "lichess": "Lichess", "chesscom": "Chess.com"}
+# "pgn" (8.1): partidas abertas de um arquivo PGN (do usuário ou de outras pessoas, para estudar)
+NOME_ORIGEM = {"app": "este app", "lichess": "Lichess", "chesscom": "Chess.com", "pgn": "arquivo PGN"}
 ORIGENS = tuple(NOME_ORIGEM)
 # O ritmo que o site dá à partida (speed do Lichess, time_class do Chess.com), em português
 NOME_RITMO = {"ultraBullet": "ultrabullet", "bullet": "bullet", "blitz": "blitz", "rapid": "rápida",
@@ -197,16 +205,24 @@ class Partida:
         vencedor = self._vencedor(resultado)
         if self.relogio:
             self.relogio.parar()
-        if self.externa:
+        de_outros = bool(self.externa and self.externa.get("de_outros"))
+        if de_outros:
+            # Partida entre outras pessoas (8.1): quem venceu pela cor, sem "você"
+            texto = TEXTOS_FIM_DE_OUTROS.get(motivo, "") if vencedor else TEXTOS_FIM.get((motivo, None), "")
+            titulo = {None: "Empate"}.get(vencedor) or (
+                "As brancas venceram" if resultado == "1-0" else "As pretas venceram")
+        elif self.externa:
             texto = TEXTOS_FIM_IMPORTADA.get((motivo, vencedor)) or (
                 TEXTOS_FIM.get((motivo, None), "") if vencedor is None else "")
+            titulo = TITULOS_IMPORTADA[vencedor]
         else:
             texto = TEXTOS_FIM.get((motivo, vencedor), "")
+            titulo = TITULOS[vencedor]
         self.fim = {
             "resultado": resultado,
             "motivo": motivo,
             "vencedor": vencedor,
-            "titulo": (TITULOS_IMPORTADA if self.externa else TITULOS)[vencedor],
+            "titulo": titulo,
             "texto": texto,
             "terminada_em": terminada_em or agora_texto(),
         }
@@ -418,10 +434,12 @@ def adversario_publico(externa: dict | None, nivel: int | None) -> dict:
         n = obter_nivel(nivel) if nivel is not None else None
         return {"humano": False, "nome": f"Computador nível {n.numero} ({n.nome})" if n else "Computador",
                 "rating": None, "jogador_rating": None, "site": None, "link": None, "ritmo": None, "conta": None}
+    # Numa partida de outras pessoas (8.1), `conta` = o nome das brancas e `nome` = o das pretas
     return {"humano": True, "nome": externa.get("adversario") or "Adversário",
             "rating": externa.get("adversario_rating"), "jogador_rating": externa.get("jogador_rating"),
             "site": NOME_ORIGEM.get(externa["origem"], externa["origem"]), "link": externa.get("link"),
-            "ritmo": externa.get("ritmo"), "conta": externa.get("conta")}
+            "ritmo": externa.get("ritmo"), "conta": externa.get("conta"),
+            "de_outros": bool(externa.get("de_outros"))}
 
 
 def _externa_da_linha(linha) -> dict | None:
@@ -429,7 +447,16 @@ def _externa_da_linha(linha) -> dict | None:
         return None
     return {"origem": linha["origem"], "adversario": linha["adversario"],
             "adversario_rating": linha["adversario_rating"], "jogador_rating": linha["jogador_rating"],
-            "conta": linha["conta"], "link": linha["link"], "ritmo": linha["ritmo"], "pgn": linha["pgn"]}
+            "conta": linha["conta"], "link": linha["link"], "ritmo": linha["ritmo"], "pgn": linha["pgn"],
+            "de_outros": _de_outros(linha)}
+
+
+def _de_outros(linha) -> bool:
+    """Partida entre outras pessoas, importada de um PGN para estudar (8.1)."""
+    try:
+        return bool(linha["de_outros"])
+    except (IndexError, KeyError):
+        return False
 
 
 def lados_da_partida(linha) -> dict:
@@ -442,7 +469,8 @@ def lados_da_partida(linha) -> dict:
             "adversario_rating": linha["adversario_rating"] if humano else None,
             "jogador_rating": linha["jogador_rating"] if humano else None,
             "ritmo": linha["ritmo"] if humano else None,
-            "tempo_base_s": linha["tempo_base_s"], "incremento_s": linha["incremento_s"]}
+            "tempo_base_s": linha["tempo_base_s"], "incremento_s": linha["incremento_s"],
+            "de_outros": _de_outros(linha)}
 
 
 def ler_pgn(pgn: str, fen_inicial: str | None) -> chess.Board:
@@ -458,8 +486,10 @@ def ler_pgn(pgn: str, fen_inicial: str | None) -> chess.Board:
 # ---- Coleção de partidas (memória + banco) ---------------------------------------------------
 
 FILTROS_RESULTADO = {
-    "vitorias": "((resultado = '1-0' AND cor_jogador = 'brancas') OR (resultado = '0-1' AND cor_jogador = 'pretas'))",
-    "derrotas": "((resultado = '0-1' AND cor_jogador = 'brancas') OR (resultado = '1-0' AND cor_jogador = 'pretas'))",
+    "vitorias": "((resultado = '1-0' AND cor_jogador = 'brancas') OR (resultado = '0-1' AND cor_jogador = 'pretas'))"
+                " AND de_outros = 0",
+    "derrotas": "((resultado = '0-1' AND cor_jogador = 'brancas') OR (resultado = '1-0' AND cor_jogador = 'pretas'))"
+                " AND de_outros = 0",
     "empates": "resultado = '1/2-1/2'",
     "andamento": "resultado = '*'",
 }
@@ -663,7 +693,7 @@ class Partidas:
         linhas = self.consultar(
             f"SELECT id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s, resultado,"
             f" motivo_fim, lances, precisao_brancas, precisao_pretas, origem, adversario, adversario_rating,"
-            f" jogador_rating, conta, link, ritmo, '' AS pgn FROM partidas"
+            f" jogador_rating, conta, link, ritmo, de_outros, '' AS pgn FROM partidas"
             f" LEFT JOIN analises_partidas ON analises_partidas.partida_id = partidas.id"
             f" WHERE {' AND '.join(condicoes)} ORDER BY iniciada_em DESC, id DESC LIMIT ?",
             (*parametros, limite),
@@ -701,6 +731,7 @@ class Partidas:
             "motivo_fim": linha["motivo_fim"],
             "vencedor": vencedor,
             "em_andamento": resultado == "*",
+            "de_outros": _de_outros(linha),
             "lances": (linha["lances"] + 1) // 2,
             # Precisão do jogador na análise (subfase 2.1); None = ainda não analisada
             "precisao": round(precisao, 1) if precisao is not None else None,
@@ -710,7 +741,7 @@ class Partidas:
 
     COLUNAS_IMPORTADA = ("iniciada_em", "terminada_em", "cor_jogador", "tempo_base_s", "incremento_s", "resultado",
                          "motivo_fim", "fen_inicial", "pgn", "lances", "origem", "id_externo", "adversario",
-                         "adversario_rating", "jogador_rating", "conta", "link", "ritmo")
+                         "adversario_rating", "jogador_rating", "conta", "link", "ritmo", "de_outros")
 
     def gravar_importada(self, dados: dict) -> int | None:
         """Grava uma partida importada. Devolve o id novo, ou None se ela já estava no banco
@@ -719,7 +750,7 @@ class Partidas:
         cursor = self.executar(
             f"INSERT OR IGNORE INTO partidas (modo, nivel, analisada, atualizada_em, {', '.join(colunas)})"
             f" VALUES ('importada', NULL, 0, ?, {', '.join('?' * len(colunas))})",
-            (agora_texto(), *(dados.get(c) for c in colunas)),
+            (agora_texto(), *(int(dados.get(c) or 0) if c == "de_outros" else dados.get(c) for c in colunas)),
         )
         return cursor.lastrowid if cursor.rowcount else None
 

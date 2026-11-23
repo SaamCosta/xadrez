@@ -55,7 +55,7 @@ assert.equal(tituloDoFim({ acertou: false, viu_solucao: false, dica: true, erros
 assert.equal(tituloDoFim({ acertou: false, viu_solucao: false, dica: false, erros: 2 }), 'Resolvido, depois de errar');
 
 const url = urlAnalise({ fen_antes: 'k7/8/2K5/8/4Q3/5p2/8/8 b - - 0 1', lance_adversario: 'a8b8', solucao: ['c6b6', 'b8c8', 'e4e8'], cor: 'brancas' });
-assert.ok(url.startsWith('#/teste?'));
+assert.ok(url.startsWith('#/analise?'));
 const parametros = new URLSearchParams(url.split('?')[1]);
 assert.equal(parametros.get('fen'), 'k7/8/2K5/8/4Q3/5p2/8/8 b - - 0 1');
 assert.equal(parametros.get('lances'), 'a8b8,c6b6,b8c8,e4e8');

@@ -10,7 +10,8 @@ Stockfish e os 100 mil puzzles já vêm dentro da pasta.
 
 Este guia tem três partes: **Parte 1 — Para todos** (instalar, a primeira abertura, versão nova, os seus dados, os
 backups e o que fazer quando algo dá errado), **Parte 2 — Para quem joga** (cada parte do app, a IA, importar
-partidas, atalhos) e **Parte 3 — Para professores** (o que já ajuda nas aulas e o que vem por aí). Para o essencial
+partidas, atalhos) e **Parte 3 — Para professores** (o Tabuleiro de análise, o modo apresentação, Minhas posições e
+o PGN). Para o essencial
 numa página só (dá para imprimir), abra o **`GUIA-RAPIDO.html`**, nesta pasta.
 
 ---
@@ -175,7 +176,8 @@ arquivo `dados\logs\app.log`.
 
 A tela inicial mostra **"O que fazer hoje"**: duas atividades escolhidas pelos seus pontos fracos (por exemplo, "Faça
 10 puzzles de Garfo", "Próxima lição: Cravada") e sempre, por último, **uma partida** contra o nível indicado para
-você. Cada botão leva direto à atividade. Abaixo ficam os cartões de cada parte do app.
+você. Cada botão leva direto à atividade. Abaixo ficam os cartões de cada parte do app, inclusive o **Tabuleiro de
+análise** e **Minhas posições** (veja a Parte 3: servem para estudar sozinho também).
 
 #### Jogar
 
@@ -192,7 +194,8 @@ Cada lance é salvo na hora: fechar o app no meio não perde nada.
 
 #### Minhas partidas e a revisão
 
-A lista de todas as partidas (filtros por resultado, nível, modo e origem). **Continuar** volta a uma partida em
+A lista de todas as partidas (filtros por resultado, nível, modo e origem; "Importar um arquivo PGN" traz partidas
+de um arquivo, veja a Parte 3). **Continuar** volta a uma partida em
 andamento; **Revisar** abre a revisão. Quando uma partida termina, o app a **analisa sozinho** em segundo plano (dá
 para jogar enquanto isso).
 
@@ -289,8 +292,10 @@ rating dos sites é de outra escala e aparece à parte).
 
 | Onde | Tecla | Faz |
 |---|---|---|
-| Revisão, Partida, tabuleiro livre | ← → | Lance anterior / próximo |
-| Revisão, Partida, tabuleiro livre | Home / End | Início / fim da partida |
+| Revisão, Partida, Tabuleiro de análise | ← → | Lance anterior / próximo |
+| Revisão, Partida, Tabuleiro de análise | Home / End | Início / fim da partida |
+| Tabuleiro de análise | botão direito | Seta (arrastando) ou círculo (clicando); Shift/Alt mudam a cor |
+| Modo apresentação | Esc | Sai da tela cheia |
 | Aberturas (Aprender) | ← → Home End | Anda pela linha |
 | Puzzles (no fim) | ← → Home End | Anda pela solução |
 | Puzzles (no fim) | Enter | Próximo puzzle |
@@ -326,32 +331,87 @@ hora e fica guardado no `config.json`.
 
 ## Parte 3 — Para professores
 
-O app foi pensado para quem joga, mas já ajuda nas aulas, e as próximas versões trazem ferramentas para o professor.
+O app foi pensado para quem joga, mas desde a versão 1.4.0 tem ferramentas para a aula: o **Tabuleiro de análise**,
+**Minhas posições** e o **PGN** (abrir, importar e exportar).
 
-### O que já dá para usar
+### Tabuleiro de análise (cartão na tela inicial)
+
+- **Mover as peças dos dois lados** e andar pelos lances (← → Home End, ou clicando na lista). Mover no meio da lista
+  começa uma linha nova. ⇅ gira o tabuleiro.
+- **Setas e círculos**: com o **botão direito**, arraste de uma casa a outra para uma seta, ou clique numa casa para
+  um círculo. Com **Shift** a cor é vermelha, com **Alt** azul, com os dois amarelo. Clicar de novo apaga; "Apagar
+  setas" limpa a posição. Cada posição da lista guarda os seus desenhos (ao voltar um lance e avançar, eles voltam).
+- **Montar posição**: escolha uma peça na paleta e clique nas casas (clicar de novo com a mesma peça tira); com a
+  **mão** dá para arrastar as peças, e arrastar para fora do tabuleiro tira a peça. Marque **quem joga** e os
+  **roques** que ainda valem (o app desliga os que o tabuleiro não permite). **Posição inicial**, **Limpar** e o campo
+  **FEN** (cole um FEN e aperte "Usar este FEN"; "Copiar FEN" copia o da posição). **Pronto: analisar** confere se a
+  posição vale pelas regras (um rei de cada cor, nenhum peão na primeira ou na última fileira, o rei de quem não
+  joga fora de xeque…) e diz o que consertar.
+- **Abrir PGN**: cole o texto ou escolha um arquivo `.pgn`. Se ele tiver várias partidas, escolha uma na lista. Abre a
+  **linha principal** (as variantes entre parênteses ficam de fora, com um aviso).
+- **O computador fica escondido** até você apertar **"Mostrar a avaliação do computador"**: aí aparecem a barra de
+  avaliação, o número ("+1,2 · vantagem clara das brancas"), o melhor lance com a **seta verde**, a linha e mais dois
+  bons lances. Ele acompanha a posição enquanto estiver ligado; "Esconder o computador" tira tudo da tela.
+- **💬 Perguntar ao professor** (IA, opcional): perguntas sobre a posição do tabuleiro, com as mesmas regras de
+  sempre — a IA só explica o que o computador calculou, e um lance inventado é tirado da resposta.
+- **Salvar posição**, **Jogar daqui** (uma partida contra o computador a partir da posição) e, em "Copiar, salvar e
+  recomeçar": **Copiar FEN**, **Copiar PGN**, **Salvar PGN** (um arquivo `.pgn` na área de trabalho) e **Posição
+  inicial**.
+
+### Modo apresentação (projetor)
+
+**⛶ Apresentar**, no alto do painel: a janela do app ocupa a **tela inteira**, o topo some, o tabuleiro fica o maior
+possível e as letras do painel ficam maiores. **◂ Painel** esconde o painel (o tabuleiro cresce ainda mais) e **✕ Sair**
+— ou a tecla **Esc** — volta ao normal. As setas e os círculos funcionam igual. Dica: antes da aula, deixe as
+posições prontas em Minhas posições.
+
+### Minhas posições (cartão na tela inicial)
+
+- No Tabuleiro de análise, **Salvar posição** guarda a posição mostrada, com **título**, **pasta ou tema** (por
+  exemplo "Aula 3" ou "Táticas") e uma **anotação** (a pergunta para a turma, a resposta…). O lado em que o tabuleiro
+  está virado e as **setas e círculos** vão junto.
+- A tela **Minhas posições** mostra cada posição num tabuleiro pequeno, separadas por pasta. **Abrir** leva ao
+  Tabuleiro de análise (com a anotação no painel); **Jogar daqui** começa uma partida dali; **Editar** muda o título,
+  a pasta e a anotação; **Apagar** tira a posição (pergunta antes).
+- Para mudar as peças ou as setas de uma posição salva, abra-a, mude e use **Salvar posição → Salvar alterações**
+  (ou "Salvar como nova").
+
+### PGN: importar e exportar partidas
+
+- **Minhas partidas → Importar um arquivo PGN**: escolha o arquivo (ou cole o texto) e diga de quem são as partidas:
+  - **De outras pessoas (para estudar)** — partidas de mestres, de um torneio, de um aluno. Elas aparecem como
+    "Brancas × Pretas", com o resultado pela cor ("Brancas venceram"), e **não entram no seu Progresso**.
+  - **Minhas** — escreva o seu nome como ele está no PGN (nas tags White e Black): a cor de cada partida sai do nome.
+    Uma partida em que o nome não aparece fica como de outras pessoas.
+  - Entram as partidas terminadas (com resultado 1-0, 0-1 ou ½-½). Ficam de fora (e o app diz quantas e por quê):
+    sem resultado, com um lance ilegal, Chess960 e outras variantes, com menos de dois lances. Importar o **mesmo
+    arquivo de novo não repete nada**.
+  - Elas podem ser **analisadas e revisadas** como as outras (filtro "Origem: Arquivo PGN"). As 5 mais recentes de cada
+    importação são analisadas sozinhas (se a análise automática estiver ligada).
+  - Os **nomes dos jogadores ficam só no seu computador**: nunca vão para a IA.
+- **Exportar**: na revisão de qualquer partida, **Exportar PGN** → "Copiar o texto" ou "Salvar um arquivo .pgn" (vai
+  para a área de trabalho; "Mostrar o arquivo" abre a pasta). O PGN abre no Lichess, no Chess.com, no ChessBase…
+- O PGN usa as letras em **inglês** (N = cavalo, B = bispo, R = torre, Q = dama, K = rei), como em todo programa de
+  xadrez; na tela o app continua mostrando em português.
+
+### Mais coisas que ajudam na aula
 
 - **Cada aluno com a própria cópia:** passe o .zip e o `GUIA-RAPIDO.html`. Cada computador tem os próprios dados, o
   próprio progresso e as próprias chaves de IA, e as versões novas chegam pelo `atualizar.bat` sem perder o que o
   aluno fez.
-- **No projetor:** Configurações → Tamanho das letras → **Muito grande**, com a janela maximizada.
-- **Tabuleiro livre** (no fim da tela inicial): mova as peças dos dois lados para mostrar uma ideia; ← → andam pelos
-  lances, e mover no meio da lista apaga os lances seguintes.
 - **Revisar uma partida com o aluno:** a revisão marca os erros, mostra o melhor lance e explica com uma frase;
   **Tentar de novo** vira um exercício, e **Jogar daqui** continua a partir de qualquer posição, contra o nível
   escolhido.
 - **As partidas do aluno na internet:** com o usuário do Lichess ou do Chess.com do aluno em Configurações,
   "Importar novas partidas" traz as partidas dele para revisar. Elas entram nos "erros mais comuns" do Progresso
-  daquela cópia: faça isso no computador do aluno (ou numa cópia separada, só para isso).
+  daquela cópia: faça isso no computador do aluno (ou numa cópia separada, só para isso). Partidas de um arquivo PGN
+  marcadas como "de outras pessoas" não entram.
 - **Lição de casa:** lições, puzzles por tema e finais; o **Progresso** do aluno mostra o que ele fez e onde mais
   erra, e o "O que fazer hoje" sugere o próximo passo.
-- **O professor (IA)**, opcional, responde perguntas sobre a posição na revisão e nos treinos.
 
 ### O que vem nas próximas versões
 
-- Um **tabuleiro de análise e de aula**: montar posições, abrir e exportar PGN, desenhar setas, ver a avaliação do
-  computador só quando pedir e um modo de apresentação em tela cheia.
-- **Minhas posições**: guardar posições com título e anotação, para reabrir na aula.
-- **Fichas de exercícios para imprimir**, com gabarito.
+- **Fichas de exercícios para imprimir** (de puzzles por tema ou de Minhas posições), com gabarito.
 - Talvez: vários perfis na mesma instalação e lições próprias para passar aos alunos.
 
 ---

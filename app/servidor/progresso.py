@@ -6,6 +6,7 @@
   menos de `LANCES_PRECISAO` lances do jogador ficam fora da média (a fórmula do Lichess é dura com poucos
   lances: uma capivarada em 7 lances deixa a precisão perto de 15%).
 - Erros mais comuns: os motivos da 2.3 nos erros e capivaradas do jogador (as partidas do app e as importadas).
+  As partidas de outras pessoas abertas de um arquivo PGN (8.1, `de_outros`) ficam fora de tudo: não são do jogador.
   "jogado" = o que o lance permitiu; "melhor" = o que ele deixou passar. Com menos de `MINIMO_ERROS` erros
   analisados não há porcentagem, e um tipo só aparece entre os "mais comuns" se se repetiu (`MINIMO_REPETICOES`).
 - Lições, aberturas, finais, puzzles e a sequência de dias (qualquer estudo: partida do app, puzzle, lição,
@@ -220,7 +221,7 @@ class Progresso:
         """O último rating do jogador em cada site e ritmo (o número do próprio site)."""
         linhas = self.partidas.consultar(
             "SELECT origem, ritmo, COUNT(*) AS partidas, jogador_rating, MAX(iniciada_em) AS em FROM partidas"
-            " WHERE modo = 'importada' AND jogador_rating IS NOT NULL GROUP BY origem, ritmo"
+            " WHERE modo = 'importada' AND origem != 'pgn' AND jogador_rating IS NOT NULL GROUP BY origem, ritmo"
             " ORDER BY partidas DESC")
         return [{"origem": l["origem"], "site": NOME_ORIGEM.get(l["origem"], l["origem"]),
                  "ritmo": NOME_RITMO.get(l["ritmo"], l["ritmo"] or ""), "rating": l["jogador_rating"],
@@ -232,7 +233,7 @@ class Progresso:
         linhas = self.partidas.consultar(
             "SELECT p.iniciada_em, p.modo, p.cor_jogador, a.precisao_brancas, a.precisao_pretas, a.contagens"
             " FROM analises_partidas a JOIN partidas p ON p.id = a.partida_id"
-            f" WHERE ((p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada')")
+            f" WHERE ((p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada') AND p.de_outros = 0")
         semanas: dict[date, dict] = {}
         curtas = 0
         contadas = 0
@@ -270,7 +271,7 @@ class Progresso:
         sql = ("SELECT al.partida_id, al.ply, al.classificacao, al.motivos, p.modo FROM analises_lances al"
                " JOIN partidas p ON p.id = al.partida_id"
                f" WHERE al.classificacao IN {CLASSES_ERRO}"
-               f" AND ((p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada')"
+               f" AND ((p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada') AND p.de_outros = 0"
                " AND (substr(al.fen_antes, instr(al.fen_antes, ' ') + 1, 1) = 'w') = (p.cor_jogador = 'brancas')")
         linhas = self.partidas.consultar(sql)
         # Análises anteriores à 2.3 (ou de outra versão dos detectores): os motivos são refeitos uma vez
@@ -292,7 +293,7 @@ class Progresso:
         contas = self.partidas.consultar(
             "SELECT COUNT(*) AS todas, SUM(p.modo = 'importada') AS importadas FROM analises_partidas a"
             " JOIN partidas p ON p.id = a.partida_id"
-            f" WHERE (p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada'")[0]
+            f" WHERE ((p.origem = 'app' AND p.modo IN {MODOS_DO_APP}) OR p.modo = 'importada') AND p.de_outros = 0")[0]
         return {**agregar_erros(self.erros_do_jogador()), "analisadas": contas["todas"],
                 "analisadas_importadas": contas["importadas"] or 0}
 

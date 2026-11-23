@@ -36,7 +36,7 @@ from . import analise as an
 from . import conferidor
 from . import motivos as mo
 from .explicacoes_ia import (NOMES_CLASSE, SISTEMA, _aceitar, _avaliacao, _linha_pt, _pecas, _sans_dos_motivos,
-                             descricao_adversario, fatos_do_lance, limpar_markdown)
+                             NOTA_DE_OUTROS, descricao_adversario, fatos_do_lance, limpar_markdown)
 from .ia import ClienteIA, IAIndisponivel, normalizar
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .notacao import pt_para_san, san_para_pt
@@ -59,7 +59,7 @@ NOMES_PECA = {chess.KING: "rei", chess.QUEEN: "dama", chess.ROOK: "torre", chess
               chess.KNIGHT: "cavalo", chess.PAWN: "peão"}
 FEMININO = {chess.QUEEN, chess.ROOK}
 COR = {chess.WHITE: "brancas", chess.BLACK: "pretas"}
-TIPOS_TREINO = ("puzzle", "licao", "abertura", "final")
+TIPOS_TREINO = ("puzzle", "licao", "abertura", "final", "analise")  # "analise": o Tabuleiro de análise (8.1)
 
 REGRAS_CHAT = """Agora você conversa com o aluno sobre a posição do tabuleiro que ele está vendo. A cada pergunta chegam DADOS novos, calculados pelo computador para esta posição; use só eles.
 - Responda em 2 a 5 frases curtas, num parágrafo só, direto ao que foi perguntado.
@@ -612,8 +612,9 @@ class ChatProfessor:
         """As linhas sobre a partida e o lance que levou à posição (a análise gravada, se houver).
         Numa partida importada (5.3) o adversário é uma pessoa (sem nível; o nome não vai para a IA)."""
         if lados["humano"]:
-            descricao = [f"- O aluno jogou com as {COR[cor_aluno]} {descricao_adversario(lados)}. "
-                         "Ele está revendo a partida."]
+            descricao = [NOTA_DE_OUTROS] if lados.get("de_outros") else []
+            descricao.append(f"- O aluno jogou com as {COR[cor_aluno]} {descricao_adversario(lados)}. "
+                             "Ele está revendo a partida.")
         else:
             nivel = f" no nível {partida['nivel']} (de 1 a 8)" if partida["nivel"] else ""
             descricao = [f"- O aluno joga com as {COR[cor_aluno]} contra o computador{nivel}. Ele está revendo a partida."]
@@ -649,7 +650,7 @@ class ChatProfessor:
         if analisadas:
             fatos = fatos_do_lance(analisadas, ply - 1, motivos[ply - 1], cor_aluno, lados)
             descricao.append("- A análise da partida sobre esse último lance:")
-            descricao += ["  " + d for d in fatos["dados"] if not d.startswith(("- Peças", "- Posição antes"))]
+            descricao += ["  " + d for d in fatos["dados"] if not d.startswith(("- Peças", "- Posição antes", "- Atenção"))]
             permitidos += fatos["permitidos"]
         return descricao, permitidos
 
@@ -690,6 +691,11 @@ class ChatProfessor:
         """Onde o aluno está e a cor dele. Recusa a pergunta se houver um exercício em andamento."""
         em_andamento = ErroChat("Termine o exercício primeiro: durante ele, o professor não pode ajudar "
                                 "(seria entregar a resposta).", 409)
+        if tipo == "analise":
+            # O Tabuleiro de análise (8.1): uma posição qualquer, montada ou de um PGN, sem exercício nem aluno
+            return (["- A posição está no tabuleiro de análise do app: o usuário (um professor de xadrez ou um "
+                     "aluno) montou a posição ou abriu uma partida e quer entender a posição. Explique para as "
+                     "brancas e para as pretas, chamando os lados de \"as brancas\" e \"as pretas\"."], None)
         treino = self.treinos.get(tipo)
         if treino is None:
             raise ErroChat("Este treino não está disponível.", 404)

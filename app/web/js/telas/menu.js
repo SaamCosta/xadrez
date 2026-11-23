@@ -9,6 +9,8 @@ const CARTOES = [
   { titulo: 'Minhas partidas', icone: '♜', texto: 'Suas partidas salvas e as do Lichess e do Chess.com, para rever ou continuar.', rota: '/partidas' },
   { titulo: 'Puzzles', icone: '♝', texto: 'Exercícios de tática para treinar o olho.', rota: '/puzzles' },
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
+  { titulo: 'Tabuleiro de análise', icone: '♙', texto: 'Monte posições, abra um PGN, desenhe setas e mostre no projetor.', rota: '/analise' },
+  { titulo: 'Minhas posições', icone: '♖', texto: 'As posições que você salvou para a aula, por pasta ou tema.', rota: '/posicoes' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução, os erros que mais se repetem e o que estudar hoje.', rota: '/progresso' },
   { titulo: 'Configurações', icone: '⚙', texto: 'O tamanho das letras, a IA opcional, a análise, seus usuários do Lichess e do Chess.com e os backups.', rota: '/configuracoes' },
 ];
@@ -107,10 +109,6 @@ export function montar(raiz) {
       <p class="menu-boas-vindas">Bem-vindo ao tabuleiro. O que vamos fazer hoje?</p>
       <div class="plano-caixa" hidden></div>
       <div class="cartoes"></div>
-      <div class="ferramentas">
-        <a class="botao botao-secundario" href="#/teste">Tabuleiro livre (teste)</a>
-        <span class="ferramentas-dica">Você move as peças dos dois lados. Serve para conferir as regras.</span>
-      </div>
       <footer class="menu-rodape">Verificando o motor de xadrez…</footer>
     </section>`;
   raiz.querySelector('.cartoes').append(...CARTOES.map(criarCartao));

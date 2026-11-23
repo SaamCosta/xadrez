@@ -113,22 +113,27 @@ class Geometria:
             log.exception("Não foi possível salvar o tamanho da janela")
 
     # Eventos da janela do pywebview
+    # Em tela cheia (modo apresentação, 8.1) o pywebview maximiza e restaura a janela por conta própria:
+    # esses eventos não mudam o que é lembrado
     def ao_maximizar(self):
-        self.maximizada, self.minimizada = True, False
+        if not _cheia:
+            self.maximizada, self.minimizada = True, False
 
     def ao_minimizar(self):
         self.minimizada = True
 
     def ao_restaurar(self):
-        self.maximizada, self.minimizada = False, False
+        if not _cheia:
+            self.maximizada, self.minimizada = False, False
 
     def ao_redimensionar(self, largura, altura):
-        if not self.maximizada and not self.minimizada:
+        # Em tela cheia (modo apresentação, 8.1) o tamanho não é o da janela: não é lembrado
+        if not self.maximizada and not self.minimizada and not _cheia:
             self.largura, self.altura = largura, altura
 
     def ao_mover(self, x, y):
         # Minimizada, o Windows põe a janela em -32000
-        if not self.maximizada and not self.minimizada and x > -10000 and y > -10000:
+        if not self.maximizada and not self.minimizada and not _cheia and x > -10000 and y > -10000:
             self.x, self.y = x, y
 
 
@@ -171,6 +176,34 @@ def registrar_tempo_de_abertura(rotulo: str) -> None:
         log.info("%s %.2f s depois de abrir o processo", rotulo, time.time() - inicio)
 
 
+# A janela do pywebview aberta agora (para a tela cheia do modo apresentação, 8.1) e se ela está em tela cheia.
+# O servidor roda no mesmo processo (iniciar.pyw), então a rota chama `tela_cheia` direto.
+_janela = None
+_cheia = False
+_trava_cheia = threading.Lock()
+
+
+def tela_cheia(ligar: bool) -> bool | None:
+    """Põe (ou tira) a janela do pywebview em tela cheia. Devolve o estado novo, ou None se o app não está na
+    janela do pywebview (no Edge do plano B ou no navegador, a página usa a tela cheia do próprio navegador)."""
+    global _cheia
+    with _trava_cheia:
+        if _janela is None:
+            return None
+        if ligar and not _cheia:
+            _cheia = True  # antes: o pywebview maximiza a janela ao entrar, e isso não é a escolha do usuário
+            _janela.toggle_fullscreen()
+        elif not ligar and _cheia:
+            _janela.toggle_fullscreen()
+            _cheia = False
+        return _cheia
+
+
+def _ao_fechar_janela() -> None:
+    global _janela, _cheia
+    _janela, _cheia = None, False
+
+
 def abrir_pywebview(url: str, arquivos: dict) -> None:
     import webview  # importado só aqui: carregar o pythonnet é lento
 
@@ -199,6 +232,9 @@ def abrir_pywebview(url: str, arquivos: dict) -> None:
     janela.events.resized += geometria.ao_redimensionar
     janela.events.moved += geometria.ao_mover
     janela.events.closing += geometria.salvar
+    janela.events.closed += _ao_fechar_janela
+    global _janela
+    _janela = janela
     janela.events.shown += lambda: threading.Timer(0.3, aplicar_icone).start()
     janela.events.shown += lambda: registrar_tempo_de_abertura("Janela visível")
     # "loaded" = a página (index.html e os módulos) carregou: a partir daqui a tela inicial se desenha

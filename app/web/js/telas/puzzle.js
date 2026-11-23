@@ -55,7 +55,7 @@ export function montar(raiz, parametros) {
         </div>
         <div class="acoes acoes-fim-puzzle" hidden>
           <button type="button" class="botao" data-acao="proximo">Próximo puzzle</button>
-          <a class="botao botao-secundario" data-acao="analisar" href="#/teste">Analisar a posição</a>
+          <a class="botao botao-secundario" data-acao="analisar" href="#/analise">Analisar a posição</a>
           <a class="botao botao-texto" href="#/puzzles">Voltar aos puzzles</a>
         </div>
         <div class="chat-lugar"></div>

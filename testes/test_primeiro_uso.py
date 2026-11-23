@@ -131,7 +131,7 @@ def test_quem_ja_usa_o_app_nao_ve_as_boas_vindas_e_ve_as_novidades_uma_vez(clien
     r = cliente.post("/api/inicio").json()
     assert r["boas_vindas"] is False
     assert r["novidades"]["versao"] == VERSAO
-    assert [v["versao"] for v in r["novidades"]["versoes"]] == ["1.3.0"]
+    assert [v["versao"] for v in r["novidades"]["versoes"]] == ["1.4.0", "1.3.0"]
     # Enquanto a janela não for fechada, ela volta a cada abertura
     assert cliente.post("/api/inicio").json()["novidades"] is not None
     assert cliente.post("/api/novidades/vista").json() == {"ok": True}

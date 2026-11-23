@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.servidor import relatorio, sobre
-from app.servidor.banco import preparar_banco
+from app.servidor.banco import MIGRACOES, preparar_banco
 from app.servidor.main import criar_app
 
 CHAVES = ["gsk_TesteFalso1234567890abcdefGHIJKL", "sk-or-v1-0123456789abcdef0123456789abcdef0123",
@@ -58,7 +58,7 @@ def conteudo_do_zip(arquivo):
 
 def test_relatorio_sem_nada_pessoal(tmp_path, dados):
     destino = tmp_path / "area_de_trabalho"
-    arquivo = relatorio.gerar(dados, tmp_path / "nao_existe.exe", 10, destino=destino, agora=lambda: AGORA)
+    arquivo = relatorio.gerar(dados, tmp_path / "nao_existe.exe", len(MIGRACOES), destino=destino, agora=lambda: AGORA)
     assert arquivo == destino / "Xadrez-relatorio-2026-11-22-153005.zip"
     assert not arquivo.with_suffix(".zip.tmp").exists()
     conteudo = conteudo_do_zip(arquivo)
@@ -70,7 +70,7 @@ def test_relatorio_sem_nada_pessoal(tmp_path, dados):
     assert conteudo["logs/app.log"].count(relatorio.REMOVIDO) >= 4
     # O que ajuda a entender o problema está lá
     info = json.loads(conteudo["relatorio.json"])
-    assert info["app"]["versao_banco_do_app"] == 10 and info["banco"]["versao_esquema"] == 10
+    assert info["app"]["versao_banco_do_app"] == len(MIGRACOES) and info["banco"]["versao_esquema"] == len(MIGRACOES)
     assert info["banco"]["tabelas"]["partidas"] == 1 and info["banco"]["integridade"] == "ok"
     assert info["stockfish"] == {"encontrado": False, "responde": False, "nome": None}
     assert info["puzzles"] == {"baixado": False}
@@ -110,7 +110,7 @@ def test_api_do_relatorio_e_do_sobre(tmp_path, dados):
         assert abertas == [tmp_path / "desktop"]
 
         s = c.get("/api/sobre").json()
-        assert s["versao"] and s["versao_banco"] == 10 and s["licenca_app"] == "GPL-3.0"
+        assert s["versao"] and s["versao_banco"] == len(MIGRACOES) and s["licenca_app"] == "GPL-3.0"
         ids = [credito["id"] for credito in s["creditos"]]
         for esperado in ("app", "stockfish", "chessground", "python-chess", "chessjs", "puzzles", "pywebview",
                          "fastapi", "uvicorn", "httpx", "zstandard"):

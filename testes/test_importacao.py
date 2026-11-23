@@ -466,7 +466,7 @@ def test_api_de_contas_importacao_e_partidas(tmp_path):
         assert p["nivel"] is None and p["modo"] == "importada" and p["vencedor"] == "computador"
         assert p["adversario"] == {"humano": True, "nome": "Outro", "rating": 1500, "jogador_rating": 1520,
                                    "site": "Lichess", "link": "https://lichess.org/aaaa2222/black",
-                                   "ritmo": "rapid", "conta": USUARIO}
+                                   "ritmo": "rapid", "conta": USUARIO, "de_outros": False}
         assert p["relogio"] == "10+0" and p["cor_jogador"] == "pretas"
 
         estado = c.get(f"/api/partidas/{p['id']}").json()

@@ -20,7 +20,7 @@ import { escolherPromocao } from '../componentes/promocao.js';
 import { sanParaPt } from '../notacao.js';
 import { avisoEstadoIa, rotuloOrigem, textoIaHtml } from '../ia-comum.js';
 import { chaveDaRevisao, tituloDaRevisao } from '../chat-comum.js';
-import { NOME_RITMO, NOME_SITE, formatarData } from '../partidas-comum.js';
+import { NOME_RITMO, NOME_SITE, formatarData, textoAdversario } from '../partidas-comum.js';
 import {
   CLASSES, TENTAVEIS, descreverVantagem, escaparHtml, proximoErro, rotuloLance, temMotivo, textoAvaliacao, textoLinha,
   winsDaPartida,
@@ -153,7 +153,15 @@ export function montar(raiz, parametros) {
     const daqui = partida.fen_inicial === new Chess().fen() ? '' : ' · começou de uma posição';
     const data = formatarData(partida.iniciada_em).slice(0, 10);
     const a = partida.adversario;
-    if (a?.humano) {
+    // Exportar o PGN (8.1): copiar ou salvar o arquivo pelo servidor
+    const pgn = ' · <button type="button" class="botao-texto botao-link-site" data-acao="pgn" '
+      + 'title="Copiar o PGN ou salvar um arquivo .pgn">Exportar PGN</button>';
+    if (a?.de_outros) {
+      // Partida de outras pessoas, aberta de um arquivo PGN (8.1): os dois nomes, sem "você"
+      elInfo.innerHTML = `${data} · Arquivo PGN · <strong>${escaparHtml(textoAdversario(partida))}</strong>${daqui}`
+        + `<br><strong>${escaparHtml(fim)}</strong>${pgn}`;
+      botoes['proximo-erro'].textContent = 'Próximo erro das brancas';
+    } else if (a?.humano) {
       const ritmo = a.ritmo ? ` ${escaparHtml(NOME_RITMO[a.ritmo] || a.ritmo)}` : '';
       const rating = a.rating ? ` (${a.rating})` : '';
       const link = a.link ? ` <button type="button" class="botao-texto botao-link-site" data-acao="abrir-link"
@@ -161,18 +169,19 @@ export function montar(raiz, parametros) {
       // Duas linhas, como nas partidas do app (a cor do jogador já aparece no tabuleiro e na lista)
       elInfo.innerHTML = `${data} · ${escaparHtml(NOME_SITE[partida.origem])}${ritmo} · contra `
         + `<strong>${escaparHtml(a.nome)}</strong>${rating}${daqui}`
-        + `<br><strong>${escaparHtml(fim)}</strong>${link ? ` ·${link}` : ''}`;
+        + `<br><strong>${escaparHtml(fim)}</strong>${link ? ` ·${link}` : ''}${pgn}`;
     } else {
       const n = partida.nivel;
       elInfo.innerHTML = `${data} · Nível ${n.numero} (${n.nome}) · você de `
-        + `${partida.cor_jogador}${daqui}<br><strong>${fim}</strong>`;
+        + `${partida.cor_jogador}${daqui}<br><strong>${fim}</strong>${partida.fim ? pgn : ''}`;
     }
     desenharLista();
     atualizar();
     carregarChat();
     desmontarAnalise = montarAnalise(raiz.querySelector('.analise-bloco'),
       { id, corJogador: partida.cor_jogador, terminada: Boolean(partida.fim) && partida.lances.length > 0,
-        nomeAdversario: partida.adversario?.humano ? 'Adversário' : 'Computador' },
+        nomeAdversario: partida.adversario?.de_outros ? 'Pretas' : partida.adversario?.humano ? 'Adversário' : 'Computador',
+        nomeJogador: partida.adversario?.de_outros ? 'Brancas' : 'Você' },
       aoMudarAnalise);
   }
 
@@ -333,6 +342,7 @@ export function montar(raiz, parametros) {
   }
 
   function quem(lance) {
+    if (partida.adversario?.de_outros) return lance.cor === 'brancas' ? 'As brancas' : 'As pretas';
     if (lance.cor === partida.cor_jogador) return 'Você';
     return partida.adversario?.humano ? 'O adversário' : 'O computador';
   }
@@ -357,7 +367,7 @@ export function montar(raiz, parametros) {
     linhas.push(`<p><strong>${rotuloLance(visto, lance.san, partida.fen_inicial)}${c.simbolo}</strong> ${selo(lance.classificacao)}</p>`);
     const melhor = lance.melhor_san ? sanParaPt(lance.melhor_san) : null;
     if (lance.classificacao === 'melhor') {
-      linhas.push(`<p>${quem(lance)} jogou o mesmo lance que o computador escolheria.</p>`);
+      linhas.push(`<p>${quem(lance)} ${partida.adversario?.de_outros ? "jogaram" : "jogou"} o mesmo lance que o computador escolheria.</p>`);
     } else if (melhor) {
       const antes = lance.cor === 'brancas' ? lance.win_antes : 100 - lance.win_antes;
       const depois = lance.cor === 'brancas' ? lance.win_depois : 100 - lance.win_depois;
@@ -684,10 +694,54 @@ export function montar(raiz, parametros) {
     }
   }
 
+  // ---- Exportar o PGN (8.1) ------------------------------------------------------------------
+
+  async function exportarPgn() {
+    const escolha = await abrirModal({
+      titulo: 'Exportar o PGN',
+      texto: 'O PGN é o formato de texto que todo programa de xadrez abre (Lichess, Chess.com, ChessBase…).',
+      botoes: [
+        { texto: 'Copiar o texto', valor: 'copiar', classe: 'botao-secundario' },
+        { texto: 'Salvar um arquivo .pgn', valor: 'salvar' },
+        { texto: 'Cancelar', valor: null, classe: 'botao-texto' },
+      ],
+    });
+    if (!escolha || desmontado) return;
+    try {
+      if (escolha === 'copiar') {
+        const { pgn } = await obter(`/api/partidas/${id}/pgn`);
+        try {
+          await navigator.clipboard.writeText(pgn);
+          avisar('PGN copiado. Cole onde quiser (Ctrl+V).');
+        } catch {
+          const campo = document.createElement('textarea');
+          campo.className = 'campo-copiar';
+          campo.readOnly = true;
+          campo.rows = 10;
+          campo.value = pgn;
+          setTimeout(() => campo.select(), 50);
+          await abrirModal({ titulo: 'Copiar o PGN', texto: 'Selecione o texto e aperte Ctrl+C.', conteudo: campo,
+            botoes: [{ texto: 'Fechar', valor: null }] });
+        }
+        return;
+      }
+      const r = await enviar(`/api/partidas/${id}/pgn/salvar`);
+      const mostrar = await abrirModal({ titulo: 'PGN salvo', texto: `O arquivo "${r.nome}" foi gravado ${r.onde}.`,
+        botoes: [{ texto: 'Mostrar o arquivo', valor: true, classe: 'botao-secundario' }, { texto: 'Fechar', valor: null }] });
+      if (mostrar) await enviar('/api/pgn/abrir-pasta');
+    } catch (erro) {
+      avisar(erro.message);
+    }
+  }
+
   // ---- Eventos -----------------------------------------------------------------------------
 
   // "Ver no Lichess/Chess.com" (5.3): o servidor abre o link gravado no navegador do sistema
   elInfo.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-acao="pgn"]')) {
+      exportarPgn();
+      return;
+    }
     if (!e.target.closest('[data-acao="abrir-link"]')) return;
     try {
       await enviar(`/api/partidas/${id}/abrir-link`);

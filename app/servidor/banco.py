@@ -271,9 +271,84 @@ CREATE TABLE sessoes_treino (
 );
 """
 
+# Subfase 8.1: partidas abertas de um arquivo PGN (origem 'pgn') e as posições salvas pelo professor.
+# O SQLite não muda o CHECK de uma coluna: a tabela `partidas` é refeita (os 12 passos da documentação do SQLite),
+# copiando todas as linhas com os mesmos ids, e as chaves estrangeiras ficam desligadas durante a troca (`migrar`;
+# com elas ligadas, o DROP apagaria as análises e o chat em cascata). Nada é apagado: a cópia é conferida
+# (`_conferencia`: o mesmo número de linhas e nenhuma chave estrangeira solta) antes do COMMIT. Coluna nova:
+# `de_outros` = 1 numa partida entre outras pessoas (importada para estudar): fica fora do progresso do jogador.
+# `posicoes`: título, anotação, pasta (texto livre, "" = sem pasta), FEN, o lado de baixo do tabuleiro e as setas
+# e círculos desenhados (JSON da lista de formas do chessground: {orig, dest?, brush}).
+MIGRACAO_11 = """
+CREATE TEMP TABLE _conferencia (linhas INTEGER, seq INTEGER);
+INSERT INTO _conferencia SELECT (SELECT COUNT(*) FROM partidas),
+    (SELECT seq FROM sqlite_sequence WHERE name = 'partidas');
+CREATE TABLE partidas_nova (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    iniciada_em         TEXT NOT NULL,
+    terminada_em        TEXT,
+    modo                TEXT NOT NULL CHECK (modo IN ('treino', 'livre', 'importada', 'teste')),
+    nivel               INTEGER,
+    cor_jogador         TEXT CHECK (cor_jogador IN ('brancas', 'pretas')),
+    tempo_base_s        INTEGER,
+    incremento_s        INTEGER,
+    resultado           TEXT NOT NULL DEFAULT '*' CHECK (resultado IN ('1-0', '0-1', '1/2-1/2', '*')),
+    motivo_fim          TEXT,
+    fen_inicial         TEXT,
+    pgn                 TEXT NOT NULL DEFAULT '',
+    relogios            TEXT,
+    origem              TEXT NOT NULL DEFAULT 'app' CHECK (origem IN ('app', 'lichess', 'chesscom', 'pgn')),
+    id_externo          TEXT,
+    analisada           INTEGER NOT NULL DEFAULT 0,
+    ajudas              TEXT,
+    lances              INTEGER NOT NULL DEFAULT 0,
+    atualizada_em       TEXT,
+    adversario          TEXT,
+    adversario_rating   INTEGER,
+    jogador_rating      INTEGER,
+    conta               TEXT,
+    link                TEXT,
+    ritmo               TEXT,
+    de_outros           INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO partidas_nova (id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s,
+    resultado, motivo_fim, fen_inicial, pgn, relogios, origem, id_externo, analisada, ajudas, lances, atualizada_em,
+    adversario, adversario_rating, jogador_rating, conta, link, ritmo)
+    SELECT id, iniciada_em, terminada_em, modo, nivel, cor_jogador, tempo_base_s, incremento_s,
+    resultado, motivo_fim, fen_inicial, pgn, relogios, origem, id_externo, analisada, ajudas, lances, atualizada_em,
+    adversario, adversario_rating, jogador_rating, conta, link, ritmo FROM partidas;
+DROP TABLE partidas;
+ALTER TABLE partidas_nova RENAME TO partidas;
+UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT IFNULL(seq, 0) FROM _conferencia)) WHERE name = 'partidas';
+INSERT INTO sqlite_sequence (name, seq) SELECT 'partidas', seq FROM _conferencia
+    WHERE seq IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'partidas');
+CREATE INDEX idx_partidas_iniciada_em ON partidas (iniciada_em);
+CREATE UNIQUE INDEX idx_partidas_externa ON partidas (origem, id_externo) WHERE id_externo IS NOT NULL;
+CREATE INDEX idx_partidas_resultado ON partidas (resultado);
+CREATE INDEX idx_partidas_origem ON partidas (origem, iniciada_em);
+CREATE TEMP TABLE _confere (ok INTEGER CHECK (ok = 1));
+INSERT INTO _confere SELECT (SELECT COUNT(*) FROM partidas) = (SELECT linhas FROM _conferencia)
+    AND NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check);
+DROP TABLE _confere;
+DROP TABLE _conferencia;
+
+CREATE TABLE posicoes (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    titulo          TEXT NOT NULL,
+    anotacao        TEXT NOT NULL DEFAULT '',
+    pasta           TEXT NOT NULL DEFAULT '',
+    fen             TEXT NOT NULL,
+    orientacao      TEXT NOT NULL DEFAULT 'brancas' CHECK (orientacao IN ('brancas', 'pretas')),
+    desenhos        TEXT,
+    criada_em       TEXT NOT NULL,
+    atualizada_em   TEXT NOT NULL
+);
+CREATE INDEX idx_posicoes_pasta ON posicoes (pasta, titulo);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
 MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
-                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10]
+                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10, MIGRACAO_11]
 
 
 def marcar_dia(conexao: sqlite3.Connection, tipo: str, quando: str) -> None:
@@ -307,17 +382,26 @@ def migrar(conexao: sqlite3.Connection) -> int:
             f"O banco está na versão {atual}, mais nova que este app ({len(MIGRACOES)}). "
             "Atualize o app em vez de usar uma versão antiga."
         )
-    for numero in range(atual + 1, len(MIGRACOES) + 1):
-        log.info("Aplicando migração %d do banco", numero)
-        script = MIGRACOES[numero - 1]
-        # executescript faz COMMIT antes; por isso a transação é aberta dentro do próprio script
-        try:
-            conexao.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {numero};\nCOMMIT;")
-        except sqlite3.Error:
-            if conexao.in_transaction:
-                conexao.execute("ROLLBACK")
-            log.exception("Falha na migração %d; o banco ficou na versão %d", numero, numero - 1)
-            raise
+    if atual == len(MIGRACOES):
+        return atual
+    # Chaves estrangeiras desligadas durante as migrações (só vale fora de uma transação): uma migração que refaz
+    # uma tabela (a 11) não pode apagar em cascata o que aponta para ela. Cada migração confere o que precisa.
+    fk_ligadas = conexao.execute("PRAGMA foreign_keys").fetchone()[0]
+    conexao.execute("PRAGMA foreign_keys = OFF")
+    try:
+        for numero in range(atual + 1, len(MIGRACOES) + 1):
+            log.info("Aplicando migração %d do banco", numero)
+            script = MIGRACOES[numero - 1]
+            # executescript faz COMMIT antes; por isso a transação é aberta dentro do próprio script
+            try:
+                conexao.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {numero};\nCOMMIT;")
+            except sqlite3.Error:
+                if conexao.in_transaction:
+                    conexao.execute("ROLLBACK")
+                log.exception("Falha na migração %d; o banco ficou na versão %d", numero, numero - 1)
+                raise
+    finally:
+        conexao.execute(f"PRAGMA foreign_keys = {'ON' if fk_ligadas else 'OFF'}")
     return versao_esquema(conexao)
 
 

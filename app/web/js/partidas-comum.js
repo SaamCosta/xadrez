@@ -18,8 +18,14 @@ export function formatarData(iso) {
 }
 
 // Resultado do ponto de vista do jogador: { texto, classe }
-export function resultadoDoJogador({ em_andamento: andamento, vencedor }) {
+// Numa partida de outras pessoas (8.1, de um PGN) o resultado é pela cor: "Brancas venceram"
+export function resultadoDoJogador({ em_andamento: andamento, vencedor, de_outros: deOutros, resultado }) {
   if (andamento) return { texto: 'Em andamento', classe: 'res-andamento' };
+  if (deOutros) {
+    if (resultado === '1-0') return { texto: 'Brancas venceram', classe: 'res-outros' };
+    if (resultado === '0-1') return { texto: 'Pretas venceram', classe: 'res-outros' };
+    return { texto: 'Empate', classe: 'res-empate' };
+  }
   if (vencedor === 'jogador') return { texto: 'Vitória', classe: 'res-vitoria' };
   if (vencedor === 'computador') return { texto: 'Derrota', classe: 'res-derrota' };
   return { texto: 'Empate', classe: 'res-empate' };
@@ -47,7 +53,7 @@ export function resumoAjudas(a) {
 
 // ---- Partidas importadas do Lichess e do Chess.com (subfase 5.3) --------------------------------
 
-export const NOME_SITE = { app: 'Este app', lichess: 'Lichess', chesscom: 'Chess.com' };
+export const NOME_SITE = { app: 'Este app', lichess: 'Lichess', chesscom: 'Chess.com', pgn: 'Arquivo PGN' };
 export const NOME_RITMO = {
   ultraBullet: 'ultrabullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rápida', classical: 'clássica',
   daily: 'diária', correspondence: 'correspondência',
@@ -61,9 +67,11 @@ export const MOTIVOS_FIM = {
 };
 
 // "Fulano (1450)" para uma pessoa; "Nível 3 · Aprendiz" para o computador do app
+// Numa partida de outras pessoas (8.1): "Brancas × Pretas" (os dois nomes do PGN)
 export function textoAdversario(p) {
   const a = p.adversario;
   if (!a?.humano) return p.nivel ? `Nível ${p.nivel.numero} · ${p.nivel.nome}` : 'Computador';
+  if (a.de_outros) return `${a.conta || 'Brancas'} × ${a.nome || 'Pretas'}`;
   return a.rating ? `${a.nome} (${a.rating})` : a.nome;
 }
 

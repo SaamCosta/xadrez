@@ -218,7 +218,7 @@ def test_migracao_10_sessoes_dos_treinos_so_acrescenta(tmp_path):
     conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas, tentativas) VALUES ('m1-xeque', 'concluida', 3, 2)")
     conexao.execute("INSERT INTO finais_progresso (id, status, tentativas) VALUES ('dama-e-rei', 'tentado', 4)")
     conexao.commit()
-    assert banco.migrar(conexao) == 10
+    assert banco.migrar(conexao) == ULTIMA
     colunas = [l["name"] for l in conexao.execute("PRAGMA table_info(sessoes_treino)")]
     assert colunas == ["tipo", "chave", "versao", "estado", "atualizada_em"]
     assert conexao.execute("SELECT estrelas, tentativas FROM licoes_progresso").fetchone()[:] == (3, 2)
@@ -226,4 +226,62 @@ def test_migracao_10_sessoes_dos_treinos_so_acrescenta(tmp_path):
     conexao.execute("INSERT INTO sessoes_treino VALUES ('licao', 'm1-xeque', 'v', '{}', '2026-11-22T10:00:00')")
     with pytest.raises(sqlite3.IntegrityError):   # um tipo desconhecido não entra
         conexao.execute("INSERT INTO sessoes_treino VALUES ('puzzle', 'x', 'v', '{}', '2026-11-22T10:00:00')")
+    conexao.close()
+
+
+def test_migracao_11_refaz_partidas_sem_perder_nada(tmp_path):
+    """A 11 refaz a tabela `partidas` (origem 'pgn' e `de_outros`): os mesmos ids, as análises, o chat e os
+    índices continuam; o próximo id não reaproveita o de uma partida apagada; e nasce a tabela `posicoes`."""
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:10]) + "PRAGMA user_version = 10;COMMIT;")
+    for i in range(1, 5):
+        conexao.execute("INSERT INTO partidas (iniciada_em, modo, nivel, cor_jogador, resultado, pgn, lances, origem,"
+                        " id_externo, adversario) VALUES (?, ?, 1, 'brancas', '1-0', '1. e4 e5 1-0', 2, ?, ?, ?)",
+                        (f"2026-11-0{i}T10:00:00", "importada" if i == 3 else "treino",
+                         "lichess" if i == 3 else "app", "abc" if i == 3 else None, "Fulano" if i == 3 else None))
+    conexao.execute("INSERT INTO analises_partidas (partida_id, analisada_em, precisao_brancas) VALUES (2, 'x', 91.5)")
+    conexao.execute("INSERT INTO analises_lances (partida_id, ply, fen_antes, lance_uci, lance_san) "
+                    "VALUES (2, 0, 'fen', 'e2e4', 'e4')")
+    conexao.execute("INSERT INTO chat_professor (partida_id, ply, tentativa, fen, pergunta, resposta, criada_em) "
+                    "VALUES (2, 1, 0, 'fen', 'por quê?', 'porque sim', 'x')")
+    conexao.execute("DELETE FROM partidas WHERE id = 4")  # a última apagada: o id 4 não pode voltar
+    conexao.commit()
+
+    assert banco.migrar(conexao) == 11
+    assert conexao.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    linhas = conexao.execute("SELECT id, modo, origem, id_externo, adversario, de_outros FROM partidas ORDER BY id")
+    assert [tuple(l) for l in linhas] == [(1, "treino", "app", None, None, 0), (2, "treino", "app", None, None, 0),
+                                          (3, "importada", "lichess", "abc", "Fulano", 0)]
+    assert conexao.execute("SELECT precisao_brancas FROM analises_partidas WHERE partida_id = 2").fetchone()[0] == 91.5
+    assert conexao.execute("SELECT COUNT(*) FROM analises_lances").fetchone()[0] == 1
+    assert conexao.execute("SELECT resposta FROM chat_professor").fetchone()[0] == "porque sim"
+    indices = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE tbl_name = 'partidas' AND type = 'index'")}
+    assert {"idx_partidas_iniciada_em", "idx_partidas_externa", "idx_partidas_resultado", "idx_partidas_origem"} <= indices
+    assert conexao.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert not conexao.execute("PRAGMA foreign_key_check").fetchall()
+    # O id novo continua depois do 4 (apagado), como antes da migração
+    cursor = conexao.execute("INSERT INTO partidas (iniciada_em, modo, origem, id_externo) "
+                             "VALUES ('2026-11-23T10:00:00', 'importada', 'pgn', 'x1')")
+    assert cursor.lastrowid == 5
+    with pytest.raises(sqlite3.IntegrityError):   # o índice único (origem, id_externo) continua valendo
+        conexao.execute("INSERT INTO partidas (iniciada_em, modo, origem, id_externo) VALUES ('x', 'importada', 'pgn', 'x1')")
+    with pytest.raises(sqlite3.IntegrityError):   # uma origem desconhecida continua recusada
+        conexao.execute("INSERT INTO partidas (iniciada_em, modo, origem) VALUES ('x', 'importada', 'outro')")
+    # As chaves estrangeiras continuam ligadas à tabela nova: apagar a partida leva a análise e o chat
+    conexao.execute("DELETE FROM partidas WHERE id = 2")
+    assert conexao.execute("SELECT COUNT(*) FROM analises_lances").fetchone()[0] == 0
+    assert conexao.execute("SELECT COUNT(*) FROM chat_professor").fetchone()[0] == 0
+    colunas = [l["name"] for l in conexao.execute("PRAGMA table_info(posicoes)")]
+    assert colunas == ["id", "titulo", "anotacao", "pasta", "fen", "orientacao", "desenhos", "criada_em", "atualizada_em"]
+    conexao.close()
+
+
+def test_migracao_11_num_banco_vazio(tmp_path):
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:10]) + "PRAGMA user_version = 10;COMMIT;")
+    assert banco.migrar(conexao) == 11
+    cursor = conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('x', 'treino')")
+    assert cursor.lastrowid == 1
     conexao.close()

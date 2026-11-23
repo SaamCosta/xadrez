@@ -18,7 +18,7 @@ function porcentagem(valor) {
   return valor === null || valor === undefined ? '—' : `${Math.round(valor)}%`;
 }
 
-function tabela(analise, corJogador, nomeAdversario = 'Computador') {
+function tabela(analise, corJogador, nomeAdversario = 'Computador', nomeJogador = 'Você') {
   const cores = corJogador === 'pretas' ? ['pretas', 'brancas'] : ['brancas', 'pretas'];
   const c = analise.contagens;
   const cabecalho = COLUNAS.map((k) => {
@@ -32,7 +32,7 @@ function tabela(analise, corJogador, nomeAdversario = 'Computador') {
       ${COLUNAS.map((k) => `<td class="analise-${k}">${c[cor][k]}</td>`).join('')}
     </tr>`;
   const mates = MATES.filter((m) => c.brancas[m.chave] || c.pretas[m.chave])
-    .map((m) => `<p class="analise-texto analise-${m.chave}" title="${m.dica}">${m.nome}: você ${c[cores[0]][m.chave]} · ${nomeAdversario.toLowerCase()} ${c[cores[1]][m.chave]}</p>`)
+    .map((m) => `<p class="analise-texto analise-${m.chave}" title="${m.dica}">${m.nome}: ${nomeJogador.toLowerCase()} ${c[cores[0]][m.chave]} · ${nomeAdversario.toLowerCase()} ${c[cores[1]][m.chave]}</p>`)
     .join('');
   const meus = COLUNAS.reduce((soma, k) => soma + c[cores[0]][k], 0);
   const curta = meus < POUCOS_LANCES
@@ -40,12 +40,13 @@ function tabela(analise, corJogador, nomeAdversario = 'Computador') {
   return `
     <table class="analise-tabela">
       <thead><tr><th></th><th scope="col" title="Quanto mais perto de 100%, mais perto dos lances do computador.">Precisão</th>${cabecalho}</tr></thead>
-      <tbody>${linha(cores[0], 'Você')}${linha(cores[1], nomeAdversario)}</tbody>
+      <tbody>${linha(cores[0], nomeJogador)}${linha(cores[1], nomeAdversario)}</tbody>
     </table>
     ${mates}${curta}`;
 }
 
-// `el`: onde desenhar; `partida`: { id, corJogador, terminada, nomeAdversario }; `aoMudar(situacao)` (opcional) recebe
+// `el`: onde desenhar; `partida`: { id, corJogador, terminada, nomeAdversario, nomeJogador? (8.1: "Brancas" numa
+// partida de outras pessoas) }; `aoMudar(situacao)` (opcional) recebe
 // cada resposta do servidor. Devolve a função de limpeza.
 export function montarAnalise(el, partida, aoMudar = () => {}) {
   let ativo = true;
@@ -83,7 +84,7 @@ export function montarAnalise(el, partida, aoMudar = () => {}) {
     }
     if (s.analise) {
       const aviso = s.estado === 'cancelada' ? '<p class="analise-texto">A nova análise foi cancelada; esta é a anterior.</p>' : '';
-      corpo.innerHTML = `${tabela(s.analise, partida.corJogador, partida.nomeAdversario)}${aviso}`;
+      corpo.innerHTML = `${tabela(s.analise, partida.corJogador, partida.nomeAdversario, partida.nomeJogador)}${aviso}`;
       extra.innerHTML = '<button type="button" class="botao botao-texto" data-acao="refazer">Analisar de novo</button>';
       return;
     }

@@ -94,10 +94,10 @@ export function tituloDoFim(fim) {
   return 'Resolvido, depois de errar';
 }
 
-// Tabuleiro livre com o puzzle carregado: a posição de antes do lance do adversário, o lance dele e a
+// Tabuleiro de análise (8.1) com o puzzle carregado: a posição de antes do lance do adversário, o lance dele e a
 // solução; a tela abre na posição em que o jogador estava na vez.
 export function urlAnalise(puzzle) {
   const lances = [puzzle.lance_adversario, ...puzzle.solucao].join(',');
   const parametros = new URLSearchParams({ fen: puzzle.fen_antes, lances, cor: puzzle.cor, ver: '1' });
-  return `#/teste?${parametros}`;
+  return `#/analise?${parametros}`;
 }

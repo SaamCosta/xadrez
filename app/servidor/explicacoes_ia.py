@@ -157,8 +157,11 @@ def descricao_adversario(lados: dict | None) -> str:
     if not _humano(lados):
         nivel = lados.get("nivel") if lados else None
         return f"contra o computador no nível {nivel} (de 1 a 8)" if nivel else "contra o computador"
-    site = NOME_ORIGEM.get(lados.get("origem"), "um site de xadrez")
-    partes = [f"contra outra pessoa, numa partida jogada no {site}"]
+    if lados.get("origem") == "pgn":
+        partes = ["contra outra pessoa, numa partida importada de um arquivo PGN"]
+    else:
+        site = NOME_ORIGEM.get(lados.get("origem"), "um site de xadrez")
+        partes = [f"contra outra pessoa, numa partida jogada no {site}"]
     ritmo = texto_ritmo(lados.get("ritmo"), lados.get("tempo_base_s"), lados.get("incremento_s"))
     extras = [f"ritmo {ritmo}"] if ritmo else []
     if lados.get("jogador_rating"):
@@ -168,6 +171,17 @@ def descricao_adversario(lados: dict | None) -> str:
     if extras:
         partes.append(f"({'; '.join(extras)})")
     return " ".join(partes)
+
+
+# Partida entre outras pessoas (8.1): os DADOS continuam falando do "aluno" (o lado das brancas), com este aviso
+NOTA_DE_OUTROS = ("- Atenção: esta partida NÃO é do aluno. É uma partida entre outras pessoas, importada de um "
+                  "arquivo PGN para ele estudar. Nestes DADOS, \"o aluno\" quer dizer o lado das brancas e "
+                  "\"o adversário\", o lado das pretas. Ao escrever, não diga \"você\" sobre os lances: diga "
+                  "\"as brancas\" e \"as pretas\".")
+
+
+def de_outros(lados: dict | None) -> bool:
+    return bool(lados and lados.get("de_outros"))
 
 
 def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess.Color,
@@ -195,7 +209,8 @@ def fatos_do_lance(linhas: list, i: int, motivos: list[dict], cor_jogador: chess
     humano = _humano(lados)
     adversario = "o adversário do aluno (uma pessoa)" if humano else "o computador, adversário do aluno"
 
-    dados = [
+    dados = [NOTA_DE_OUTROS] if de_outros(lados) else []
+    dados += [
         f"- Quem jogou: {'o aluno (fale com ele usando você)' if do_aluno else adversario}, com as {cor}.",
         f"- Lance jogado: {_rotulo(fen, linha['lance_san'])}. O computador classificou como {NOMES_CLASSE.get(classe, classe)}.",
     ]
@@ -263,7 +278,8 @@ def dados_do_resumo(partida, linhas: list, motivos: list[list[dict]], cor_jogado
     inicial = chess.Board(linhas[0]["fen_antes"]) if linhas else chess.Board()
     contra = (descricao_adversario(lados) if humano
               else f"contra o computador no nível {partida['nivel']} (de 1 a 8)")
-    dados = [
+    dados = [NOTA_DE_OUTROS] if de_outros(lados) else []
+    dados += [
         f"- O aluno jogou com as {cor} {contra}.",
         f"- Resultado: {fim}{f' ({partida['motivo_fim']})' if partida['motivo_fim'] else ''}.",
         f"- Lances da partida: {texto_lances_pt(sans, inicial.fullmove_number, inicial.turn == chess.WHITE)}",
