@@ -346,9 +346,26 @@ CREATE TABLE posicoes (
 CREATE INDEX idx_posicoes_pasta ON posicoes (pasta, titulo);
 """
 
+# Subfase 8.2: as fichas de exercícios geradas (os exercícios e o gabarito como saíram), para abrir de novo pelo
+# código mesmo que o puzzles.db seja trocado ou uma posição mude. Só acrescenta.
+MIGRACAO_12 = """
+CREATE TABLE fichas (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo          TEXT NOT NULL UNIQUE,
+    titulo          TEXT NOT NULL,
+    turma           TEXT NOT NULL DEFAULT '',
+    origem          TEXT NOT NULL CHECK (origem IN ('puzzles', 'posicoes')),
+    parametros      TEXT NOT NULL,
+    itens           TEXT NOT NULL,
+    criada_em       TEXT NOT NULL,
+    impressa_em     TEXT
+);
+CREATE INDEX idx_fichas_criada_em ON fichas (criada_em);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
 MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
-                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10, MIGRACAO_11]
+                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10, MIGRACAO_11, MIGRACAO_12]
 
 
 def marcar_dia(conexao: sqlite3.Connection, tipo: str, quando: str) -> None:

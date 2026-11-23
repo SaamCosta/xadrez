@@ -3,6 +3,12 @@
 O app mostra a seção da versão nova uma vez, na primeira abertura depois de atualizar. Cada versão é um
 título `## X.Y.Z — data`, seguido de itens começando com `- ` (o **negrito** aparece na tela).
 
+## 1.5.0 — 23/11/2026
+- **Fichas de exercícios** (um cartão novo na tela inicial): uma folha A4 com 6 a 12 diagramas numerados para imprimir ou salvar em PDF, com o **gabarito numa folha separada** e os lances em português.
+- Os exercícios vêm dos **puzzles** (escolha o tema, a faixa de rating, quem joga e quantos) ou de **Minhas posições** (uma pasta inteira ou marcadas uma a uma; a resposta sai da anotação de cada posição ou do computador).
+- Cada ficha tem um **código** (por exemplo, K7Q-2MX): pela lista "Fichas feitas" ou pelo código, ela volta igual para imprimir de novo.
+- **Imprimir** abre a janela de impressão (escolha a impressora ou "Microsoft Print to PDF"); **Salvar em PDF** grava dois arquivos na área de trabalho: a ficha, para os alunos, e o gabarito.
+
 ## 1.4.0 — 23/11/2026
 - **Tabuleiro de análise** (um cartão novo na tela inicial, no lugar do "Tabuleiro livre"): monte qualquer posição com a paleta de peças, cole um FEN ou abra uma partida em PGN, ande pelos lances e desenhe **setas e círculos com o botão direito**. A avaliação e o melhor lance do computador só aparecem quando você pedir.
 - **Modo apresentação** para o projetor: o botão ⛶ Apresentar deixa o tabuleiro em tela cheia, bem grande; o painel pode ser escondido, e a tecla Esc volta ao normal.

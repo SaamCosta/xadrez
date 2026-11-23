@@ -39,6 +39,7 @@ from .rotas_analise import criar_rotas_analise
 from .rotas_backup import abrir_no_explorador, criar_rotas_backup
 from .rotas_chat import criar_rotas_chat
 from .rotas_config import criar_rotas_config
+from .rotas_fichas import criar_rotas_fichas
 from .rotas_finais import criar_rotas_finais
 from .rotas_ia import criar_rotas_ia
 from .rotas_importacao import criar_rotas_importacao
@@ -102,7 +103,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               abrir_no_navegador: Callable[[str], object] | None = None,
               abrir_pasta: Callable[[Path], object] | None = None,
               pasta_relatorio: Path | None = None, arquivo_novidades: Path = ARQUIVO_NOVIDADES,
-              pasta_pgn: Path | None = None, tela_cheia: Callable[[bool], bool | None] | None = None) -> FastAPI:
+              pasta_pgn: Path | None = None, tela_cheia: Callable[[bool], bool | None] | None = None,
+              pasta_fichas: Path | None = None, edge_pdf: Callable[[], str | None] | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -117,7 +119,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `pasta_relatorio`: onde gravar o relatório de problema (padrão: a área de trabalho; os testes usam outra).
     `arquivo_novidades`: o NOVIDADES.md da janela "Novidades da versão X" (os testes usam outro).
     `pasta_pgn`: onde salvar os .pgn exportados (padrão: a área de trabalho; os testes usam outra).
-    `tela_cheia`: a tela cheia da janela do modo apresentação (os testes passam uma função falsa)."""
+    `tela_cheia`: a tela cheia da janela do modo apresentação (os testes passam uma função falsa).
+    `pasta_fichas`: onde gravar os PDFs das fichas de exercícios (padrão: a área de trabalho; os testes usam outra).
+    `edge_pdf`: onde está o Edge que cria os PDFs das fichas (os testes podem dizer que não há)."""
     arquivos = arquivos_de_dados(dados)
     info_stockfish = InfoStockfish(exe_stockfish)
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
@@ -278,6 +282,9 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_professor(partidas, chat.calc, dados, ao_importar=analisar_importadas,
                                              abrir_pasta=abrir_pasta, pasta_pgn=pasta_pgn, agora=agora,
                                              **extras_professor))
+    extras_fichas = {"edge": edge_pdf} if edge_pdf else {}
+    app.include_router(criar_rotas_fichas(partidas, arquivos["puzzles"], chat.calc, dados, pasta_pdf=pasta_fichas,
+                                          abrir_pasta=abrir_pasta, **extras_fichas))
     app.include_router(criar_rotas_backup(servico_backup, abrir_pasta))
     app.include_router(criar_rotas_sobre(
         dados, exe_stockfish, versao_banco=lambda: getattr(app.state, "versao_esquema", None),

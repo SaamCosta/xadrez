@@ -1032,3 +1032,51 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
   .tela-analise { padding: 12px; }
   .tela-analise .partida-tabuleiro { width: min(calc(100vh - var(--altura-topo) - 24px), calc(100vw - 360px - 32px - 40px)); min-width: 260px; }
 }
+
+/* ---- Subfase 8.2: fichas de exercícios para imprimir ---- */
+.tela-fichas { max-width: 1240px; margin: 0 auto; padding: 24px; }
+.fichas-corpo { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 20px; align-items: start; }
+.ficha-form { margin: 0; padding: 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.ficha-form fieldset { border: none; margin: 0; padding: 0; }
+.ficha-form legend { padding: 0; margin-bottom: 4px; }
+.ficha-form .ajuste-caixa { font-weight: 400; }
+.ficha-puzzles, .ficha-posicoes { display: flex; flex-direction: column; gap: 10px; }
+.ficha-linha { display: flex; gap: 10px; }
+.ficha-linha .ajuste { flex: 1; min-width: 0; }
+.ajuste input[type="number"] { font: inherit; font-weight: 400; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); width: 100%; }
+.ficha-disponiveis:empty { display: none; }
+.lista-escolha { list-style: none; margin: 0; padding: 4px 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; }
+.lista-escolha li { padding: 3px 8px; }
+.lista-escolha label { font-weight: 400; align-items: flex-start; }
+.lista-escolha small { color: var(--texto-suave); }
+.escolha-ordem { display: inline-block; min-width: 1.2em; font-weight: 700; color: var(--destaque); text-align: right; }
+.ficha-previa { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ficha-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ficha-codigo { margin-right: auto; }
+.ficha-pdf { margin: 0; }
+.ficha-quadro { background: #7d7d7d; border-radius: var(--raio); min-height: 240px; height: calc(100vh - var(--altura-topo) - 170px); display: flex; }
+.ficha-quadro > p { margin: auto; color: #fff; padding: 24px; text-align: center; }
+.ficha-quadro .erro { color: #fff; background: #8e2a22; border-radius: 8px; padding: 12px 16px; }
+.ficha-iframe { flex: 1; width: 100%; border: none; border-radius: var(--raio); background: #7d7d7d; }
+.ficha-impressora { position: fixed; left: -10000px; top: 0; width: 900px; height: 600px; border: none; visibility: hidden; }
+.fichas-feitas { margin-top: 24px; }
+.fichas-feitas h3 { margin: 0; }
+.fichas-feitas .minhas-topo { flex-wrap: wrap; gap: 10px; }
+.ficha-pelo-codigo { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; }
+.ficha-pelo-codigo input { font: inherit; width: 8em; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--borda); text-transform: uppercase; }
+.lista-fichas { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); overflow-x: auto; }
+.tabela-fichas { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tabela-fichas th, .tabela-fichas td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.tabela-fichas th { font-size: 0.85rem; color: var(--texto-suave); background: #faf8f4; }
+.tabela-fichas tbody tr:last-child td { border-bottom: none; }
+.tabela-fichas small { color: var(--texto-suave); }
+.tabela-fichas .acoes-linha { white-space: nowrap; text-align: right; }
+.tabela-fichas td:first-child { white-space: nowrap; }
+@media (max-width: 860px) {
+  .fichas-corpo { grid-template-columns: 1fr; }
+  .ficha-quadro { height: 70vh; }
+}
+@media (max-height: 600px) {
+  .tela-fichas { padding: 12px; }
+  .ficha-quadro { height: calc(100vh - var(--altura-topo) - 120px); min-height: 220px; }
+}

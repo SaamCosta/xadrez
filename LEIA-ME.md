@@ -10,9 +10,9 @@ Stockfish e os 100 mil puzzles já vêm dentro da pasta.
 
 Este guia tem três partes: **Parte 1 — Para todos** (instalar, a primeira abertura, versão nova, os seus dados, os
 backups e o que fazer quando algo dá errado), **Parte 2 — Para quem joga** (cada parte do app, a IA, importar
-partidas, atalhos) e **Parte 3 — Para professores** (o Tabuleiro de análise, o modo apresentação, Minhas posições e
-o PGN). Para o essencial
-numa página só (dá para imprimir), abra o **`GUIA-RAPIDO.html`**, nesta pasta.
+partidas, atalhos) e **Parte 3 — Para professores** (o Tabuleiro de análise, o modo apresentação, Minhas posições,
+as fichas de exercícios para imprimir e o PGN). Para o essencial numa página só (dá para imprimir), abra o
+**`GUIA-RAPIDO.html`**, nesta pasta.
 
 ---
 
@@ -332,7 +332,7 @@ hora e fica guardado no `config.json`.
 ## Parte 3 — Para professores
 
 O app foi pensado para quem joga, mas desde a versão 1.4.0 tem ferramentas para a aula: o **Tabuleiro de análise**,
-**Minhas posições** e o **PGN** (abrir, importar e exportar).
+**Minhas posições** e o **PGN** (abrir, importar e exportar); desde a 1.5.0, as **fichas de exercícios para imprimir**.
 
 ### Tabuleiro de análise (cartão na tela inicial)
 
@@ -376,6 +376,34 @@ posições prontas em Minhas posições.
 - Para mudar as peças ou as setas de uma posição salva, abra-a, mude e use **Salvar posição → Salvar alterações**
   (ou "Salvar como nova").
 
+### Fichas de exercícios para imprimir (cartão na tela inicial)
+
+Uma **folha A4** com diagramas numerados (as coordenadas em volta, "Brancas jogam" ou "Pretas jogam" e um espaço para
+a resposta) e o **gabarito numa folha separada**, com os lances em português (R D T B C). Os lances de quem joga
+aparecem em negrito; os outros são as respostas esperadas do adversário.
+
+- **De onde vêm os exercícios:**
+  - **Do banco de puzzles**: escolha o **tema** (Garfo, Cravada, Mate em 2…), a **faixa de rating** (por exemplo, de
+    600 a 900), quantos exercícios (**6 a 12**), **quem joga** (tanto faz, só as brancas, só as pretas) e o
+    **tamanho da resposta** (1 lance, até 2, até 3). O app diz antes quantos puzzles servem. Nunca repete um puzzle
+    nem põe dois da mesma partida.
+  - **De Minhas posições**: uma **pasta** inteira (com mais de 12 posições, ele sorteia 12) ou **marcadas uma a uma**
+    (a ordem dos cliques é a ordem dos diagramas). A resposta do gabarito é a **anotação** de cada posição — escreva a
+    solução ali, do seu jeito. Uma posição **sem anotação** recebe a resposta do **computador** (o melhor lance, a
+    continuação e a avaliação em palavras, avisado no gabarito); ou escolha "Do computador, em todas".
+- **Título** (sem preencher, é o tema ou a pasta), **Turma ou aluno** (opcional, sai no alto da folha) e o
+  **Tabuleiro**: do lado de quem joga, brancas sempre embaixo ou (nas posições) como foi salva.
+- **Montar a ficha** mostra a folha e o gabarito ao lado. **Sortear outros exercícios** troca por outra (a anterior
+  sai da lista se não foi impressa).
+- **Imprimir a ficha** e **Imprimir o gabarito** abrem a janela de impressão do app: escolha a impressora (em retrato,
+  como vem) ou **"Microsoft Print to PDF"**. **Salvar em PDF** grava dois arquivos na **área de trabalho**: a ficha
+  (para mandar aos alunos) e o gabarito ("Mostrar o arquivo" abre a pasta).
+- **Cada ficha tem um código** (por exemplo, **K7Q-2MX**, no canto da folha e do gabarito). Em **Fichas feitas**, a
+  lista guarda as fichas com o código; **Abrir** (ou "Abrir pelo código") mostra de novo a mesma ficha, com os mesmos
+  exercícios e o mesmo gabarito, mesmo que você tenha mudado as posições depois. Útil para imprimir mais cópias ou
+  achar o gabarito de uma folha antiga.
+- As setas e os círculos das posições salvas **não** vão para a ficha (poderiam entregar a resposta).
+
 ### PGN: importar e exportar partidas
 
 - **Minhas partidas → Importar um arquivo PGN**: escolha o arquivo (ou cole o texto) e diga de quem são as partidas:
@@ -411,7 +439,6 @@ posições prontas em Minhas posições.
 
 ### O que vem nas próximas versões
 
-- **Fichas de exercícios para imprimir** (de puzzles por tema ou de Minhas posições), com gabarito.
 - Talvez: vários perfis na mesma instalação e lições próprias para passar aos alunos.
 
 ---

@@ -248,7 +248,7 @@ def test_migracao_11_refaz_partidas_sem_perder_nada(tmp_path):
     conexao.execute("DELETE FROM partidas WHERE id = 4")  # a última apagada: o id 4 não pode voltar
     conexao.commit()
 
-    assert banco.migrar(conexao) == 11
+    assert banco.migrar(conexao) == len(banco.MIGRACOES)
     assert conexao.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     linhas = conexao.execute("SELECT id, modo, origem, id_externo, adversario, de_outros FROM partidas ORDER BY id")
     assert [tuple(l) for l in linhas] == [(1, "treino", "app", None, None, 0), (2, "treino", "app", None, None, 0),
@@ -281,7 +281,33 @@ def test_migracao_11_num_banco_vazio(tmp_path):
     arquivo = tmp_path / "xadrez.db"
     conexao = banco.conectar(arquivo)
     conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:10]) + "PRAGMA user_version = 10;COMMIT;")
-    assert banco.migrar(conexao) == 11
+    assert banco.migrar(conexao) == len(banco.MIGRACOES)
     cursor = conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('x', 'treino')")
     assert cursor.lastrowid == 1
+    conexao.close()
+
+
+def test_migracao_12_so_acrescenta_a_tabela_das_fichas(tmp_path):
+    """Um banco na versão 11 com partidas e posições: a 12 cria `fichas` e não mexe em mais nada."""
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:11]) + "PRAGMA user_version = 11;COMMIT;")
+    conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('2026-11-23T10:00:00', 'treino')")
+    conexao.execute("INSERT INTO posicoes (titulo, fen, criada_em, atualizada_em) VALUES ('P', '8/8/8/8/8/8/8/8 w - - 0 1',"
+                    " 'x', 'x')")
+    conexao.commit()
+    tabelas_antes = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert banco.migrar(conexao) == 12
+    tabelas = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert tabelas - tabelas_antes == {"fichas"}
+    assert conexao.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] == 1
+    assert conexao.execute("SELECT COUNT(*) FROM posicoes").fetchone()[0] == 1
+    conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
+                    " VALUES ('K7Q2MX', 'T', 'puzzles', '{}', '[]', 'x')")
+    with pytest.raises(sqlite3.IntegrityError):  # o código é único
+        conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
+                        " VALUES ('K7Q2MX', 'T', 'puzzles', '{}', '[]', 'x')")
+    with pytest.raises(sqlite3.IntegrityError):  # só as duas origens
+        conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
+                        " VALUES ('AAAAAA', 'T', 'outra', '{}', '[]', 'x')")
     conexao.close()

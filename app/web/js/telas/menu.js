@@ -11,6 +11,7 @@ const CARTOES = [
   { titulo: 'Aprender', icone: '♛', texto: 'Lições passo a passo e o treino de aberturas e de finais.', rota: '/aprender' },
   { titulo: 'Tabuleiro de análise', icone: '♙', texto: 'Monte posições, abra um PGN, desenhe setas e mostre no projetor.', rota: '/analise' },
   { titulo: 'Minhas posições', icone: '♖', texto: 'As posições que você salvou para a aula, por pasta ou tema.', rota: '/posicoes' },
+  { titulo: 'Fichas de exercícios', icone: '♘', texto: 'Uma folha A4 com diagramas para imprimir ou salvar em PDF, com o gabarito.', rota: '/fichas' },
   { titulo: 'Progresso', icone: '♚', texto: 'Sua evolução, os erros que mais se repetem e o que estudar hoje.', rota: '/progresso' },
   { titulo: 'Configurações', icone: '⚙', texto: 'O tamanho das letras, a IA opcional, a análise, seus usuários do Lichess e do Chess.com e os backups.', rota: '/configuracoes' },
 ];
