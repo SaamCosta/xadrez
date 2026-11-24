@@ -96,3 +96,17 @@ export function porcentagemDoPasso(passo, total, resolvido) {
   if (!total) return 0;
   return Math.round((100 * (passo + (resolvido ? 1 : 0))) / total);
 }
+
+// O que aparece acima do título da lição: o módulo da trilha ou, numa lição do professor (8.4), quem fez
+export function cabecalhoDaLicao(licao) {
+  if (licao.modulo) return `Módulo ${licao.modulo.numero}: ${licao.modulo.titulo} · Lição ${licao.numero}`;
+  const autor = licao.professor?.autor;
+  return autor ? `Lição do professor · ${autor}` : 'Lição do professor';
+}
+
+// Para onde volta o "Voltar": a trilha ou as lições dos professores (8.4)
+export function voltarDaLicao(licao) {
+  return licao?.modulo || !licao?.professor
+    ? { href: '#/aprender', texto: 'Voltar à trilha' }
+    : { href: '#/licoes-professor', texto: 'Voltar às lições dos professores' };
+}

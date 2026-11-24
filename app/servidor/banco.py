@@ -363,9 +363,39 @@ CREATE TABLE fichas (
 CREATE INDEX idx_fichas_criada_em ON fichas (criada_em);
 """
 
+# Subfase 8.4: as listas de exercícios que o professor monta (para editar e salvar como arquivo .xadrez-licao) e as
+# lições que o aluno importou de um arquivo (o conteúdo já conferido e limpo, com o progresso dela). Só acrescenta.
+MIGRACAO_13 = """
+CREATE TABLE listas_professor (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid             TEXT NOT NULL UNIQUE,
+    titulo          TEXT NOT NULL,
+    resumo          TEXT NOT NULL DEFAULT '',
+    autor           TEXT NOT NULL DEFAULT '',
+    exercicios      TEXT NOT NULL DEFAULT '[]',
+    criada_em       TEXT NOT NULL,
+    atualizada_em   TEXT NOT NULL,
+    salva_em        TEXT
+);
+CREATE TABLE licoes_importadas (
+    uid             TEXT PRIMARY KEY,
+    titulo          TEXT NOT NULL,
+    autor           TEXT NOT NULL DEFAULT '',
+    conteudo        TEXT NOT NULL,
+    impressao       TEXT NOT NULL,
+    importada_em    TEXT NOT NULL,
+    atualizada_em   TEXT NOT NULL,
+    status          TEXT CHECK (status IN ('iniciada', 'concluida')),
+    estrelas        INTEGER NOT NULL DEFAULT 0 CHECK (estrelas BETWEEN 0 AND 3),
+    tentativas      INTEGER NOT NULL DEFAULT 0,
+    iniciada_em     TEXT,
+    concluida_em    TEXT
+);
+"""
+
 # A posição na lista é o número da migração (a primeira é a 1)
 MIGRACOES: list[str] = [MIGRACAO_1, MIGRACAO_2, MIGRACAO_3, MIGRACAO_4, MIGRACAO_5, MIGRACAO_6, MIGRACAO_7,
-                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10, MIGRACAO_11, MIGRACAO_12]
+                        MIGRACAO_8, MIGRACAO_9, MIGRACAO_10, MIGRACAO_11, MIGRACAO_12, MIGRACAO_13]
 
 
 def marcar_dia(conexao: sqlite3.Connection, tipo: str, quando: str) -> None:

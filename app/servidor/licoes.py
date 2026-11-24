@@ -465,6 +465,20 @@ def normalizar_licao(dados: object, licao_id: str) -> tuple[dict, list[str]]:
     return licao, problema.lista
 
 
+def normalizar_exercicio(dados: object, onde: str) -> tuple[dict, list[str]]:
+    """Confere um passo "exercicio" solto (as listas do professor, 8.4) com as mesmas regras das lições da
+    trilha. Devolve (passo normalizado, problemas); cada problema começa por `onde` ("exercício 3")."""
+    problema = _Problemas()
+    problema.onde = onde
+    if not isinstance(dados, dict):
+        problema("não é um objeto JSON")
+        return {}, problema.lista
+    passo = _passo_exercicio(dados, problema)
+    passo["tipo"] = "exercicio"
+    passo["titulo"] = _texto(dados, "titulo", problema, obrigatorio=False)
+    return passo, problema.lista
+
+
 def _ler_json(arquivo: Path, problemas: list[str]) -> object:
     try:
         return json.loads(arquivo.read_text(encoding="utf-8"))

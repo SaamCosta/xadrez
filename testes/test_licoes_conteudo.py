@@ -14,13 +14,9 @@ import chess
 import chess.engine
 import pytest
 
-from app.servidor import licoes
+from app.servidor import conferencia_licoes, licoes
 
-PROFUNDIDADE = chess.engine.Limit(depth=12)
-MATE_CP = 100_000
-FOLGA_ACEITAS = 80       # uma resposta aceita pode ficar até isto (centipeões) abaixo do melhor lance
-DISTANCIA_MINIMA = 100   # um lance fora da lista tem de ficar pelo menos isto abaixo da pior resposta aceita
-PERDA_CONCEITUAL = 150   # num exercício conceitual, a resposta não pode perder mais que isto
+MATE_CP = conferencia_licoes.MATE_CP
 
 
 @pytest.fixture(scope="module")
@@ -90,46 +86,15 @@ def test_exercicios_de_mate_terminam_em_mate(trilha):
 
 def notas(motor, board: chess.Board) -> dict[str, tuple[int, int | None]]:
     """Cada lance legal -> (centipeões do ponto de vista de quem joga, mate em N ou None)."""
-    infos = motor.analisar(board, PROFUNDIDADE, multipv=board.legal_moves.count(), jogo=board.fen())
-    resultado = {}
-    for info in infos:
-        nota = info["score"].pov(board.turn)
-        resultado[info["pv"][0].uci()] = (nota.score(mate_score=MATE_CP), nota.mate())
+    resultado = conferencia_licoes.notas(motor, board)
     assert len(resultado) == board.legal_moves.count()
     return resultado
 
 
-def da_mate(board: chess.Board, uci: str) -> bool:
-    depois = board.copy(stack=False)
-    depois.push_uci(uci)
-    return depois.is_checkmate()
-
-
 def conferir_etapa(motor, onde: str, board: chess.Board, etapa: dict, conceitual: bool) -> None:
-    aval = notas(motor, board)
-    melhor_cp, melhor_mate = max(aval.values(), key=lambda nota: nota[0])
-    aceitas = [uci for uci in etapa["respostas"] if uci in aval]
-    assert aceitas, f"{onde}: nenhuma resposta existe em {board.fen()}"
-    if conceitual:
-        for uci in aceitas:
-            cp, mate = aval[uci]
-            assert (mate is not None and mate > 0) or melhor_cp - cp <= PERDA_CONCEITUAL, \
-                f"{onde}: a resposta {uci} é um lance ruim ({cp} contra {melhor_cp})"
-        return
-    if melhor_mate is not None and melhor_mate > 0:
-        for uci in aceitas:
-            assert aval[uci][1] == melhor_mate, f"{onde}: {uci} não dá mate em {melhor_mate}"
-        for uci, (_, mate) in aval.items():
-            if uci not in aceitas and mate == melhor_mate:
-                assert etapa["aceita_mate"] and da_mate(board, uci), \
-                    f"{onde}: {uci} também dá mate em {melhor_mate} e não está nas respostas"
-        return
-    pior_aceita = min(aval[uci][0] for uci in aceitas)
-    assert melhor_cp - pior_aceita <= FOLGA_ACEITAS, f"{onde}: há resposta aceita bem pior que o melhor lance"
-    for uci, (cp, _) in aval.items():
-        if uci not in aceitas:
-            assert pior_aceita - cp >= DISTANCIA_MINIMA, \
-                f"{onde}: {uci} ({cp}) é quase tão bom quanto as respostas ({pior_aceita}) e não está na lista"
+    """O critério de conferencia_licoes (o mesmo das listas do professor, 8.4)."""
+    problemas = conferencia_licoes.problemas_da_etapa(board, notas(motor, board), etapa, conceitual)
+    assert not problemas, f"{onde} ({board.fen()}): {'; '.join(problemas)}"
 
 
 @pytest.mark.lento
@@ -157,10 +122,8 @@ def test_erros_comuns_sao_piores_que_as_respostas(trilha, motor):
         if not etapa["erros"]:
             continue
         board = chess.Board(passo["fen"])
-        aval = notas(motor, board)
-        resposta = aval[etapa["respostas"][0]][0]
-        for uci in etapa["erros"]:
-            assert aval[uci][0] < resposta, f"{onde}: o erro comum {uci} não é pior que a resposta"
+        problemas = conferencia_licoes.problemas_dos_erros(board, notas(motor, board), etapa)
+        assert not problemas, f"{onde}: {'; '.join(problemas)}"
 
 
 @pytest.mark.lento

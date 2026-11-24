@@ -33,7 +33,7 @@ from pathlib import Path
 import chess
 import chess.engine
 
-from . import adversario, licoes, puzzles
+from . import adversario, licoes, licoes_professor, puzzles
 from .ajudas import material
 from .motor import PRIORIDADE_PARTIDA, Motor, MotorIndisponivel
 from .partidas import ErroPartida
@@ -312,8 +312,10 @@ class Sessao:
 class TreinoLicoes:
     def __init__(self, progresso: ProgressoLicoes, motor: Motor | None, pasta: Path = licoes.PASTA,
                  sorteio: random.Random | None = None, arquivo_puzzles: Path | None = None,
-                 puzzles_vistos: Callable[[], set[str]] | None = None, sessoes: SessoesSalvas | None = None):
+                 puzzles_vistos: Callable[[], set[str]] | None = None, sessoes: SessoesSalvas | None = None,
+                 importadas: "licoes_professor.LicoesImportadas | None" = None):
         self.progresso = progresso
+        self.importadas = importadas                  # as lições dos professores (8.4): ids "prof:<uid>"
         self.sessoes = sessoes                        # as sessões gravadas no banco (7.1); None = só na memória
         self.motor = motor
         self.pasta = pasta
@@ -385,7 +387,8 @@ class TreinoLicoes:
 
     # ---- Abrir e avançar -----------------------------------------------------------------------------
 
-    def abrir(self, licao_id: str, recomecar: bool = False) -> dict:
+    def _da_trilha(self, licao_id: str) -> tuple[dict, dict | None, bool, dict]:
+        """A lição da trilha, o progresso dela, se já foi concluída e o que a tela mostra no topo."""
         conteudo = self.conteudo
         licao = conteudo.licoes.get(licao_id)
         if licao is None:
@@ -395,6 +398,37 @@ class TreinoLicoes:
         if not self.liberada(licao_id, concluidas):
             anterior = conteudo.licoes[conteudo.anterior(licao_id)]["titulo"]
             raise ErroPartida(f'Esta lição ainda está bloqueada. Conclua antes a lição "{anterior}".', 409)
+        modulo = next(m for m in conteudo.modulos if m["id"] == licao["modulo"])
+        topo = {"numero": conteudo.ordem.index(licao_id) + 1,
+                "modulo": {"numero": modulo["numero"], "titulo": modulo["titulo"]}, "professor": None}
+        return licao, progresso.get(licao_id), licao_id in concluidas, topo
+
+    def _do_professor(self, licao_id: str) -> tuple[dict, dict | None, bool, dict]:
+        """Uma lição importada de um arquivo do professor (8.4): sem trilha nem desbloqueio."""
+        licao = self.importadas.licao(licao_id) if self.importadas else None
+        if licao is None:
+            raise ErroPartida("Esta lição do professor não está mais aqui. Importe o arquivo de novo.", 404)
+        feito = self.importadas.progresso(licao_id)
+        topo = {"numero": None, "modulo": None, "professor": {"autor": licao["autor"]}}
+        return licao, feito, bool(feito and feito["status"] == "concluida"), topo
+
+    def _iniciar_progresso(self, licao_id: str) -> None:
+        if licoes_professor.e_do_professor(licao_id):
+            self.importadas.iniciar(licao_id)
+        else:
+            self.progresso.iniciar(licao_id)
+
+    def esquecer(self, licao_id: str) -> None:
+        """Tira da memória as sessões de uma lição (a lição do professor removida)."""
+        with self._trava:
+            for antiga in [s for s in self._sessoes.values() if s.licao["id"] == licao_id]:
+                del self._sessoes[antiga.id]
+
+    def abrir(self, licao_id: str, recomecar: bool = False) -> dict:
+        if licoes_professor.e_do_professor(licao_id):
+            licao, feito, ja_concluida, topo = self._do_professor(licao_id)
+        else:
+            licao, feito, ja_concluida, topo = self._da_trilha(licao_id)
         aviso = None
         with self._trava:
             sessao = None if recomecar else next(
@@ -410,20 +444,16 @@ class TreinoLicoes:
                 sessao = Sessao(next(self._ids), licao)
                 self._entrar(sessao)
                 self._guardar(sessao)
-                self.progresso.iniciar(licao_id)
+                self._iniciar_progresso(licao_id)
                 self._salvar(sessao)
-        modulo = next(m for m in conteudo.modulos if m["id"] == licao["modulo"])
-        feito = progresso.get(licao_id)
         return {
             "licao": {
-                "id": licao_id, "titulo": licao["titulo"], "resumo": licao["resumo"],
-                "numero": conteudo.ordem.index(licao_id) + 1,
-                "modulo": {"numero": modulo["numero"], "titulo": modulo["titulo"]},
+                "id": licao_id, "titulo": licao["titulo"], "resumo": licao["resumo"], **topo,
                 "passos": [licoes.publico(passo) for passo in licao["passos"]],
             },
             "continuando": continuando,
             "aviso": aviso,
-            "ja_concluida": licao_id in concluidas,
+            "ja_concluida": ja_concluida,
             "estrelas": feito["estrelas"] if feito else 0,
             "estado": self._estado(sessao),
         }
@@ -469,6 +499,8 @@ class TreinoLicoes:
         if versao != impressao(licao):
             log.info("Lição %s mudou desde a sessão salva: recomeça do início", licao["id"])
             self.sessoes.apagar("licao", licao["id"])
+            if licoes_professor.e_do_professor(licao["id"]):
+                return None, "O professor mandou uma versão nova desta lição, por isso ela recomeçou do início."
             return None, "Esta lição mudou numa versão nova do app, por isso ela recomeçou do início."
         try:
             return Sessao.de_json(next(self._ids), licao, dados), None
@@ -526,9 +558,17 @@ class TreinoLicoes:
             return {"estado": self._estado(s), "fim": s.fim}
 
     def _concluir(self, s: Sessao) -> dict:
-        conteudo = self.conteudo
         licao_id = s.licao["id"]
         estrelas = estrelas_por(s.erros + s.dicas)
+        if licoes_professor.e_do_professor(licao_id):
+            registro = self.importadas.concluir(licao_id, estrelas)
+            return {
+                "licao": {"id": licao_id, "titulo": s.licao["titulo"]},
+                "estrelas": estrelas, "melhor": registro["melhor"], "estrelas_antes": registro["estrelas_antes"],
+                "primeira_vez": registro["primeira_vez"], "erros": s.erros, "dicas": s.dicas,
+                "proxima": None, "modulo": None, "professor": {"autor": s.licao["autor"]},
+            }
+        conteudo = self.conteudo
         registro = self.progresso.concluir(licao_id, estrelas)
         proxima_id = conteudo.proxima(licao_id)
         proxima = conteudo.licoes[proxima_id] if proxima_id else None

@@ -26,6 +26,7 @@ from .explicacoes_ia import ExplicacoesIA
 from .ia import ClienteIA
 from .importacao_partidas import ANALISAR_AO_IMPORTAR, ImportadorPartidas
 from .importacao_puzzles import ImportadorPuzzles
+from .licoes_professor import LicoesImportadas, ListasProfessor
 from .logs import configurar_logs
 from .motor import Motor, MotorIndisponivel
 from .partidas import ErroPartida, Partidas
@@ -45,6 +46,7 @@ from .rotas_finais import criar_rotas_finais
 from .rotas_ia import criar_rotas_ia
 from .rotas_importacao import criar_rotas_importacao
 from .rotas_licoes import criar_rotas_licoes
+from .rotas_licoes_professor import criar_rotas_licoes_professor
 from .rotas_partidas import criar_rotas
 from .rotas_primeiro_uso import criar_rotas_primeiro_uso
 from .rotas_professor import criar_rotas_professor
@@ -115,7 +117,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               pasta_relatorio: Path | None = None, arquivo_novidades: Path = ARQUIVO_NOVIDADES,
               pasta_pgn: Path | None = None, tela_cheia: Callable[[bool], bool | None] | None = None,
               pasta_fichas: Path | None = None, edge_pdf: Callable[[], str | None] | None = None,
-              pasta_perfil: Path | None = None, compartilhados: Compartilhados | None = None) -> FastAPI:
+              pasta_perfil: Path | None = None, compartilhados: Compartilhados | None = None,
+              pasta_licoes_professor: Path | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -136,7 +139,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `pasta_perfil` (8.3): a pasta do perfil (dados/perfis/<id>), com o banco e as preferências dele; sem ela, o
     banco e o config.json ficam direto em `dados` (como antes da 8.3 e nos testes).
     `compartilhados` (8.3): o que é da instalação e não do perfil (o backup diário, a importação de puzzles e
-    a verificação do Stockfish); quem os criou (`perfis_app.AppPerfis`) é quem os abre e fecha."""
+    a verificação do Stockfish); quem os criou (`perfis_app.AppPerfis`) é quem os abre e fecha.
+    `pasta_licoes_professor` (8.4): onde salvar os .xadrez-licao (padrão: a área de trabalho; os testes usam outra)."""
     arquivos = arquivos_de_dados(dados, perfil=pasta_perfil)
     info_stockfish = compartilhados.info_stockfish if compartilhados else InfoStockfish(exe_stockfish)
     if compartilhados:
@@ -157,8 +161,12 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     # As sessões dos treinos em andamento, gravadas no banco para continuar depois de fechar o app (7.1)
     sessoes = SessoesSalvas(arquivos["banco"], agora=agora)
     progresso_licoes = ProgressoLicoes(arquivos["banco"], agora=agora)
+    # As lições dos professores (8.4): as importadas pelo aluno e as listas que o professor monta (banco do perfil)
+    licoes_importadas = LicoesImportadas(arquivos["banco"], agora=agora)
+    listas_professor = ListasProfessor(arquivos["banco"], motor, agora=agora)
     treino_licoes = TreinoLicoes(progresso_licoes, motor, pasta_licoes, arquivo_puzzles=arquivos["puzzles"],
-                                 puzzles_vistos=progresso_puzzles.vistos, sessoes=sessoes)
+                                 puzzles_vistos=progresso_puzzles.vistos, sessoes=sessoes,
+                                 importadas=licoes_importadas)
     progresso_aberturas = ProgressoAberturas(arquivos["banco"], agora=agora)
     treino_aberturas = TreinoAberturas(progresso_aberturas, pasta_aberturas, sessoes=sessoes)
     progresso_finais = ProgressoFinais(arquivos["banco"], agora=agora)
@@ -198,7 +206,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         partidas.salvar_abertas, importador_partidas.encerrar, analisador.encerrar] + (
         [] if compartilhados else [importador.encerrar]) + [
         motor.encerrar, partidas.fechar, progresso_puzzles.fechar, progresso_licoes.fechar,
-        progresso_aberturas.fechar, progresso_finais.fechar, sessoes.fechar]
+        progresso_aberturas.fechar, progresso_finais.fechar, sessoes.fechar, licoes_importadas.fechar,
+        listas_professor.fechar]
 
     def iniciar() -> None:
         configurar_logs(arquivos["logs"])
@@ -293,6 +302,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     app.include_router(criar_rotas_analise(analisador))
     app.include_router(criar_rotas_puzzles(arquivos["puzzles"], importador, treino))
     app.include_router(criar_rotas_licoes(treino_licoes))
+    app.include_router(criar_rotas_licoes_professor(listas_professor, licoes_importadas, treino_licoes, dados,
+                                                    pasta_arquivos=pasta_licoes_professor, abrir_pasta=abrir_pasta))
     app.include_router(criar_rotas_aberturas(treino_aberturas))
     app.include_router(criar_rotas_finais(treino_finais))
     app.include_router(criar_rotas_config(arquivos["config"], cliente_ia))

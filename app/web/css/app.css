@@ -1113,3 +1113,60 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
 .perfil-acoes { display: flex; justify-content: center; gap: 4px; padding: 0 8px 10px; }
 .form-perfil { width: min(360px, 100%); }
 .perfil-entrar .selo { position: static; background: var(--destaque-claro); color: var(--destaque-escuro); }
+
+/* Lições e listas do professor (8.4) */
+.abas { flex-wrap: wrap; }
+.ajuste input[type="text"], .ajuste textarea { font: inherit; font-weight: 400; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); }
+.ajuste textarea { resize: vertical; }
+.ajuste-marca { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
+.ajuste-marca input { margin-top: 4px; flex: none; }
+.licoes-professor { display: flex; flex-direction: column; gap: 16px; }
+.licoes-professor .acoes { justify-content: flex-start; }
+.botao-arquivo { cursor: pointer; }
+.botao-arquivo:focus-within { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.importar-resultado { margin: 0; }
+.importar-resultado:empty { display: none; }
+.licao-prof { display: flex; align-items: center; gap: 6px; }
+.licao-prof .licao-item { flex: 1; min-width: 0; }
+.licao-titulo, .licao-resumo { overflow-wrap: anywhere; }
+.licao-info { color: var(--texto-suave); font-size: 0.82rem; }
+.listas, .lista-editor { max-width: 1180px; margin: 0 auto; padding: 24px; }
+.listas .minhas-topo, .lista-editor .minhas-topo { flex-wrap: wrap; gap: 10px; }
+.listas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-item { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); color: inherit; text-decoration: none; }
+.lista-item:hover { border-color: var(--destaque); }
+.lista-titulo { font-weight: 600; overflow-wrap: anywhere; }
+.lista-info { color: var(--texto-suave); font-size: 0.88rem; }
+.lista-dados { max-width: 760px; }
+.lista-topo-exercicios { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lista-topo-exercicios h3 { margin: 0; }
+.exercicios-lista { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.exercicio-cartao { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.exercicio-cartao .mini-tabuleiro { width: 120px; height: 120px; }
+.exercicio-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.exercicio-texto h4 { margin: 0; overflow-wrap: anywhere; }
+.exercicio-texto p { margin: 0; font-size: 0.9rem; }
+.lista-salvar { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.lista-salvar h3 { margin: 0 0 4px; }
+.lista-resultado ul { margin: 4px 0 0; padding-left: 20px; }
+.lista-resultado p { margin: 4px 0; }
+.exercicio-editor { display: grid; grid-template-columns: minmax(240px, min(calc(100vh - var(--altura-topo) - 120px), 520px)) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.exercicio-tabuleiro .tabuleiro { width: 100%; aspect-ratio: 1; height: auto; }
+.exercicio-campos { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.exercicio-campos .ajustes { margin: 0; }
+.lance-escolha { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--destaque); border-radius: var(--raio); background: var(--superficie); }
+.lance-escolha p { margin: 0 0 6px; }
+.lance-escolha .acoes { justify-content: flex-start; flex-wrap: wrap; }
+.lance-escolha .retorno-erro { margin-top: 8px; }
+.lances-lista { margin: 2px 0 8px; padding-left: 20px; }
+.lances-lista li { overflow-wrap: anywhere; }
+.lances-do-exercicio p { margin: 4px 0 0; }
+.lembrete-anotacao { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--destaque-claro); font-size: 0.9rem; overflow-wrap: anywhere; }
+.escolher-posicoes ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.escolher-posicoes label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 8px; cursor: pointer; }
+.escolher-posicoes small { display: block; color: var(--texto-suave); }
+.modal:has(.escolher-posicoes) { width: min(600px, 100%); }
+.progresso-licoes-prof ul { margin: 0 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 860px) { .exercicio-editor { grid-template-columns: 1fr; } .exercicio-tabuleiro { max-width: 420px; } }
+@media (max-width: 420px) { .exercicio-cartao { grid-template-columns: 1fr; } }
+.lista-editor .ajuste textarea { font-family: inherit; font-size: 0.95rem; }

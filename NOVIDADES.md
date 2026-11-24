@@ -3,6 +3,12 @@
 O app mostra a seção da versão nova uma vez, na primeira abertura depois de atualizar. Cada versão é um
 título `## X.Y.Z — data`, seguido de itens começando com `- ` (o **negrito** aparece na tela).
 
+## 1.7.0 — 24/11/2026
+- **Lições dos professores:** em Aprender, a aba nova **Dos professores**. Quando um professor mandar um arquivo **.xadrez-licao**, salve no computador e use "Importar um arquivo de lição": a lista vira uma lição, com **estrelas, dicas** e o "continuar de onde parou", como as da trilha. Dá para ter várias ao mesmo tempo.
+- **Para professores — Listas de exercícios:** em Minhas posições, o botão **Listas de exercícios** monta uma lista com as suas posições salvas. Em cada uma, jogue no tabuleiro a resposta certa (e, se quiser, os erros comuns, com o que o aluno vai ler) e escreva o texto, a dica e o acerto.
+- **Salvar o arquivo** confere cada resposta com o computador antes (uma resposta errada, ou outro lance tão bom quanto ela, aparece para você acertar) e grava o .xadrez-licao na área de trabalho, para mandar aos alunos. **Experimentar como aluno** abre a lista como lição, no seu perfil.
+- As estrelas dessas lições aparecem no **Progresso**, numa seção "Lições dos professores". Cada perfil tem as suas.
+
 ## 1.6.0 — 24/11/2026
 - **Perfis:** vários jogadores no mesmo computador (a família, o computador da sala), cada um com as **próprias partidas, o progresso, as posições, as fichas, o tamanho das letras e as contas do Lichess e do Chess.com**. As chaves da IA valem para todos.
 - Para criar um perfil: na tela inicial, clique em **Perfis** (embaixo dos cartões) e em "+ Novo perfil". Um perfil novo começa do zero, com as boas-vindas.

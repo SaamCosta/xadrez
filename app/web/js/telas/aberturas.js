@@ -11,6 +11,7 @@ export const ABAS_APRENDER = `
     <a class="aba" data-aba="licoes" href="#/aprender">Lições</a>
     <a class="aba" data-aba="aberturas" href="#/aberturas">Aberturas</a>
     <a class="aba" data-aba="finais" href="#/finais">Finais</a>
+    <a class="aba" data-aba="professores" href="#/licoes-professor">Dos professores</a>
   </nav>`;
 
 function htmlAbertura(a) {

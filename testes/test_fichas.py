@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.servidor import fichas
+from app.servidor.banco import MIGRACOES
 from app.servidor.caminhos import DADOS
 from app.servidor.chat_professor import Calculadora
 from app.servidor.ficha_pagina import diagrama, layout, pagina, simbolos_das_pecas
@@ -467,7 +468,7 @@ def test_pdf_sem_edge(tmp_path):
 def test_migracao_12_cria_a_tabela_das_fichas(cliente):
     linhas = cliente.app.state.partidas.consultar("SELECT sql FROM sqlite_master WHERE name = 'fichas'")
     assert linhas and "codigo          TEXT NOT NULL UNIQUE" in linhas[0][0]
-    assert cliente.get("/api/saude").json()["banco"]["versao_esquema"] == 12
+    assert cliente.get("/api/saude").json()["banco"]["versao_esquema"] == len(MIGRACOES)
 
 
 def test_interface_tem_a_tela_das_fichas():

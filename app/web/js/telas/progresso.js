@@ -111,6 +111,21 @@ function htmlErros(erros, baixados) {
       ${baixados ? '' : ' Baixe os puzzles para treinar os temas dos seus erros.'}</p>`;
 }
 
+// As lições dos professores (8.4): só aparece com alguma importada; as estrelas de cada uma
+function htmlLicoesProfessor(lp) {
+  if (!lp || !lp.licoes) return '';
+  const itens = lp.lista.map((l) => `
+    <li><a href="#/licao?id=${encodeURIComponent(l.id)}">${escapar(l.titulo)}</a>${l.autor ? ` <small>· ${escapar(l.autor)}</small>` : ''}
+      <span class="licao-estrelas" title="${l.estrelas} de 3 estrelas">${l.situacao === 'concluida' ? textoEstrelas(l.estrelas) : ''}</span>
+      ${l.situacao === 'concluida' ? '' : `<small>${l.situacao === 'iniciada' ? 'começada' : 'ainda não feita'}</small>`}</li>`).join('');
+  return `
+    <section class="progresso-bloco progresso-largo progresso-licoes-prof">
+      <h3>Lições dos professores <small>${lp.concluidas} de ${lp.licoes} · ★ ${lp.estrelas} de ${lp.estrelas_max}</small></h3>
+      <ul>${itens}</ul>
+      <p class="campo-dica">As listas que você importou em Aprender → Dos professores. Elas não entram no "O que fazer hoje".</p>
+    </section>`;
+}
+
 function tabelaDados(titulo, cabecalho, linhas) {
   if (!linhas.length) return '';
   return `
@@ -192,6 +207,7 @@ export function montar(raiz) {
           <h3>Erros mais comuns nas suas partidas</h3>
           ${htmlErros(d.erros, d.puzzles_baixados)}
         </section>
+        ${htmlLicoesProfessor(d.estudo.licoes_professor)}
       </div>`;
     desenharPlano(secao.querySelector('.plano-caixa'), { plano: d.plano, dias: d.dias }, { comLink: false });
 

@@ -6,14 +6,15 @@
 // No fim: as estrelas, a próxima lição e "Refazer".
 // Subfase 5.2: "Perguntar ao professor" sobre a posição do tabuleiro, nos passos sem nada a resolver
 // (texto, demonstração) e nos já resolvidos; durante um exercício o chat fica fechado (não entrega a resposta).
+// Subfase 8.4: as lições dos professores (#/licao?id=prof:<id>) usam a mesma tela, sem módulo nem próxima lição.
 import { Chessground } from '../../vendor/chessground/chessground.min.js';
 import { Chess } from '../../vendor/chess.js/chess.js';
 import { avisar, enviar } from '../api.js';
 import { criarChatTreino } from '../componentes/chat-professor.js';
 import { escolherPromocao } from '../componentes/promocao.js';
 import {
-  REGRA_ESTRELAS, comArtigo, frasePorEstrelas, marcas, porcentagemDoPasso, textoContagem, textoEstrelas,
-  textoCurto, textoFalhas, textoObjetivo, textoParaHtml,
+  REGRA_ESTRELAS, cabecalhoDaLicao, comArtigo, frasePorEstrelas, marcas, porcentagemDoPasso, textoContagem, textoEstrelas,
+  textoCurto, textoFalhas, textoObjetivo, textoParaHtml, voltarDaLicao,
 } from '../licoes-comum.js';
 import { sanParaPt } from '../notacao.js';
 import { escaparHtml } from '../revisao-comum.js';
@@ -71,7 +72,7 @@ export function montar(raiz, parametros) {
           <button type="button" class="botao" data-acao="continuar" disabled>Continuar</button>
         </div>
         <div class="chat-lugar"></div>
-        <p class="licao-rodape"><a class="botao-texto" href="#/aprender">Voltar à trilha</a> · <button type="button" class="botao-texto" data-acao="recomecar">Recomeçar a lição</button></p>
+        <p class="licao-rodape"><a class="botao-texto licao-voltar" href="#/aprender">Voltar à trilha</a> · <button type="button" class="botao-texto" data-acao="recomecar">Recomeçar a lição</button></p>
       </aside>
     </section>`;
 
@@ -530,9 +531,10 @@ export function montar(raiz, parametros) {
     el.fim.hidden = false;
     el.barra.style.width = '100%';
     el.numero.textContent = 'Lição concluída';
+    const voltar = voltarDaLicao(dados.licao);
     const recorde = fim.melhor > fim.estrelas
       ? `<p class="comentario-suave">Seu recorde nesta lição continua: ${textoEstrelas(fim.melhor)}</p>` : '';
-    const modulo = fim.modulo.concluido
+    const modulo = fim.modulo?.concluido
       ? `<p class="comentario-ok">Você concluiu o módulo ${fim.modulo.numero}: ${escaparHtml(fim.modulo.titulo)}!</p>` : '';
     const liberada = fim.proxima && fim.primeira_vez
       ? `<p class="comentario-motivo">Lição liberada: <strong>${escaparHtml(fim.proxima.titulo)}</strong></p>` : '';
@@ -546,7 +548,7 @@ export function montar(raiz, parametros) {
       ${recorde}${modulo}${liberada}
       <div class="acoes acoes-fim-licao">
         ${proxima}
-        <a class="botao botao-secundario" href="#/aprender">Voltar à trilha</a>
+        <a class="botao botao-secundario" href="${voltar.href}">${voltar.texto}</a>
         <button type="button" class="botao botao-texto" data-fim="refazer">Refazer a lição</button>
       </div>`;
     el.fim.querySelector('.botao')?.focus();
@@ -572,7 +574,11 @@ export function montar(raiz, parametros) {
     }
     if (desmontado) return;
     const { licao } = dados;
-    el.modulo.textContent = `Módulo ${licao.modulo.numero}: ${licao.modulo.titulo} · Lição ${licao.numero}`;
+    el.modulo.textContent = cabecalhoDaLicao(licao);
+    const voltar = voltarDaLicao(licao);
+    const linkVoltar = raiz.querySelector('.licao-voltar');
+    linkVoltar.href = voltar.href;
+    linkVoltar.textContent = voltar.texto;
     el.titulo.textContent = licao.titulo;
     estado = dados.estado;
     montarPasso();

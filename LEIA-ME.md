@@ -11,7 +11,7 @@ Stockfish e os 100 mil puzzles já vêm dentro da pasta.
 Este guia tem três partes: **Parte 1 — Para todos** (instalar, a primeira abertura, versão nova, os seus dados, os
 backups e o que fazer quando algo dá errado), **Parte 2 — Para quem joga** (cada parte do app, a IA, importar
 partidas, atalhos) e **Parte 3 — Para professores** (o Tabuleiro de análise, o modo apresentação, Minhas posições,
-as fichas de exercícios para imprimir e o PGN). Para o essencial numa página só (dá para imprimir), abra o
+as fichas de exercícios para imprimir, as listas de exercícios para os alunos e o PGN). Para o essencial numa página só (dá para imprimir), abra o
 **`GUIA-RAPIDO.html`**, nesta pasta.
 
 ---
@@ -257,7 +257,7 @@ puzzles"** baixa de novo, cerca de 300 MB; dá para cancelar e continuar depois)
 
 #### Aprender
 
-Três abas:
+Quatro abas:
 
 - **Lições**: 31 lições em 6 módulos (fundamentos, xeque-mates, táticas, abertura, finais, estratégia). Cada uma
   libera a seguinte e vale até 3 estrelas (menos erros e dicas = mais estrelas).
@@ -266,12 +266,19 @@ Três abas:
   revisão em dias crescentes.
 - **Finais**: mates básicos, rei e peão, Lucena e Philidor, contra o computador defendendo com força máxima. Um final
   fica **dominado** depois de 3 sucessos seguidos.
+- **Dos professores**: as listas de exercícios que um professor mandou como arquivo **`.xadrez-licao`** (por e-mail,
+  WhatsApp ou pendrive). Salve o arquivo no computador e use **"Importar um arquivo de lição"**: cada lista vira uma
+  lição, com estrelas, dicas e o "continuar de onde parou". Pode haver várias ao mesmo tempo; **Remover** tira uma da
+  lista (com as estrelas dela). Se o professor mandar uma versão nova do mesmo arquivo, importar de novo atualiza a
+  lição e mantém as estrelas. O app confere o arquivo antes de importar e nunca executa nada dele.
 
 #### Progresso
 
 Sua evolução: o **rating em partidas** (calculado pelos resultados contra os níveis do computador), o rating de
 puzzles, a precisão por semana, o acerto por tema, os **erros que mais se repetem**, os resultados contra cada nível
-e o seu rating nos sites (das partidas importadas). Cada gráfico tem "Ver os números".
+e o seu rating nos sites (das partidas importadas). Cada gráfico tem "Ver os números". Com lições de professores
+importadas, aparece também a seção **Lições dos professores**, com as estrelas de cada uma (elas não entram no
+"O que fazer hoje").
 
 #### Configurações
 
@@ -427,6 +434,31 @@ aparecem em negrito; os outros são as respostas esperadas do adversário.
   achar o gabarito de uma folha antiga.
 - As setas e os círculos das posições salvas **não** vão para a ficha (poderiam entregar a resposta).
 
+### Listas de exercícios para os alunos (em Minhas posições)
+
+O seu próprio material, passado aos alunos como arquivo: uma **lista de exercícios** ("encontre o lance") que o aluno
+faz no app dele como uma lição, com estrelas e dicas.
+
+- **Minhas posições → Listas de exercícios → + Nova lista**: título, quem fez (o seu nome aparece para o aluno) e um
+  resumo. **+ Exercícios de Minhas posições** põe na lista as posições marcadas (até 30), na ordem dos cliques.
+- Em cada exercício (**Editar**): **jogue no tabuleiro** a resposta certa e escolha "Uma resposta certa" (pode haver
+  mais de uma); jogue um erro típico e escolha **"Um erro comum"**, com o que o aluno vai ler quando jogar esse lance.
+  Escreva, se quiser, o **texto** antes do exercício (`**assim**` fica em negrito), a **pergunta** (sem preencher:
+  "Brancas jogam: encontre o melhor lance."), a **dica**, o texto **ao acertar** e o retorno para os **outros lances
+  errados**. A sua anotação da posição aparece ali só como lembrete: ela não vai para o aluno.
+- Exercícios que pedem um **tipo** de lance ("defenda a torre", "bloqueie o xeque"): marque a última opção. Aí as
+  respostas só não podem ser lances ruins.
+- A lista é guardada sozinha a cada mudança (o rascunho fica no seu perfil, para mexer depois).
+- **Salvar o arquivo** confere cada resposta com o computador (alguns segundos por exercício; o mesmo critério das
+  lições do app): se a resposta não for o melhor lance, ou se outro lance for **tão bom quanto ela**, a lista não é
+  salva e aparece o que acertar ("Exercício 3: Cf3 é quase tão bom quanto a resposta: acrescente às respostas ou
+  escolha outra posição"). Assim não vai lance errado para os alunos. Passando, o arquivo
+  **`Lição - <título>.xadrez-licao`** vai para a **área de trabalho** (nunca por cima de outro). Mande-o aos alunos:
+  eles abrem em **Aprender → Dos professores → Importar um arquivo de lição**.
+- **Experimentar como aluno** confere e abre a lista como lição no seu próprio perfil.
+- Mudou a lista depois? Salve o arquivo de novo e mande: o aluno que importar a versão nova fica com as estrelas que já
+  tinha (a lição recomeça do primeiro exercício, avisando que o professor mandou uma versão nova).
+
 ### PGN: importar e exportar partidas
 
 - **Minhas partidas → Importar um arquivo PGN**: escolha o arquivo (ou cole o texto) e diga de quem são as partidas:
@@ -464,7 +496,7 @@ aparecem em negrito; os outros são as respostas esperadas do adversário.
 
 ### O que vem nas próximas versões
 
-- Talvez: lições e listas de exercícios próprias, para passar aos alunos como arquivo.
+- Nada planejado por enquanto: o que os professores pedirem entra nas próximas versões.
 
 ---
 

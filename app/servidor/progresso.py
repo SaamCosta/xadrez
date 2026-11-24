@@ -353,8 +353,19 @@ class Progresso:
                 {"id": f["id"], "titulo": f["titulo"], "status": f["progresso"]["status"],
                  "estrelas": f["progresso"]["estrelas"], "sucessos_seguidos": f["progresso"]["sucessos_seguidos"]}
                 for f in finais]},
+            # As lições dos professores (8.4): só as estrelas, numa seção à parte (o "O que fazer hoje" não usa)
+            "licoes_professor": self._licoes_professor(),
             "_trilha": trilha, "_finais": finais, "_aberturas": aberturas,
         }
+
+    def _licoes_professor(self) -> dict:
+        importadas = getattr(self.licoes, "importadas", None)
+        if importadas is None:
+            return {"licoes": 0, "concluidas": 0, "estrelas": 0, "estrelas_max": 0, "lista": []}
+        dados = importadas.listar()
+        return {**dados["total"], "lista": [
+            {"id": i["id"], "titulo": i["titulo"], "autor": i["autor"], "situacao": i["situacao"],
+             "estrelas": i["estrelas"], "exercicios": i["exercicios"]} for i in dados["licoes"]]}
 
     # ---- O que fazer hoje -------------------------------------------------------------------------------
 

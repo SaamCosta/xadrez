@@ -710,6 +710,10 @@ class ChatProfessor:
             s = treino.sessao(int(sessao or 0))
             if not (s.terminou or s.resolvido or s.puzzle_feito):
                 raise em_andamento
+            if s.licao["id"].startswith("prof:"):
+                # Lição de um professor (8.4): o título é texto livre de outra pessoa (pode ter nomes) e não vai
+                return ([f"- O aluno está numa lista de exercícios feita por um professor (exercício {s.passo + 1} de "
+                         f"{len(s.licao['passos'])})."], None)
             return ([f"- O aluno está numa lição do app: \"{s.licao['titulo']}\" (passo {s.passo + 1} de "
                      f"{len(s.licao['passos'])})."], None)
         if tipo == "final":

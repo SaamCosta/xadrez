@@ -36,6 +36,7 @@ export function montar(raiz) {
           <a class="botao" href="#/analise?montar=1">Montar uma posição</a>
           <a class="botao botao-secundario" href="#/analise">Tabuleiro de análise</a>
           <a class="botao botao-secundario botao-ficha" href="#/fichas?origem=posicoes">Fazer uma ficha</a>
+          <a class="botao botao-secundario" href="#/listas">Listas de exercícios</a>
         </div>
       </div>
       <p class="campo-dica">Salve posições no Tabuleiro de análise (botão "Salvar posição") para mostrar na aula. As setas

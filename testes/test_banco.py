@@ -297,9 +297,9 @@ def test_migracao_12_so_acrescenta_a_tabela_das_fichas(tmp_path):
                     " 'x', 'x')")
     conexao.commit()
     tabelas_antes = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert banco.migrar(conexao) == 12
+    assert banco.migrar(conexao) == len(banco.MIGRACOES)
     tabelas = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert tabelas - tabelas_antes == {"fichas"}
+    assert {"fichas"} <= tabelas - tabelas_antes
     assert conexao.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] == 1
     assert conexao.execute("SELECT COUNT(*) FROM posicoes").fetchone()[0] == 1
     conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
@@ -310,4 +310,37 @@ def test_migracao_12_so_acrescenta_a_tabela_das_fichas(tmp_path):
     with pytest.raises(sqlite3.IntegrityError):  # só as duas origens
         conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
                         " VALUES ('AAAAAA', 'T', 'outra', '{}', '[]', 'x')")
+    conexao.close()
+
+
+def test_migracao_13_so_acrescenta_as_tabelas_das_licoes_do_professor(tmp_path):
+    """Um banco na versão 12 com dados em várias tabelas: a 13 cria `listas_professor` e `licoes_importadas` e não
+    mexe em mais nada (as contagens de todas as tabelas continuam iguais)."""
+    arquivo = tmp_path / "xadrez.db"
+    conexao = banco.conectar(arquivo)
+    conexao.executescript("BEGIN;" + "".join(banco.MIGRACOES[:12]) + "PRAGMA user_version = 12;COMMIT;")
+    conexao.execute("INSERT INTO partidas (iniciada_em, modo) VALUES ('2026-11-23T10:00:00', 'treino')")
+    conexao.execute("INSERT INTO posicoes (titulo, fen, criada_em, atualizada_em) VALUES ('P', '8/8/8/8/8/8/8/8 w - - 0 1',"
+                    " 'x', 'x')")
+    conexao.execute("INSERT INTO licoes_progresso (id, status, estrelas, tentativas) VALUES ('m1-valor', 'concluida', 3, 1)")
+    conexao.execute("INSERT INTO sessoes_treino (tipo, chave, versao, estado, atualizada_em) VALUES ('licao', 'x', 'v',"
+                    " '{}', 'x')")
+    conexao.execute("INSERT INTO fichas (codigo, titulo, origem, parametros, itens, criada_em)"
+                    " VALUES ('K7Q2MX', 'T', 'puzzles', '{}', '[]', 'x')")
+    conexao.commit()
+    tabelas_antes = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    contagens = {t: conexao.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in tabelas_antes}
+    assert banco.migrar(conexao) == 13 == len(banco.MIGRACOES)
+    tabelas = {l[0] for l in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert tabelas - tabelas_antes == {"listas_professor", "licoes_importadas"}
+    assert {t: conexao.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in tabelas_antes} == contagens
+    conexao.execute("INSERT INTO listas_professor (uid, titulo, criada_em, atualizada_em) VALUES ('a', 'T', 'x', 'x')")
+    with pytest.raises(sqlite3.IntegrityError):  # o uid da lista é único
+        conexao.execute("INSERT INTO listas_professor (uid, titulo, criada_em, atualizada_em) VALUES ('a', 'U', 'x', 'x')")
+    with pytest.raises(sqlite3.IntegrityError):  # só os dois estados
+        conexao.execute("INSERT INTO licoes_importadas (uid, titulo, conteudo, impressao, importada_em, atualizada_em,"
+                        " status) VALUES ('b', 'T', '{}', 'i', 'x', 'x', 'outro')")
+    with pytest.raises(sqlite3.IntegrityError):  # até 3 estrelas
+        conexao.execute("INSERT INTO licoes_importadas (uid, titulo, conteudo, impressao, importada_em, atualizada_em,"
+                        " estrelas) VALUES ('c', 'T', '{}', 'i', 'x', 'x', 4)")
     conexao.close()
