@@ -3,6 +3,7 @@
 import { avisar, obter } from './api.js';
 import { fecharModais } from './componentes/modal.js';
 import { aplicarFonte } from './config-comum.js';
+import { devePerguntar, nomeNoTopo } from './perfis-comum.js';
 
 const TELAS = {
   '/': () => import('./telas/menu.js'),
@@ -26,10 +27,12 @@ const TELAS = {
   '/configuracoes': () => import('./telas/configuracoes.js'),
   '/progresso': () => import('./telas/progresso.js'),
   '/boas-vindas': () => import('./telas/boas-vindas.js'),
+  '/perfis': () => import('./telas/perfis.js'),
 };
 
 const raiz = document.getElementById('tela');
 const voltar = document.querySelector('.topo-voltar');
+const topoPerfil = document.querySelector('.topo-perfil');
 let desmontar = null;
 
 async function mostrarTela() {
@@ -42,7 +45,8 @@ async function mostrarTela() {
     desmontar = null;
   }
   raiz.replaceChildren();
-  voltar.hidden = rota === '/';
+  // Na pergunta "Quem vai jogar?" da abertura (8.3), sem o "← Menu": primeiro escolhe-se o perfil
+  voltar.hidden = rota === '/' || (rota === '/perfis' && consulta.includes('abrir=1'));
   try {
     const modulo = await carregar();
     desmontar = modulo.montar(raiz, new URLSearchParams(consulta)) || null;
@@ -63,7 +67,26 @@ async function carregarFonte() {
   }
 }
 
+// Perfis (8.3): o nome do perfil aberto no topo (com dois ou mais) e, ao abrir o app, "Quem vai jogar?"
+async function carregarPerfis() {
+  try {
+    const situacao = await obter('/api/perfis');
+    const nome = nomeNoTopo(situacao);
+    topoPerfil.hidden = !nome;
+    topoPerfil.querySelector('span:last-child').textContent = nome || '';
+    topoPerfil.title = nome ? `Perfil aberto: ${nome}. Clique para trocar.` : '';
+    return situacao;
+  } catch {
+    topoPerfil.hidden = true;
+    return null;
+  }
+}
+
 window.addEventListener('hashchange', mostrarTela);
 window.addEventListener('error', (evento) => console.error(evento.error || evento.message));
-// A fonte antes da primeira tela, para ela não "pular" de tamanho (o pedido é local: poucos ms)
-carregarFonte().finally(mostrarTela);
+document.addEventListener('perfis-mudaram', carregarPerfis);
+// A fonte antes da primeira tela, para ela não "pular" de tamanho (os pedidos são locais: poucos ms)
+Promise.all([carregarFonte(), carregarPerfis()]).then(([, situacao]) => {
+  // replaceState: troca o endereço sem disparar o hashchange (a tela é mostrada uma vez só, logo abaixo)
+  if (devePerguntar(situacao)) history.replaceState(null, '', '#/perfis?abrir=1');
+}).finally(mostrarTela);

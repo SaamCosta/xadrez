@@ -97,14 +97,33 @@ Com o app aberto, os dois param sem mexer em nada. **A pasta `dados` nunca é tr
 cada versão também estão em **Configurações → Sobre o app → "Ver as novidades de cada versão"** e no arquivo
 `NOVIDADES.md`.
 
+### Perfis: vários jogadores no mesmo computador
+
+Se mais de uma pessoa usa o app neste computador (a família, o computador da sala de aula), cada uma pode ter o
+**seu perfil**, com as próprias partidas, o progresso, as posições, as fichas, o tamanho das letras e as contas do
+Lichess e do Chess.com.
+
+- **Criar:** na tela inicial, clique em **Perfis** (embaixo dos cartões) e em **"+ Novo perfil"**. Um perfil novo
+  começa do zero, com as boas-vindas.
+- **Trocar:** com dois perfis ou mais, o app pergunta **"Quem vai jogar?"** ao abrir (o último usado já vem aberto).
+  O nome do perfil aberto fica no alto da janela: clique nele para trocar a qualquer hora.
+- **Renomear e apagar:** na mesma tela. Só dá para apagar um perfil que não está aberto; antes, o app guarda um
+  backup com todos os perfis (`antes-de-apagar-…zip`), e o `restaurar_backup.bat` traz o perfil de volta.
+- **O que vale para todos:** as chaves e o modelo da IA (cole uma vez só), o tamanho e a posição da janela e o banco
+  de puzzles.
+- O nome do perfil fica só neste computador: não vai para a IA nem para o relatório de problema.
+
+Com um perfil só, nada muda: o app abre direto. Quem usava uma versão antes da 1.6.0 ganhou o perfil "Jogador 1"
+com tudo o que já tinha (antes de mudar, o app guardou um backup).
+
 ### Onde ficam os seus dados
 
 Tudo fica na pasta **`dados`**, dentro da pasta do app:
 
 | Arquivo ou pasta | O que tem |
 |---|---|
-| `xadrez.db` | Suas partidas, as análises, as conversas com o professor e todo o progresso (puzzles, lições, aberturas, finais) |
-| `config.json` | Suas preferências (tamanho das letras, análise, nível da última partida, usuários do Lichess e do Chess.com) **e as chaves de IA** |
+| `perfis\p1\`, `perfis\p2\`… | Uma pasta por perfil, com o `xadrez.db` (as partidas, as análises, as conversas com o professor, as posições, as fichas e todo o progresso) e o `config.json` do perfil (tamanho das letras, análise, nível da última partida, usuários do Lichess e do Chess.com) |
+| `config.json` | O que vale para todos: a lista dos perfis, o tamanho da janela **e as chaves de IA** |
 | `puzzles.db` | O banco com 100 mil puzzles do Lichess (vem pronto no pacote; dá para baixar de novo pela tela de Puzzles) |
 | `backups\` | As cópias de segurança (veja abaixo) |
 | `logs\app.log` | O registro do que o app fez, útil quando algo dá errado |
@@ -117,21 +136,25 @@ Não apague nem renomeie a pasta `dados`: sem ela o app começa do zero.
   data no nome, como `diario-2026-11-22.zip`). Ficam as **7 últimas**.
 - Em **Configurações → Backups**, o botão **"Fazer backup agora"** faz uma cópia na hora (`manual-…zip`; ficam as 7
   últimas feitas por você). O botão "Abrir a pasta dos backups" mostra a pasta no Windows.
-- Cada backup leva o `xadrez.db` e o `config.json`. **Atenção: o `config.json` tem as chaves de IA.** Não envie os
-  backups para ninguém. O `puzzles.db` não entra (é grande e dá para baixar de novo).
+- Cada backup leva **todos os perfis** (o `xadrez.db` e o `config.json` de cada um) e o `config.json` de fora.
+  **Atenção: ele tem as chaves de IA.** Não envie os backups para ninguém. O `puzzles.db` não entra (é grande e dá
+  para baixar de novo).
 - Para guardar fora do computador, copie a pasta `dados\backups` (ou só o `.zip` mais novo) para um pendrive.
 
 **Para restaurar um backup:**
 
 1. Feche o app.
 2. Dê dois cliques em **`restaurar_backup.bat`**, nesta pasta.
-3. Ele mostra a lista dos backups (o mais novo primeiro). Digite o número do que você quer e confirme com **S**.
+3. Ele mostra a lista dos backups (o mais novo primeiro). Digite o número do que você quer. Com mais de um perfil,
+   ele pergunta se é para restaurar **todos** (digite **T**) ou só **um** (o número do perfil; os outros e as chaves
+   de IA ficam como estão). Confirme com **S**.
 4. Antes de trocar qualquer coisa, ele guarda o estado atual num backup `antes-de-restaurar-…zip` (se mudar de ideia,
    é só restaurar esse).
 5. Abra o app pelo ícone.
 
 O app também guarda uma cópia sozinho (`antes-de-atualizar-…zip`) antes de instalar uma versão nova (pelo
-`atualizar.bat` ou pelo `instalar.bat`) e antes de mudar o formato do banco.
+`atualizar.bat` ou pelo `instalar.bat`), antes de mudar o formato do banco e antes de apagar um perfil
+(`antes-de-apagar-…zip`).
 
 ### Quando algo dá errado
 
@@ -427,6 +450,8 @@ aparecem em negrito; os outros são as respostas esperadas do adversário.
 - **Cada aluno com a própria cópia:** passe o .zip e o `GUIA-RAPIDO.html`. Cada computador tem os próprios dados, o
   próprio progresso e as próprias chaves de IA, e as versões novas chegam pelo `atualizar.bat` sem perder o que o
   aluno fez.
+- **Vários alunos no mesmo computador** (o da sala de aula): um **perfil** para cada aluno (veja "Perfis" na
+  Parte 1). Cada um tem o próprio progresso e as próprias partidas; as chaves de IA valem para todos.
 - **Revisar uma partida com o aluno:** a revisão marca os erros, mostra o melhor lance e explica com uma frase;
   **Tentar de novo** vira um exercício, e **Jogar daqui** continua a partir de qualquer posição, contra o nível
   escolhido.
@@ -439,7 +464,7 @@ aparecem em negrito; os outros são as respostas esperadas do adversário.
 
 ### O que vem nas próximas versões
 
-- Talvez: vários perfis na mesma instalação e lições próprias para passar aos alunos.
+- Talvez: lições e listas de exercícios próprias, para passar aos alunos como arquivo.
 
 ---
 

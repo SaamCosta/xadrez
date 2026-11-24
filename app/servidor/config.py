@@ -41,8 +41,44 @@ PADRAO: dict = {
     "novidades": {"versao_vista": None},
 }
 
+# Perfis (8.3): estas seções ficam no dados/config.json de fora dos perfis e valem para todos; o resto é
+# de cada perfil (dados/perfis/<id>/config.json). A lista dos perfis ("perfis") também fica só no de fora.
+COMPARTILHADAS = ("janela", "ia")
+SO_DE_FORA = ("perfis",)
+DO_PERFIL = tuple(chave for chave in PADRAO if chave not in COMPARTILHADAS)
+
 # Quem lê, muda e grava o config.json usa esta trava (duas telas salvando ao mesmo tempo)
 TRAVA = threading.Lock()
+
+
+def arquivo_de_fora(arquivo: Path) -> Path | None:
+    """O config.json compartilhado, se `arquivo` for o de um perfil (dados/perfis/<id>/config.json)."""
+    arquivo = Path(arquivo)
+    if arquivo.name == "config.json" and arquivo.parent.parent.name == "perfis":
+        return arquivo.parent.parent.parent / "config.json"
+    return None
+
+
+def ler_cru(arquivo: Path) -> dict:
+    """O conteúdo do arquivo como está (sem o padrão); {} se faltar ou estiver ilegível."""
+    try:
+        dados = json.loads(Path(arquivo).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as erro:
+        log.warning("config.json ilegível (%s); usando o padrão", erro)
+        return {}
+    if not isinstance(dados, dict):
+        log.warning("config.json não contém um objeto; usando o padrão")
+        return {}
+    return dados
+
+
+def _gravar_json(arquivo: Path, dados: dict) -> None:
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    temporario = arquivo.with_suffix(".json.tmp")
+    temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporario, arquivo)
 
 
 def _mesclar(base: dict, novo: dict) -> dict:
@@ -57,24 +93,42 @@ def _mesclar(base: dict, novo: dict) -> dict:
 
 
 def carregar_config(arquivo: Path) -> dict:
-    if not arquivo.exists():
-        return copy.deepcopy(PADRAO)
-    try:
-        dados = json.loads(arquivo.read_text(encoding="utf-8"))
-        if not isinstance(dados, dict):
-            raise ValueError("config.json não contém um objeto")
-    except (OSError, ValueError) as erro:
-        log.warning("config.json ilegível (%s); usando o padrão", erro)
-        return copy.deepcopy(PADRAO)
-    return _mesclar(PADRAO, dados)
+    """O config com o padrão por baixo. O de um perfil vem junto com as seções compartilhadas (a IA e a
+    janela, do config.json de fora), então quem lê não precisa saber dos perfis."""
+    arquivo = Path(arquivo)
+    config = _mesclar(PADRAO, ler_cru(arquivo))
+    de_fora = arquivo_de_fora(arquivo)
+    if de_fora is not None:
+        compartilhado = ler_cru(de_fora)
+        for chave in COMPARTILHADAS:
+            config[chave] = _mesclar(PADRAO[chave], compartilhado.get(chave) or {})
+        for chave in SO_DE_FORA:
+            config.pop(chave, None)
+    return config
 
 
 def salvar_config(arquivo: Path, config: dict) -> None:
-    """Grava de forma atômica: escreve num temporário e troca, para não corromper o arquivo."""
-    arquivo.parent.mkdir(parents=True, exist_ok=True)
-    temporario = arquivo.with_suffix(".json.tmp")
-    temporario.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temporario, arquivo)
+    """Grava de forma atômica: escreve num temporário e troca, para não corromper o arquivo.
+
+    Perfis (8.3): no config de um perfil, as seções compartilhadas vão para o config.json de fora; no de fora
+    (quando já tem a lista dos perfis), as seções de cada perfil não são gravadas. Quem grava segura a TRAVA
+    (`atualizar_config`)."""
+    arquivo = Path(arquivo)
+    de_fora = arquivo_de_fora(arquivo)
+    if de_fora is not None:
+        compartilhado = ler_cru(de_fora)
+        mudou = False
+        for chave in COMPARTILHADAS:
+            if chave in config and compartilhado.get(chave) != config[chave]:
+                compartilhado[chave] = config[chave]
+                mudou = True
+        if mudou:
+            _gravar_json(de_fora, compartilhado)
+        config = {chave: valor for chave, valor in config.items()
+                  if chave not in COMPARTILHADAS and chave not in SO_DE_FORA}
+    elif isinstance(config.get("perfis"), dict) and config["perfis"].get("lista"):
+        config = {chave: valor for chave, valor in config.items() if chave not in DO_PERFIL}
+    _gravar_json(arquivo, config)
 
 
 def atualizar_config(arquivo: Path, mudar: Callable[[dict], None]) -> dict:

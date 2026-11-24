@@ -5,6 +5,7 @@ import mimetypes
 import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -94,6 +95,15 @@ class InfoStockfish:
         }
 
 
+@dataclass
+class Compartilhados:
+    """O que é da instalação e não de um perfil (8.3): o backup diário (leva todos os perfis), a importação do
+    puzzles.db (um para todos) e a verificação do Stockfish."""
+    backup: backup.ServicoBackup
+    importador: ImportadorPuzzles
+    info_stockfish: InfoStockfish
+
+
 def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool = True,
               importador: ImportadorPuzzles | None = None,
               agora: Callable[[], datetime] = datetime.now, pasta_licoes: Path = licoes.PASTA,
@@ -104,7 +114,8 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
               abrir_pasta: Callable[[Path], object] | None = None,
               pasta_relatorio: Path | None = None, arquivo_novidades: Path = ARQUIVO_NOVIDADES,
               pasta_pgn: Path | None = None, tela_cheia: Callable[[bool], bool | None] | None = None,
-              pasta_fichas: Path | None = None, edge_pdf: Callable[[], str | None] | None = None) -> FastAPI:
+              pasta_fichas: Path | None = None, edge_pdf: Callable[[], str | None] | None = None,
+              pasta_perfil: Path | None = None, compartilhados: Compartilhados | None = None) -> FastAPI:
     """`pensar=False` tira a pausa de "pensamento" do computador (usado nos testes).
     `importador`: a importação de puzzles (os testes passam uma com um download falso).
     `agora`: a data e hora do progresso dos puzzles (os testes adiantam a data).
@@ -121,9 +132,15 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
     `pasta_pgn`: onde salvar os .pgn exportados (padrão: a área de trabalho; os testes usam outra).
     `tela_cheia`: a tela cheia da janela do modo apresentação (os testes passam uma função falsa).
     `pasta_fichas`: onde gravar os PDFs das fichas de exercícios (padrão: a área de trabalho; os testes usam outra).
-    `edge_pdf`: onde está o Edge que cria os PDFs das fichas (os testes podem dizer que não há)."""
-    arquivos = arquivos_de_dados(dados)
-    info_stockfish = InfoStockfish(exe_stockfish)
+    `edge_pdf`: onde está o Edge que cria os PDFs das fichas (os testes podem dizer que não há).
+    `pasta_perfil` (8.3): a pasta do perfil (dados/perfis/<id>), com o banco e as preferências dele; sem ela, o
+    banco e o config.json ficam direto em `dados` (como antes da 8.3 e nos testes).
+    `compartilhados` (8.3): o que é da instalação e não do perfil (o backup diário, a importação de puzzles e
+    a verificação do Stockfish); quem os criou (`perfis_app.AppPerfis`) é quem os abre e fecha."""
+    arquivos = arquivos_de_dados(dados, perfil=pasta_perfil)
+    info_stockfish = compartilhados.info_stockfish if compartilhados else InfoStockfish(exe_stockfish)
+    if compartilhados:
+        importador = compartilhados.importador
     # O processo do Stockfish só abre quando for preciso (na primeira partida)
     motor = Motor(exe_stockfish)
     partidas = Partidas(arquivos["banco"])
@@ -169,39 +186,48 @@ def criar_app(dados: Path = DADOS, exe_stockfish: Path = STOCKFISH, pensar: bool
         for linha in recentes:
             analisador.agendar(linha["id"])
 
-    servico_backup = backup.ServicoBackup(dados, agora=agora)
+    servico_backup = compartilhados.backup if compartilhados else backup.ServicoBackup(dados, agora=agora)
 
     importador_partidas = ImportadorPartidas(partidas, arquivos["config"], transporte=transporte_importacao,
                                              ao_importar=analisar_importadas)
 
     # Funções chamadas ao encerrar o servidor, nesta ordem: gravar o tempo das partidas
-    # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco
-    ao_encerrar: list[Callable[[], None]] = [servico_backup.encerrar, partidas.salvar_abertas,
-                                             importador_partidas.encerrar,
-                                             analisador.encerrar, importador.encerrar,
-                                             motor.encerrar, partidas.fechar, progresso_puzzles.fechar,
-                                             progresso_licoes.fechar, progresso_aberturas.fechar,
-                                             progresso_finais.fechar, sessoes.fechar]
+    # em andamento, parar a análise e a importação de puzzles, fechar o processo do Stockfish e o banco.
+    # Com perfis (8.3), o backup diário e a importação de puzzles são da instalação: quem fecha é a casca.
+    ao_encerrar: list[Callable[[], None]] = ([] if compartilhados else [servico_backup.encerrar]) + [
+        partidas.salvar_abertas, importador_partidas.encerrar, analisador.encerrar] + (
+        [] if compartilhados else [importador.encerrar]) + [
+        motor.encerrar, partidas.fechar, progresso_puzzles.fechar, progresso_licoes.fechar,
+        progresso_aberturas.fechar, progresso_finais.fechar, sessoes.fechar]
 
-    @asynccontextmanager
-    async def ciclo_de_vida(app: FastAPI):
+    def iniciar() -> None:
         configurar_logs(arquivos["logs"])
         log.info("Iniciando o servidor do Xadrez %s", VERSAO)
         # Antes de uma migração nova, uma cópia do banco como estava (é pequeno: poucos ms)
-        backup.antes_de_atualizar(dados, agora)
+        backup.antes_de_atualizar(dados, agora, banco=arquivos["banco"])
         app.state.versao_esquema = preparar_banco(arquivos["banco"])
-        info_stockfish.iniciar()
-        # O backup do dia roda numa thread: não atrasa a janela
-        servico_backup.iniciar()
-        yield
-        log.info("Encerrando o servidor")
+        if not compartilhados:
+            info_stockfish.iniciar()
+            # O backup do dia roda numa thread: não atrasa a janela
+            servico_backup.iniciar()
+
+    def encerrar() -> None:
+        log.info("Encerrando o servidor" if not compartilhados else "Fechando o perfil")
         for funcao in ao_encerrar:
             try:
                 funcao()
             except Exception:
                 log.exception("Erro ao encerrar %s", funcao)
 
+    @asynccontextmanager
+    async def ciclo_de_vida(app: FastAPI):
+        iniciar()
+        yield
+        encerrar()
+
     app = FastAPI(title="Xadrez", version=VERSAO, lifespan=ciclo_de_vida, docs_url=None, redoc_url=None)
+    app.state.iniciar = iniciar
+    app.state.encerrar = encerrar
     app.state.arquivos = arquivos
     app.state.ao_encerrar = ao_encerrar
     app.state.motor = motor

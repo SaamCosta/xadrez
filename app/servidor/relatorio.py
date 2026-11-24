@@ -30,10 +30,10 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from . import VERSAO, puzzles, sobre, stockfish
+from . import VERSAO, perfis, puzzles, sobre, stockfish
 from .banco import versao_esquema
 from .caminhos import RAIZ, arquivos_de_dados
-from .config import carregar_config
+from .config import carregar_config, ler_cru
 from .pacote import python_embutido
 
 log = logging.getLogger(__name__)
@@ -114,7 +114,8 @@ def _contagens(banco: Path) -> dict:
     if not banco.is_file():
         return {"existe": False}
     try:
-        conexao = sqlite3.connect(f"file:{banco.as_posix()}?mode=ro", uri=True)
+        # Só lê (query_only); o mode=ro deixaria o -wal e o -shm no banco de um perfil fechado (8.3)
+        conexao = perfis.abrir_para_ler(banco)
         try:
             tabelas = [linha[0] for linha in conexao.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
@@ -174,24 +175,46 @@ def _configuracoes(config: dict) -> dict:
     }
 
 
-def _segredos(config: object) -> list[str]:
-    """Os textos que nunca podem sair: todo valor de "chave" (as chaves de IA) e de "usuario" (os nomes de
-    usuário dos sites), onde quer que estejam no config.json."""
+NOME_PADRAO = re.compile(r"^Jogador \d{1,2}$")
+
+
+def _segredos(*configs: object) -> list[str]:
+    """Os textos que nunca podem sair: todo valor de "chave" (as chaves de IA), de "usuario" (os nomes de
+    usuário dos sites) e de "nome" (os nomes dos perfis, 8.3), onde quer que estejam nos config.json."""
     segredos: set[str] = set()
 
     def andar(no: object) -> None:
         if isinstance(no, dict):
             for nome, valor in no.items():
-                if nome in ("chave", "usuario") and isinstance(valor, str) and valor.strip():
-                    segredos.add(valor.strip())
+                if nome in ("chave", "usuario", "nome") and isinstance(valor, str) and valor.strip():
+                    # O nome padrão do primeiro perfil ("Jogador 1") não é de ninguém: não precisa sair
+                    if not (nome == "nome" and NOME_PADRAO.match(valor.strip())):
+                        segredos.add(valor.strip())
                 else:
                     andar(valor)
         elif isinstance(no, list):
             for valor in no:
                 andar(valor)
 
-    andar(config)
+    for config in configs:
+        andar(config)
     return sorted(segredos, key=len, reverse=True)
+
+
+def _configs_crus(dados: Path) -> list[dict]:
+    """O config.json de fora e o de cada perfil, como estão (para achar os segredos)."""
+    crus = [ler_cru(Path(dados) / "config.json")]
+    for perfil_id, banco in perfis.bancos(dados):
+        if perfil_id:
+            crus.append(ler_cru(banco.parent / "config.json"))
+    return crus
+
+
+def _perfil_aberto(dados: Path) -> Path | None:
+    """A pasta do perfil aberto (o último escolhido), ou None numa instalação sem perfis."""
+    if not perfis.usa_perfis(dados):
+        return None
+    return perfis.pasta_do_perfil(dados, perfis.ultimo(dados))
 
 
 def limpar(texto: str, segredos: list[str], pastas_pessoais: list[str]) -> str:
@@ -206,7 +229,7 @@ def limpar(texto: str, segredos: list[str], pastas_pessoais: list[str]) -> str:
 
 
 def coletar(dados: Path, exe_stockfish: Path, versao_banco: int | None, agora: datetime) -> dict:
-    arquivos = arquivos_de_dados(dados)
+    arquivos = arquivos_de_dados(dados, perfil=_perfil_aberto(dados))
     config = carregar_config(arquivos["config"])
     livre = None
     try:
@@ -224,11 +247,27 @@ def coletar(dados: Path, exe_stockfish: Path, versao_banco: int | None, agora: d
         "stockfish": {"encontrado": exe_stockfish.is_file(), "responde": nome_motor is not None, "nome": nome_motor},
         "webview2": _webview2(),
         "banco": _contagens(arquivos["banco"]),
+        # Perfis (8.3): só os ids ("p1", "p2"), nunca os nomes, e as contagens de cada banco
+        "perfis": _resumo_perfis(dados),
         "puzzles": _puzzles(arquivos["puzzles"]),
         "configuracoes": _configuracoes(config),
         "bibliotecas": {item["nome"]: item["versao"] for item in sobre.bibliotecas_python()},
         "logs": sorted(p.name for p in arquivos["logs"].glob("app.log*")) if arquivos["logs"].is_dir() else [],
     }
+
+
+def _resumo_perfis(dados: Path) -> dict:
+    if not perfis.usa_perfis(dados):
+        return {"usa_perfis": False}
+    aberto = perfis.ultimo(dados)
+    resumo = {"usa_perfis": True, "quantos": len(perfis.listar(dados)), "aberto": aberto, "bancos": {}}
+    for perfil_id, banco in perfis.bancos(dados):
+        contagem = _contagens(banco)
+        resumo["bancos"][perfil_id] = {k: contagem.get(k) for k in ("existe", "versao_esquema", "tamanho_kb",
+                                                                      "integridade", "erro") if k in contagem}
+        if contagem.get("tabelas"):
+            resumo["bancos"][perfil_id]["partidas"] = contagem["tabelas"].get("partidas")
+    return resumo
 
 
 def _texto(info: dict) -> str:
@@ -239,7 +278,7 @@ def _texto(info: dict) -> str:
         "Relatório de problema do app Xadrez",
         f"Gerado em {app['gerado_em']}",
         "",
-        "Não tem: config.json, chaves de IA, o banco com as partidas, nomes de usuário do Lichess/Chess.com.",
+        "Não tem: config.json, chaves de IA, o banco com as partidas, nomes de usuário do Lichess/Chess.com, nomes dos perfis.",
         "",
         f"App: versão {app['versao']} · banco na versão {s(bd.get('versao_esquema'))} (o app espera a {s(app['versao_banco_do_app'])})",
         f"Python {app['python']} ({'embutido do pacote' if app.get('python_embutido') else 'venv' if app.get('venv') else 'instalado'}) · pasta de dados gravável: {s(app['pasta_gravavel'])} · espaço livre: {s(app['espaco_livre_gb'])} GB",
@@ -250,8 +289,15 @@ def _texto(info: dict) -> str:
         f"WebView2: instalado {s(wv.get('instalado'))}; Edge encontrado: {s(wv.get('edge_encontrado'))}",
         f"Puzzles: baixados {s(pz['baixado'])}" + (f", válidos {s(pz.get('valido'))}, {s(pz.get('puzzles'))} puzzles" if pz["baixado"] else ""),
         "",
-        "Banco (só as contagens):",
     ]
+    pf = info.get("perfis") or {}
+    if pf.get("usa_perfis"):
+        linhas.append(f"Perfis: {pf['quantos']} (aberto: {pf['aberto']}; os nomes não entram no relatório)")
+        for perfil_id, banco in pf["bancos"].items():
+            linhas.append(f"  {perfil_id}: banco existe {s(banco.get('existe'))}, versão {s(banco.get('versao_esquema'))}, "
+                          f"{s(banco.get('tamanho_kb'))} KB, {s(banco.get('partidas'))} partidas, "
+                          f"integridade {s(banco.get('integridade'))}")
+    linhas += ["", "Banco do perfil aberto (só as contagens):" if pf.get("usa_perfis") else "Banco (só as contagens):"]
     if bd.get("tabelas"):
         linhas += [f"  {nome}: {total}" for nome, total in bd["tabelas"].items()]
         linhas.append(f"  integridade: {bd.get('integridade')}")
@@ -275,8 +321,7 @@ def gerar(dados: Path, exe_stockfish: Path, versao_banco: int | None, destino: P
     pasta = destino or area_de_trabalho() or dados
     pasta.mkdir(parents=True, exist_ok=True)
     arquivo = pasta / f"Xadrez-relatorio-{momento:%Y-%m-%d-%H%M%S}.zip"
-    config = carregar_config(arquivos_de_dados(dados)["config"])
-    segredos = _segredos(config)
+    segredos = _segredos(*_configs_crus(dados))
     pessoais = sorted({str(Path.home()), os.environ.get("USERPROFILE", "")} - {""}, key=len, reverse=True)
     info = coletar(dados, exe_stockfish, versao_banco, momento)
     temporario = arquivo.with_suffix(".zip.tmp")

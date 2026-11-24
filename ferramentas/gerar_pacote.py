@@ -311,7 +311,11 @@ def textos_pessoais(config_do_usuario: Path | None = CONFIG_DO_USUARIO, raiz_git
         import json
 
         try:
-            segredos = _segredos(json.loads(config_do_usuario.read_text(encoding="utf-8")))
+            # Com perfis (8.3), também os config.json de cada perfil (contas dos sites) e os nomes dos perfis
+            crus = [json.loads(config_do_usuario.read_text(encoding="utf-8"))]
+            for config_perfil in sorted((config_do_usuario.parent / "perfis").glob("p*/config.json")):
+                crus.append(json.loads(config_perfil.read_text(encoding="utf-8")))
+            segredos = _segredos(*crus)
         except (OSError, ValueError):
             segredos = []
     return {"pastas": sorted(p for p in pastas if p), "nomes": sorted(nomes), "segredos": segredos}

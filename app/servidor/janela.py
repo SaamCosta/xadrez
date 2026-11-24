@@ -16,7 +16,7 @@ import winreg
 from pathlib import Path
 
 from .caminhos import WEB
-from .config import carregar_config, salvar_config
+from .config import atualizar_config, carregar_config
 from .instancia import encontrar_janela, inicio_do_processo
 
 log = logging.getLogger(__name__)
@@ -99,8 +99,7 @@ class Geometria:
         self.y = ay + max(0, (aaltura - self.altura) // 2)
 
     def salvar(self) -> None:
-        config = carregar_config(self.arquivo_config)
-        config["janela"] = {
+        janela = {
             "largura": self.largura,
             "altura": self.altura,
             "x": self.x,
@@ -108,7 +107,8 @@ class Geometria:
             "maximizada": self.maximizada,
         }
         try:
-            salvar_config(self.arquivo_config, config)
+            # Sob a trava do config.json: a lista dos perfis (8.3) também mora nele
+            atualizar_config(self.arquivo_config, lambda config: config.__setitem__("janela", janela))
         except OSError:
             log.exception("Não foi possível salvar o tamanho da janela")
 

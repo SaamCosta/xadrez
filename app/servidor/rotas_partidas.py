@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from . import ajudas as aj
 from .adversario import NIVEIS, escolher_lance, responder_empate
-from .config import carregar_config, salvar_config
+from .config import atualizar_config, carregar_config
 from .motor import Motor, MotorIndisponivel
 from .notacao import san_para_pt
 from .partidas import ErroPartida, Partida, Partidas
@@ -57,9 +57,8 @@ def criar_rotas(motor: Motor, arquivo_config: Path, partidas: Partidas, pensar: 
 
     def lembrar_escolha(pedido: PedidoNovaPartida) -> None:
         with trava_config:
-            config = carregar_config(arquivo_config)
-            config["nova_partida"] = pedido.model_dump(exclude={"lembrar", "fen"})
-            salvar_config(arquivo_config, config)
+            escolha = pedido.model_dump(exclude={"lembrar", "fen"})
+            atualizar_config(arquivo_config, lambda config: config.__setitem__("nova_partida", escolha))
 
     @contextmanager
     def usar(partida_id: int) -> Iterator[Partida]:

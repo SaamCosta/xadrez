@@ -1080,3 +1080,36 @@ a.licao-item:hover { border-color: var(--destaque); box-shadow: 0 2px 10px rgb(0
   .tela-fichas { padding: 12px; }
   .ficha-quadro { height: calc(100vh - var(--altura-topo) - 120px); min-height: 220px; }
 }
+
+/* ---- Subfase 8.3: perfis ---- */
+.topo-perfil {
+  margin-left: auto; display: flex; align-items: center; gap: 6px; max-width: 40%;
+  color: var(--destaque); text-decoration: none; font-weight: 600; padding: 6px 10px; border-radius: 8px;
+}
+.topo-perfil:hover { background: var(--destaque-claro); }
+.topo-perfil span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-perfis { margin: 24px 0 0; color: var(--texto-suave); font-size: 0.92rem; }
+.menu-perfis a { color: var(--destaque); font-weight: 600; }
+.menu-perfis + .menu-rodape { margin-top: 8px; }
+.tela-perfis { max-width: 820px; margin: 0 auto; padding: 24px 20px 40px; }
+.tela-perfis h2 { margin: 0 0 6px; }
+.perfis-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin: 18px 0; }
+.perfis-trocando { opacity: 0.55; pointer-events: none; }
+.perfil-cartao {
+  display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda);
+  border-radius: var(--raio); overflow: hidden;
+}
+.perfil-ativo { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque) inset; }
+.perfil-entrar {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 12px;
+  background: none; border: 0; cursor: pointer; text-align: center; min-width: 0;
+}
+.perfil-entrar:hover, .perfil-entrar:focus-visible { background: var(--destaque-claro); }
+.perfil-letra {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--destaque); color: #fff; font-size: 1.6rem; font-weight: 700;
+}
+.perfil-nome { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.perfil-acoes { display: flex; justify-content: center; gap: 4px; padding: 0 8px 10px; }
+.form-perfil { width: min(360px, 100%); }
+.perfil-entrar .selo { position: static; background: var(--destaque-claro); color: var(--destaque-escuro); }

@@ -110,6 +110,7 @@ export function montar(raiz) {
       <p class="menu-boas-vindas">Bem-vindo ao tabuleiro. O que vamos fazer hoje?</p>
       <div class="plano-caixa" hidden></div>
       <div class="cartoes"></div>
+      <p class="menu-perfis"><a href="#/perfis">Perfis</a>: vários jogadores neste computador, cada um com o próprio progresso.</p>
       <footer class="menu-rodape">Verificando o motor de xadrez…</footer>
     </section>`;
   raiz.querySelector('.cartoes').append(...CARTOES.map(criarCartao));

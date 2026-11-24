@@ -550,6 +550,13 @@ class Analisador:
                 return tarefa.situacao()
         return {"estado": "nenhuma", "feitos": 0, "total": 0, "mensagem": ""}
 
+    def pendentes(self) -> list[tuple[int, bool]]:
+        """(partida, refazer) das análises na fila ou em andamento, na ordem: a troca de perfil (8.3) as põe
+        de volta na fila quando o perfil abre de novo."""
+        with self._condicao:
+            analisando = [t for t in self._tarefas.values() if t.estado == "analisando"]
+            return [(t.partida_id, t.refazer) for t in analisando + list(self._fila)]
+
     def situacao(self, partida_id: int) -> dict:
         """Situação da análise; quando há análise gravada, ela vem em "analise"."""
         with self._condicao:

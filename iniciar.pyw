@@ -34,7 +34,7 @@ from app.servidor.caminhos import DADOS, arquivos_de_dados  # noqa: E402
 from app.servidor.instancia import Trava, gravar_info, ler_info, mensagem, trazer_para_frente  # noqa: E402
 from app.servidor.janela import abrir_janela, registrar_tempo_de_abertura  # noqa: E402
 from app.servidor.logs import configurar_logs  # noqa: E402
-from app.servidor.main import criar_app  # noqa: E402
+from app.servidor.perfis_app import criar_app_perfis  # noqa: E402
 from app.servidor.pacote import desbloquear_dlls_da_janela, python_embutido  # noqa: E402
 
 log = logging.getLogger("iniciar")
@@ -60,7 +60,7 @@ def abrir_socket_livre() -> socket.socket:
 
 def subir_servidor(sock: socket.socket) -> tuple[uvicorn.Server, threading.Thread]:
     config = uvicorn.Config(
-        criar_app(DADOS),
+        criar_app_perfis(DADOS),
         log_config=None,  # usa os logs do app (dados/logs/app.log)
         access_log=False,
         lifespan="on",

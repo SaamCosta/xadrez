@@ -29,7 +29,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from app.servidor import VERSAO, backup  # noqa: E402
+from app.servidor import VERSAO, backup, perfis  # noqa: E402
 from app.servidor.instancia import Trava  # noqa: E402
 from app.servidor.pacote import (conferir_arquivos, desbloquear, ler_manifesto, limpar_velhos,  # noqa: E402
                                  preparar_puzzles)
@@ -85,7 +85,8 @@ def conferir_pasta(raiz: Path, dados: Path) -> tuple[str, str]:
 
 def guardar_backup(dados: Path) -> tuple[str, str]:
     """Antes de trocar os arquivos (ou de reinstalar), uma cópia dos dados como estão: o backup de sempre (6.1)."""
-    if not (dados / "xadrez.db").is_file():
+    # Antes da 8.3 o banco ficava em dados/xadrez.db; com perfis, um em cada dados/perfis/<id>
+    if not perfis.tem_dados(dados):
         return OK, "Primeira instalação: ainda não há dados para guardar."
     try:
         criado = backup.fazer_backup(dados, "antes-de-atualizar")

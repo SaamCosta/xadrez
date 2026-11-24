@@ -3,6 +3,13 @@
 O app mostra a seção da versão nova uma vez, na primeira abertura depois de atualizar. Cada versão é um
 título `## X.Y.Z — data`, seguido de itens começando com `- ` (o **negrito** aparece na tela).
 
+## 1.6.0 — 24/11/2026
+- **Perfis:** vários jogadores no mesmo computador (a família, o computador da sala), cada um com as **próprias partidas, o progresso, as posições, as fichas, o tamanho das letras e as contas do Lichess e do Chess.com**. As chaves da IA valem para todos.
+- Para criar um perfil: na tela inicial, clique em **Perfis** (embaixo dos cartões) e em "+ Novo perfil". Um perfil novo começa do zero, com as boas-vindas.
+- Com dois perfis ou mais, o app pergunta **"Quem vai jogar?"** ao abrir, e o nome do perfil aberto fica no alto da janela (clique nele para trocar). Com um perfil só, nada muda: o app abre direto.
+- Tudo o que você já tinha continua igual: foi para o primeiro perfil, chamado "Jogador 1" (dá para renomear). Antes, o app guardou um backup.
+- Os backups levam todos os perfis; o `restaurar_backup.bat` pergunta se é para restaurar todos ou um só.
+
 ## 1.5.0 — 23/11/2026
 - **Fichas de exercícios** (um cartão novo na tela inicial): uma folha A4 com 6 a 12 diagramas numerados para imprimir ou salvar em PDF, com o **gabarito numa folha separada** e os lances em português.
 - Os exercícios vêm dos **puzzles** (escolha o tema, a faixa de rating, quem joga e quantos) ou de **Minhas posições** (uma pasta inteira ou marcadas uma a uma; a resposta sai da anotação de cada posição ou do computador).

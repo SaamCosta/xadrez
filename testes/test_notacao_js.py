@@ -12,7 +12,7 @@ PASTA_JS = Path(__file__).parent / "js"
                                      "aberturas.test.mjs", "finais.test.mjs", "ia.test.mjs",
                                      "chat.test.mjs", "partidas.test.mjs", "progresso.test.mjs",
                                      "config.test.mjs", "boas-vindas.test.mjs", "analise.test.mjs",
-                                     "fichas.test.mjs"])
+                                     "fichas.test.mjs", "perfis.test.mjs"])
 def test_modulos_do_front_end(arquivo):
     resultado = subprocess.run(["node", str(PASTA_JS / arquivo)], capture_output=True, text=True, timeout=60)
     assert resultado.returncode == 0, resultado.stderr
